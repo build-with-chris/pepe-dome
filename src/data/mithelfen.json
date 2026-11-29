@@ -1,5 +1,5 @@
 {
-  "stand": "2026-11-16",
+  "stand": "2026-11-29",
   "hinweis": "Zeiten, Schritte und Voraussetzungen sind Schätzungen und vom Team zu prüfen. dauerMinuten = Dauer eines Einsatzes. ort: \"ort\" = vor Ort, \"remote\" = von zuhause.",
   "bereiche": [
     {
@@ -22,7 +22,7 @@
     },
     {
       "id": "kueche",
-      "name": "Verpflegung",
+      "name": "Verpflegung & Fahrten",
       "ansprechperson": "",
       "email": ""
     },
@@ -47,6 +47,20 @@
   ],
   "aufgaben": [
     {
+      "id": "kaffee",
+      "bereich": "cafe",
+      "ort": "ort",
+      "dauerMinuten": 180,
+      "rhythmus": "ab April, 1 bis 3 Mal pro Woche",
+      "titel": "Kaffee-Komplize: eine Kaffeeschicht übernehmen",
+      "schritte": [
+        "Café aufmachen und Kaffee kochen",
+        "Gäste bedienen und kassieren",
+        "Am Ende Theke und Tische sauber machen"
+      ],
+      "voraussetzung": "Einweisung bekommst du vor der ersten Schicht."
+    },
+    {
       "id": "theke",
       "bereich": "cafe",
       "ort": "ort",
@@ -62,15 +76,15 @@
     },
     {
       "id": "kuchen",
-      "bereich": "cafe",
+      "bereich": "kueche",
       "ort": "ort",
       "dauerMinuten": 90,
-      "rhythmus": "einmalig",
-      "titel": "Kuchen backen und mitbringen",
+      "rhythmus": "pro Vorstellung",
+      "titel": "Kuchen für Künstler und Helfer backen",
       "schritte": [
-        "Einen Blechkuchen oder zwei Kastenkuchen backen",
+        "Einen Kuchen für den Vorstellungstag backen",
         "Zutatenliste für Allergien dazulegen",
-        "Bis eine Stunde vor Einlass abgeben"
+        "Vor der Vorstellung im Dome abgeben"
       ],
       "voraussetzung": "Eigene Küche. Zutaten werden erstattet."
     },
@@ -78,15 +92,15 @@
       "id": "aufbau",
       "bereich": "bau",
       "ort": "ort",
-      "dauerMinuten": 120,
+      "dauerMinuten": 60,
       "rhythmus": "pro Vorstellung",
-      "titel": "Bühne und Bestuhlung aufbauen",
+      "titel": "Vor der Vorstellung: den Dome herrichten",
       "schritte": [
-        "Stühle und Bänke nach Plan stellen",
-        "Bodenmatten und Absperrung auslegen",
-        "Wege für das Publikum freihalten"
+        "Einmal durch den Dome gehen und durchkehren",
+        "Backstage checken",
+        "Lichter anschalten und den Eingang herrichten"
       ],
-      "voraussetzung": "Feste Schuhe. Du arbeitest zu zweit oder zu dritt."
+      "voraussetzung": "Einweisung bekommst du vor Ort."
     },
     {
       "id": "abbau",
@@ -96,9 +110,10 @@
       "rhythmus": "pro Vorstellung",
       "titel": "Abbau nach der Vorstellung",
       "schritte": [
-        "Stühle stapeln und einlagern",
-        "Müll einsammeln",
-        "Lager abschließen und Schlüssel übergeben"
+        "Müll einsammeln und wegbringen",
+        "Einmal durchkehren, wenn nötig durchwischen",
+        "Backstage nochmal durchschauen",
+        "Den Eingang wieder herrichten"
       ],
       "voraussetzung": "Beginn direkt nach dem Schlussapplaus."
     },
@@ -107,12 +122,12 @@
       "bereich": "bau",
       "ort": "ort",
       "dauerMinuten": 240,
-      "rhythmus": "einmalig",
-      "titel": "Umbautag im Dome",
+      "rhythmus": "Februar und März",
+      "titel": "Umbauarbeiten am Dome",
       "schritte": [
-        "Podeste, Lager oder Zeltplanen umbauen",
-        "Material sortieren und beschriften",
-        "Kleine Reparaturen erledigen"
+        "Mit Holz, Plane und Material arbeiten, damit der Dome die Sicherheitsstandards erfüllt",
+        "Toiletten bauen und umbauen",
+        "Eigene Ideen einbringen"
       ],
       "voraussetzung": "Arbeitskleidung. Werkzeug ist da, Mittagessen auch."
     },
@@ -145,20 +160,6 @@
       "voraussetzung": "Sicher im Umgang mit Geld. Einweisung vor der ersten Schicht."
     },
     {
-      "id": "kuenstler",
-      "bereich": "gaeste",
-      "ort": "ort",
-      "dauerMinuten": 240,
-      "rhythmus": "pro Vorstellung",
-      "titel": "Künstlerbetreuung am Vorstellungstag",
-      "schritte": [
-        "Künstlerinnen und Künstler empfangen",
-        "Garderobe, Wasser und Essen bereitstellen",
-        "Zeitplan bis zum Auftritt im Blick halten"
-      ],
-      "voraussetzung": "Englisch hilft. Du bist feste Ansprechperson für den Tag."
-    },
-    {
       "id": "kochen",
       "bereich": "kueche",
       "ort": "ort",
@@ -173,16 +174,16 @@
       "voraussetzung": "Große Töpfe gibt es im Dome. Einkauf wird erstattet."
     },
     {
-      "id": "einkauf",
+      "id": "abholung",
       "bereich": "kueche",
       "ort": "ort",
       "dauerMinuten": 60,
-      "rhythmus": "einmalig",
-      "titel": "Getränke und Snacks einkaufen",
+      "rhythmus": "nach Bedarf",
+      "titel": "Kleine Abholungen und Transportfahrten",
       "schritte": [
-        "Einkaufsliste vom Café abholen",
-        "Einkaufen und zum Dome bringen",
-        "Kassenzettel abgeben"
+        "Sachen abholen oder besorgen",
+        "Zum Dome bringen",
+        "Belege abgeben"
       ],
       "voraussetzung": "Auto oder Lastenrad."
     },
@@ -206,13 +207,13 @@
       "ort": "ort",
       "dauerMinuten": 150,
       "rhythmus": "pro Vorstellung",
-      "titel": "Eine Vorstellung fotografieren",
+      "titel": "Eine Vorstellung fotografieren oder ein Reel schneiden",
       "schritte": [
-        "Während der Vorstellung ohne Blitz fotografieren",
-        "20 gute Bilder auswählen",
-        "Bilder innerhalb von drei Tagen hochladen"
+        "Während der Vorstellung ohne Blitz fotografieren oder filmen",
+        "Gute Bilder auswählen oder ein Reel schneiden",
+        "Das Ergebnis zusammen mit uns fertig machen"
       ],
-      "voraussetzung": "Eigene Kamera mit lichtstarkem Objektiv."
+      "voraussetzung": "Eigene Kamera oder ein gutes Handy. Wir machen das zusammen."
     },
     {
       "id": "newsletter",
@@ -262,13 +263,13 @@
       "ort": "remote",
       "dauerMinuten": 90,
       "rhythmus": "monatlich",
-      "titel": "Beiträge für eine Woche vorbereiten",
+      "titel": "Social-Media-Ideen sammeln und zusammen umsetzen",
       "schritte": [
-        "Drei Beiträge aus vorhandenen Fotos bauen",
-        "Texte und Termine prüfen",
-        "Zur Freigabe einstellen"
+        "Ideen für Beiträge und Reels sammeln",
+        "Mit uns besprechen, was passt",
+        "Die Ideen gemeinsam umsetzen"
       ],
-      "voraussetzung": "Erfahrung mit Instagram."
+      "voraussetzung": "Du kennst dich mit Instagram aus."
     },
     {
       "id": "webtest",
@@ -304,10 +305,10 @@
       "ort": "remote",
       "dauerMinuten": 360,
       "rhythmus": "verteilt auf 3 Wochen",
-      "titel": "Einen Mitmach-Abend planen",
+      "titel": "Eine Open Stage planen",
       "schritte": [
         "Termin mit dem Team abstimmen",
-        "Anleitende und Material organisieren",
+        "Auftretende finden und den Ablauf planen",
         "Ankündigung schreiben und Helfer einteilen"
       ],
       "voraussetzung": "Du arbeitest mit einer Person aus dem Programmteam. Am Abend selbst bist du vor Ort."

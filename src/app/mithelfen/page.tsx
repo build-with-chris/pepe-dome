@@ -1,8 +1,8 @@
 /**
  * /mithelfen: Helferinnen und Helfer finden über drei Fragen eine Aufgabe.
  *
- * Vorerst versteckt: kein Menüpunkt, nicht in der Sitemap (steht nicht in
- * LOCALIZED_PATHS), noindex. Zum Testen den Link direkt weitergeben.
+ * Der Link ging im Newsletter raus. Weiterhin kein Menüpunkt, nicht in der
+ * Sitemap (steht nicht in LOCALIZED_PATHS) und noindex.
  * Umfang und offene Punkte: pepe-dome-mithelfen/SPEC.md.
  */
 

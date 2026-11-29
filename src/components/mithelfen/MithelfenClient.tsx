@@ -32,7 +32,7 @@ import {
 type Ansicht = 'fragen' | 'alle' | 'formular' | 'fertig'
 
 const ORT_OPTIONEN: { wert: OrtWahl; titel: string; text: string }[] = [
-  { wert: 'ort', titel: 'Vor Ort im Ostpark', text: 'Café, Aufbau, Einlass, Küche' },
+  { wert: 'ort', titel: 'Vor Ort im Ostpark', text: 'Café, Aufbau, Einlass, Fahrten' },
   { wert: 'remote', titel: 'Von zuhause', text: 'Schreiben, Website, Planung' },
   { wert: 'beides', titel: 'Beides geht', text: 'Zeig mir alles' },
 ]
@@ -470,9 +470,6 @@ export default function MithelfenClient() {
   return (
     <div className="min-h-screen bg-[var(--pepe-black)] pb-28">
       <div className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10 md:py-16">
-        <p className="self-start rounded-full border border-[var(--pepe-line)] px-3 py-1 text-xs font-medium text-[var(--pepe-t64)]">
-          Testversion · noch nicht verlinkt
-        </p>
         {inhalt}
       </div>
 
