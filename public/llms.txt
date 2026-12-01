@@ -1,11 +1,13 @@
-# Pepe Dome - Zuhause für Artistik & Kultur
+# Pepe Dome
 
 > Der Pepe Dome ist ein Veranstaltungsort für zeitgenössischen Zirkus, Artistik, kulturelle Begegnung und Events im Ostpark München.
 
-## Über uns
 Der Pepe Dome ist ein langfristiger, lebendiger Ort für zeitgenössischen Zirkus, kulturelle Begegnung, künstlerische Ausbildung, Community-Programme und öffentlich zugängliche Events in München.
 
+Jede Seite gibt es auch als Markdown: `.md` an die Adresse hängen (zum Beispiel `/de/events.md`) oder die Seite mit dem Header `Accept: text/markdown` abrufen. Die Links unten zeigen schon auf die Markdown-Fassung.
+
 ## Angebot
+
 - Shows: Zeitgenössischer Zirkus, Varieté, Solo-Performances
 - Workshops: Artistik-Training, Akrobatik, Aerial Arts
 - Festivals: Internationale und regionale Zirkusfestivals
@@ -13,23 +15,39 @@ Der Pepe Dome ist ein langfristiger, lebendiger Ort für zeitgenössischen Zirku
 - Training: Regelmäßige Trainings für Profis und Einsteiger
 - Café: Café am Dome im Ostpark
 
+## Programm und Seiten
+
+- [Veranstaltungen](https://www.pepe-dome.de/de/events.md): Kommende Shows, Workshops und Festivals mit Datum, Uhrzeit und Preis. Den Ticket-Link hat die Seite des jeweiligen Events.
+- [Training](https://www.pepe-dome.de/de/training.md): Wochenkurse für Kinder, Teens und Erwachsene
+- [Café am Dome](https://www.pepe-dome.de/de/cafe.md): Öffnungszeiten und Weg zum Café im Ostpark
+- [News](https://www.pepe-dome.de/de/news.md): Neuigkeiten aus dem Dome
+- [Über uns](https://www.pepe-dome.de/de/about.md): Geschichte, Vision und Mission
+- [Kontakt und Anfahrt](https://www.pepe-dome.de/de/contact.md): E-Mail, WhatsApp, Adresse und Wegbeschreibung
+- [Newsletter](https://www.pepe-dome.de/de/newsletter.md): Monatliche Updates zu Events, Shows und Workshops
+- [Galerie](https://www.pepe-dome.de/de/galerie.md): Bilder aus dem Dome
+
 ## Kontakt
-- Website: https://www.pepe-dome.de
-- E-Mail: info@pepe-dome.de
-- Telefon: +49 179 699 0707
+
+- Website: [www.pepe-dome.de](https://www.pepe-dome.de/de)
+- E-Mail: [info@pepe-dome.de](mailto:info@pepe-dome.de)
+- Telefon: [+49 179 699 0707](tel:+491796990707)
 - Adresse: Albert-Schweitzer-Straße 62 (Theatron Ostpark), 81735 München, Deutschland
 
-## Wichtige Seiten
-- Events: https://www.pepe-dome.de/de/events
-- Training: https://www.pepe-dome.de/de/training
-- Café: https://www.pepe-dome.de/de/cafe
-- News: https://www.pepe-dome.de/de/news
-- Galerie: https://www.pepe-dome.de/de/galerie
-- Über uns: https://www.pepe-dome.de/de/about
-- Kontakt und Anfahrt: https://www.pepe-dome.de/de/contact
-- Newsletter: https://www.pepe-dome.de/de/newsletter
+## Daten
+
+- [Events als JSON](https://www.pepe-dome.de/api/events): Alle veröffentlichten Events. Mit `?year=2026&month=12` nur ein Monat, mit `?locale=en` auf Englisch.
+- [OpenAPI-Beschreibung](https://www.pepe-dome.de/openapi.json): Felder und Parameter der Events-Schnittstelle
 
 ## English
-- Home: https://www.pepe-dome.de/en
-- Events: https://www.pepe-dome.de/en/events
-- Training: https://www.pepe-dome.de/en/training
+
+- [Home](https://www.pepe-dome.de/en.md)
+- [Events](https://www.pepe-dome.de/en/events.md)
+- [Training](https://www.pepe-dome.de/en/training.md)
+- [Contact and directions](https://www.pepe-dome.de/en/contact.md)
+
+## Optional
+
+- [Spenden](https://www.pepe-dome.de/de/spenden.md)
+- [Impressum](https://www.pepe-dome.de/de/impressum.md)
+- [Datenschutz](https://www.pepe-dome.de/de/datenschutz.md)
+- [AGB](https://www.pepe-dome.de/de/agb.md)

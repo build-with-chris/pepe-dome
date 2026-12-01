@@ -279,10 +279,18 @@ export function transformArtist(artist: Artist, locale: DbLocale = 'de'): Artist
   }
 }
 
+/**
+ * Ein Termin für die öffentliche Detailseite, nur wenn er veröffentlicht ist.
+ *
+ * Vorher reichte der Slug. Archivierte Termine und Entwürfe verschwanden zwar
+ * aus der Liste, blieben über den direkten Link aber samt Ticket-Knopf
+ * erreichbar, etwa aus einem schon verschickten Newsletter. Wer einen Termin
+ * archiviert, will ihn von der Website haben, also gibt es jetzt eine 404.
+ */
 export async function getEventBySlug(slug: string, locale: DbLocale = 'de'): Promise<EventData | null> {
   return safeDbQuery(async () => {
-    const event = await prisma.event.findUnique({
-      where: { slug },
+    const event = await prisma.event.findFirst({
+      where: { slug, status: ContentStatus.PUBLISHED },
       include: {
         artists: { orderBy: { position: 'asc' }, include: { artist: true } },
       },

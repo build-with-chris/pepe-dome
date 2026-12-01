@@ -2,6 +2,13 @@ import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { LOCALES, DEFAULT_LOCALE, matchLocalizedPath, type Locale } from './i18n/config'
 import { isProtectedRoute, requiresAuth } from './lib/admin-routes'
+import {
+  MARKDOWN_QUELLE_HEADER,
+  MARKDOWN_ROUTE,
+  agentLinkHeader,
+  istMarkdownSeite,
+  markdownZiel,
+} from './lib/agent-discovery'
 
 // ── i18n helpers ────────────────────────────────────────────────────────
 
@@ -38,6 +45,34 @@ function maybeRedirectToLocale(req: NextRequest): NextResponse | null {
     return NextResponse.redirect(url)
   }
   return null
+}
+
+// ── KI-Agenten ──────────────────────────────────────────────────────────
+
+/**
+ * /de/events.md oder /de/events mit `Accept: text/markdown` → Markdown.
+ * Intern umgeschrieben, die Adresse bleibt für den Agenten dieselbe.
+ * Hintergrund in src/lib/agent-discovery.ts.
+ */
+function maybeRewriteToMarkdown(req: NextRequest): NextResponse | null {
+  // Der interne HTML-Abruf der Markdown-Route darf nie selbst wieder hier
+  // landen, auch nicht über einen Umweg.
+  if (req.headers.has(MARKDOWN_QUELLE_HEADER)) return null
+
+  const seite = markdownZiel(req.nextUrl.pathname, req.headers.get('accept'), req.method)
+  if (!seite) return null
+
+  const url = req.nextUrl.clone()
+  url.pathname = `${MARKDOWN_ROUTE}${seite}`
+  return NextResponse.rewrite(url)
+}
+
+/** Link-Header auf jeder Seite, die es auch als Markdown gibt. */
+function withAgentLinks(req: NextRequest, response: NextResponse) {
+  if (istMarkdownSeite(req.nextUrl.pathname)) {
+    response.headers.set('Link', agentLinkHeader(req.nextUrl.pathname))
+  }
+  return response
 }
 
 // ── Setup ───────────────────────────────────────────────────────────────
@@ -116,11 +151,13 @@ function applySecurityHeaders(response: NextResponse) {
  * ist HSTS am wichtigsten, weil es das Zeitfenster vor dem Wechsel auf HTTPS
  * schliesst.
  */
-/** Der öffentliche Weg: Sprache, Sicherheitskopfzeilen, fertig. Kein Clerk. */
+/** Der öffentliche Weg: Sprache, Markdown für Agenten, Sicherheitskopfzeilen. Kein Clerk. */
 function oeffentlich(req: NextRequest) {
   const redirect = maybeRedirectToLocale(req)
   if (redirect) return applySecurityHeaders(redirect)
-  return applySecurityHeaders(NextResponse.next())
+  const markdown = maybeRewriteToMarkdown(req)
+  if (markdown) return applySecurityHeaders(markdown)
+  return applySecurityHeaders(withAgentLinks(req, NextResponse.next()))
 }
 
 /** Der geschützte Weg: alles von oben, davor der Login-Check. */

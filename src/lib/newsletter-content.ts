@@ -656,15 +656,25 @@ export async function buildViewModelFromNewsletter(
     }
   }
 
+  // Nur veröffentlichte Termine und Artikel. Ein archivierter Termin fällt
+  // damit aus Mail, Admin-Vorschau und Webansicht heraus, auch bei schon
+  // verschickten Ausgaben. Sonst stünde dort weiter ein abgesagter Abend mit
+  // Ticket-Knopf, und der Link zur Detailseite liefe ins Leere.
   const [events, articles] = await Promise.all([
     eventIds.length > 0
       ? prisma.event.findMany({
-          where: { OR: [{ id: { in: eventIds } }, { slug: { in: eventIds } }] },
+          where: {
+            status: 'PUBLISHED',
+            OR: [{ id: { in: eventIds } }, { slug: { in: eventIds } }],
+          },
         })
       : Promise.resolve([]),
     articleIds.length > 0
       ? prisma.article.findMany({
-          where: { OR: [{ id: { in: articleIds } }, { slug: { in: articleIds } }] },
+          where: {
+            status: 'PUBLISHED',
+            OR: [{ id: { in: articleIds } }, { slug: { in: articleIds } }],
+          },
         })
       : Promise.resolve([]),
   ])
