@@ -1,11 +1,7 @@
 import { ClerkProvider } from '@clerk/nextjs'
 import I18nProvider from '@/components/layout/I18nProvider'
 import { fontClasses } from '@/components/layout/site-fonts'
-
-// Clerk nur in der Entwicklung und nur mit gesetztem Schalter ueberspringen.
-const skipClerkInDev =
-  process.env.NODE_ENV === 'development' &&
-  process.env.NEXT_PUBLIC_DISABLE_CLERK_IN_DEV === 'true'
+import { skipClerkInDev } from '@/lib/clerk-dev'
 
 /**
  * Admin-Bereich: eigenes Geruest mit Clerk, ohne Navigation und Fusszeile.
