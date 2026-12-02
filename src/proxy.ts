@@ -2,6 +2,7 @@ import { clerkMiddleware } from '@clerk/nextjs/server'
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
 import { LOCALES, DEFAULT_LOCALE, matchLocalizedPath, type Locale } from './i18n/config'
 import { isProtectedRoute, requiresAuth } from './lib/admin-routes'
+import { skipClerkInDev } from './lib/clerk-dev'
 import {
   MARKDOWN_QUELLE_HEADER,
   MARKDOWN_ROUTE,
@@ -77,11 +78,8 @@ function withAgentLinks(req: NextRequest, response: NextResponse) {
 
 // ── Setup ───────────────────────────────────────────────────────────────
 
-// Set NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=true in .env to browse the frontend without login (avoids JWKS errors)
-// This only applies in development; in production Clerk is always enabled.
-const skipClerkInDev =
-  process.env.NODE_ENV === 'development' &&
-  process.env.NEXT_PUBLIC_DISABLE_CLERK_IN_DEV === 'true'
+// skipClerkInDev (src/lib/clerk-dev.ts): NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=true in .env
+// to browse the frontend without login (avoids JWKS errors). Development only.
 
 /**
  * Content-Security-Policy — bewusst ohne script-src.
