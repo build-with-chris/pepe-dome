@@ -4,6 +4,8 @@ import { ROLES } from '@/lib/roles'
 import prisma from '@/lib/prisma'
 import { deeplTranslate } from '@/lib/deepl'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { artikelPfade, meldeImHintergrund } from '@/lib/indexnow'
+import { transformArticle } from '@/lib/db-data'
 
 /**
  * POST /api/admin/articles/[id]/translate
@@ -51,6 +53,9 @@ export async function POST(
     })
 
     await revalidateInhalte()
+    if (updated.status === 'PUBLISHED') {
+      meldeImHintergrund(artikelPfade(updated.slug, transformArticle(updated).availableLocales))
+    }
     return NextResponse.json({ translations: updated.translations })
   } catch (error) {
     console.error('Error translating article:', error)

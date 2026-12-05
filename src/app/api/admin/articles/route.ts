@@ -4,6 +4,8 @@ import { ROLES } from '@/lib/roles'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { artikelPfade, meldeImHintergrund } from '@/lib/indexnow'
+import { transformArticle } from '@/lib/db-data'
 
 const articleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -118,6 +120,9 @@ export async function POST(request: NextRequest) {
     })
 
     await revalidateInhalte()
+    if (article.status === 'PUBLISHED') {
+      meldeImHintergrund(artikelPfade(article.slug, transformArticle(article).availableLocales))
+    }
     return NextResponse.json(article, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {

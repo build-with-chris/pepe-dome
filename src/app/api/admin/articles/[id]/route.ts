@@ -4,6 +4,8 @@ import { ROLES } from '@/lib/roles'
 import prisma from '@/lib/prisma'
 import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { artikelPfade, meldeImHintergrund, oeffentlichBetroffen } from '@/lib/indexnow'
+import { transformArticle } from '@/lib/db-data'
 
 const translationSchema = z.object({
   title: z.string().optional(),
@@ -102,6 +104,15 @@ export async function PUT(
     })
 
     await revalidateInhalte()
+    if (oeffentlichBetroffen(currentArticle.status, article.status)) {
+      // Sprachen von vorher und nachher: Fällt die englische Fassung weg,
+      // soll auch die englische Adresse neu gelesen werden.
+      const sprachen = new Set([
+        ...transformArticle(currentArticle).availableLocales,
+        ...transformArticle(article).availableLocales,
+      ])
+      meldeImHintergrund(artikelPfade(article.slug, [...sprachen]))
+    }
     return NextResponse.json(article)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -123,8 +134,13 @@ export async function DELETE(
   const { id } = await params
 
   try {
-    await prisma.article.delete({ where: { id } })
+    const geloescht = await prisma.article.delete({ where: { id } })
     await revalidateInhalte()
+    if (geloescht.status === 'PUBLISHED') {
+      meldeImHintergrund(
+        artikelPfade(geloescht.slug, transformArticle(geloescht).availableLocales)
+      )
+    }
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Error deleting article:', error)

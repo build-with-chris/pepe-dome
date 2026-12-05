@@ -7,6 +7,7 @@ import { isValidTrailerInput } from '@/lib/event-trailer'
 import { artistIdsSchema } from '@/lib/artist-validation'
 import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { eventPfade, meldeImHintergrund } from '@/lib/indexnow'
 
 const eventSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -159,6 +160,7 @@ export async function POST(request: NextRequest) {
     })
 
     await revalidateInhalte()
+    if (event.status === 'PUBLISHED') meldeImHintergrund(eventPfade(event.slug))
     return NextResponse.json(event, { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {

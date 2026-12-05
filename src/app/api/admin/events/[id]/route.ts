@@ -8,6 +8,7 @@ import { artistIdsSchema } from '@/lib/artist-validation'
 import type { PrismaClient } from '@prisma/client'
 import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { eventPfade, meldeImHintergrund, oeffentlichBetroffen } from '@/lib/indexnow'
 
 /**
  * Siehe src/lib/db-courses.ts: der exportierte prisma-Client ist als `any`
@@ -111,6 +112,9 @@ export async function PUT(
       }
     }
 
+    // Status vor dem Speichern, für die Suchmaschinen-Meldung unten.
+    const vorher = await prisma.event.findUnique({ where: { id }, select: { status: true } })
+
     // Artists komplett ersetzen statt abzugleichen, wie die Slots bei Kursen.
     // In einer Transaktion, damit ein Fehler keine halbe Liste hinterlässt.
     const event = await prisma.$transaction(async (tx: Tx) => {
@@ -127,6 +131,9 @@ export async function PUT(
     })
 
     await revalidateInhalte()
+    if (oeffentlichBetroffen(vorher?.status, event.status)) {
+      meldeImHintergrund(eventPfade(event.slug))
+    }
     return NextResponse.json(event)
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -148,8 +155,9 @@ export async function DELETE(
   const { id } = await params
 
   try {
-    await prisma.event.delete({ where: { id } })
+    const geloescht = await prisma.event.delete({ where: { id } })
     await revalidateInhalte()
+    if (geloescht.status === 'PUBLISHED') meldeImHintergrund(eventPfade(geloescht.slug))
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('Error deleting event:', error)

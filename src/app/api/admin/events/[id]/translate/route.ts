@@ -4,6 +4,7 @@ import { ROLES } from '@/lib/roles'
 import prisma from '@/lib/prisma'
 import { deeplTranslate } from '@/lib/deepl'
 import { revalidateInhalte } from '@/lib/revalidate-content'
+import { eventPfade, meldeImHintergrund } from '@/lib/indexnow'
 
 /**
  * POST /api/admin/events/[id]/translate
@@ -66,6 +67,7 @@ export async function POST(
     })
 
     await revalidateInhalte()
+    if (updated.status === 'PUBLISHED') meldeImHintergrund(eventPfade(updated.slug))
     return NextResponse.json({ translations: updated.translations })
   } catch (error) {
     console.error('Error translating event:', error)
