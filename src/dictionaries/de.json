@@ -22,8 +22,8 @@
   },
   "home": {
     "meta": {
-      "title": "Shows, Training & Café im Münchner Ostpark",
-      "description": "Der Pepe Dome im Münchner Ostpark: zeitgenössischer Zirkus, Artistik-Shows, offenes Training und ein Café unter der Kuppel. Aktuelles Programm und Tickets."
+      "title": "Zirkus & Artistik in München: Shows, Kurse, Café",
+      "description": "Zeitgenössischer Zirkus im Münchner Ostpark: Artistik-Shows unter der Kuppel, meist freitags bis sonntags, dazu Akrobatik-Kurse für Kinder und Erwachsene."
     },
     "hero": {
       "title": "Erlebe Artistik hautnah",
@@ -436,8 +436,8 @@
   },
   "events": {
     "meta": {
-      "title": "Events & Programm",
-      "description": "Alle Events im Pepe Dome München: Shows, Workshops, Festivals, Premieren und Training. Entdecke das aktuelle Programm."
+      "title": "Events in München: Zirkus, Shows und Workshops",
+      "description": "Was im Pepe Dome im Ostpark läuft: Zirkus- und Artistik-Shows, Festivals und Workshops, meist freitags bis sonntags. Alle Termine mit Preis und Tickets."
     },
     "freeBadge": "Gratis Eintritt",
     "soldOutBadge": "Ausverkauft",
@@ -594,8 +594,8 @@
   },
   "training": {
     "meta": {
-      "title": "Workshops & Training in München",
-      "description": "Kursprogramm Frühjahr 2026: Luftartistik, Aerial Silks, Straps, Vertikaltuch, Zirkuskünste, Conditioning und mehr. Kurse für Kinder, Teens und Erwachsene im Pepe Dome München."
+      "title": "Akrobatik- und Artistik-Kurse in München",
+      "description": "Wochenkurse im Münchner Ostpark: Luftakrobatik, Akrobatik, Artistik und Capoeira für Kinder, Teens und Erwachsene. Schnupperstunde jederzeit möglich."
     },
     "hero": {
       "title": "Workshops & Training",

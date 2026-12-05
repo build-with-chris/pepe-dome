@@ -213,6 +213,7 @@ export default async function EventDetailPage({
         ticketUrl={event.ticketUrl}
         soldOut={event.soldOut}
         category={event.category}
+        lang={lang}
       />
       <BreadcrumbJsonLd
         items={[

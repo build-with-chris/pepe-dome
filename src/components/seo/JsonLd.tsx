@@ -13,6 +13,7 @@ import { metaDescription } from '@/lib/seo'
 import { getSiteContent } from '@/lib/data'
 import { isFreeEntry } from '@/lib/event-price'
 import type { Kursprogramm } from '@/lib/course-types'
+import type { Locale } from '@/i18n/config'
 
 const BASE_URL = 'https://www.pepe-dome.de'
 
@@ -32,9 +33,19 @@ type OrganizationLdProps = {
 }
 
 /**
- * PerformingArtsTheater ist ein LocalBusiness-Subtyp. Für den lokalen
- * Suchindex ("Zirkus München", Karten-Panel, Knowledge Panel) zählen die Felder,
- * die eine Suchmaschine nicht erraten kann:
+ * Zwei Typen zugleich: PerformingArtsTheater und EntertainmentBusiness.
+ *
+ * Hier stand bisher nur PerformingArtsTheater, mit dem Kommentar, das sei ein
+ * LocalBusiness-Subtyp. Ist es nicht: In schema.org hängt PerformingArtsTheater
+ * unter Place > CivicStructure, also weder unter Organization noch unter
+ * LocalBusiness. Google las den Block deshalb nicht als lokalen Betrieb, und
+ * `email`, `areaServed` und `knowsAbout` waren für den Typ gar nicht definiert.
+ * EntertainmentBusiness ist ein LocalBusiness und damit Organization und Place
+ * zugleich. Mit beiden Typen bleibt die Angabe „Bühne" erhalten, und der Ort
+ * zählt für die lokale Suche als Betrieb.
+ *
+ * Für den lokalen Suchindex ("Zirkus München", Karten-Panel, Knowledge Panel)
+ * zählen die Felder, die eine Suchmaschine nicht erraten kann:
  *
  *   address     Vorher stand hier "Ostpark" ohne Hausnummer und die PLZ 81671.
  *               Die echte Anschrift liegt in src/data/content.json und lautet
@@ -53,6 +64,13 @@ type OrganizationLdProps = {
  *   openingHoursSpecification  Die Werktags-Öffnungszeiten aus getSiteContent().
  *               Das Wochenende ist „Nach Veranstaltungsplan" und lässt sich nicht
  *               schema-konform ausdrücken — es bleibt deshalb weg.
+ *   knowsAbout  Die Sparten, nach denen Leute suchen. KI-Suchen beantworten
+ *               „Zirkus in München" oder „Akrobatik in München" aus solchen
+ *               Angaben, wenn sie eine Liste von Orten zusammenstellen.
+ *   maximumAttendeeCapacity  170 Sitzplätze, aus der Ausstattung in content.json.
+ *   @id         Fester Bezeichner, auf den Events und WebSite verweisen. So
+ *               erkennt eine Suchmaschine, dass Veranstalter, Herausgeber und
+ *               Ort ein und derselbe Pepe Dome sind.
  *
  * Die Werte kommen aus getSiteContent(), damit Adresse und Telefonnummer nicht
  * an zwei Orten gepflegt werden müssen.
@@ -60,6 +78,21 @@ type OrganizationLdProps = {
 
 /** GeoCoordinates des Domes — Geocode der Anschrift via OpenStreetMap/Nominatim. */
 const GEO_COORDINATES = { latitude: 48.107266, longitude: 11.644669 } as const
+
+/** Bezeichner des Pepe Dome als Organisation, siehe @id oben. */
+export const ORGANIZATION_ID = `${BASE_URL}/#organization`
+
+/** Sitzplätze laut Ausstattung (content.json, about.specs.capacity). */
+const MAXIMUM_ATTENDEE_CAPACITY = 170
+
+/** Die Sparten des Hauses, deutsch wie die Hauptsprache der Seite. */
+const KNOWS_ABOUT = [
+  'Zeitgenössischer Zirkus',
+  'Artistik',
+  'Akrobatik',
+  'Luftakrobatik',
+  'Varieté',
+]
 
 /**
  * Baut aus einem Freitext wie „12:00 - 21:00" eine OpeningHoursSpecification für
@@ -93,7 +126,8 @@ export function OrganizationJsonLd({
 
   const data: Record<string, unknown> = {
     '@context': 'https://schema.org',
-    '@type': 'PerformingArtsTheater',
+    '@type': ['PerformingArtsTheater', 'EntertainmentBusiness'],
+    '@id': ORGANIZATION_ID,
     name: name ?? site.name,
     alternateName: 'PEPE Dome',
     description: description ?? site.description,
@@ -113,6 +147,8 @@ export function OrganizationJsonLd({
     image: [`${BASE_URL}/og-image.png`, `${BASE_URL}/images/Aufbau/dome-outdoor-hero.webp`],
     areaServed: { '@type': 'City', name: 'München' },
     geo: { '@type': 'GeoCoordinates', ...GEO_COORDINATES },
+    knowsAbout: KNOWS_ABOUT,
+    maximumAttendeeCapacity: MAXIMUM_ATTENDEE_CAPACITY,
   }
 
   const openingHours = weekdayOpeningHours(site.hours?.weekdays)
@@ -311,6 +347,40 @@ type EventLdProps = {
   ticketUrl?: string | null
   soldOut?: boolean
   category?: string
+  // Sprache der Seite, für die lesbare Kategorie in `about`.
+  lang?: Locale
+}
+
+/**
+ * Lesbare Kategorie statt Enum-Wert.
+ *
+ * Vorher stand in `about` der rohe Datenbankwert, also „SHOW" oder
+ * „OPEN_TRAINING". Für eine Suchmaschine oder einen KI-Crawler ist das kein
+ * Thema, sondern ein Bezeichner aus unserem Code. Unbekannte Werte fallen weg.
+ */
+const CATEGORY_LABELS: Record<Locale, Record<string, string>> = {
+  de: {
+    SHOW: 'Show',
+    PREMIERE: 'Premiere',
+    FESTIVAL: 'Festival',
+    WORKSHOP: 'Workshop',
+    OPEN_TRAINING: 'Offenes Training',
+    KINDERTRAINING: 'Kindertraining',
+    BUSINESS: 'Business-Event',
+    OPEN_AIR: 'Open Air',
+    EVENT: 'Veranstaltung',
+  },
+  en: {
+    SHOW: 'Show',
+    PREMIERE: 'Premiere',
+    FESTIVAL: 'Festival',
+    WORKSHOP: 'Workshop',
+    OPEN_TRAINING: 'Open training',
+    KINDERTRAINING: "Children's training",
+    BUSINESS: 'Business event',
+    OPEN_AIR: 'Open air',
+    EVENT: 'Event',
+  },
 }
 
 export function EventJsonLd({
@@ -327,6 +397,7 @@ export function EventJsonLd({
   ticketUrl,
   soldOut = false,
   category,
+  lang = 'de',
 }: EventLdProps) {
   const site = getSiteContent()
   const startIso = toBerlinIso(startDate, time)
@@ -375,6 +446,7 @@ export function EventJsonLd({
     url: `${BASE_URL}${url}`,
     organizer: {
       '@type': 'Organization',
+      '@id': ORGANIZATION_ID,
       name: 'Pepe Dome',
       url: BASE_URL,
     },
@@ -383,7 +455,8 @@ export function EventJsonLd({
   }
 
   if (image) data.image = image
-  if (category) data.about = { '@type': 'Thing', name: category }
+  const categoryLabel = category ? CATEGORY_LABELS[lang][category] : undefined
+  if (categoryLabel) data.about = { '@type': 'Thing', name: categoryLabel }
 
   if (price) {
     // price ist ein freier Text ("ab 22 €", "20 bis 35 €", "Eintritt frei"). Wir
@@ -488,7 +561,7 @@ export function WebSiteJsonLd() {
     name: site.name,
     url: BASE_URL,
     inLanguage: ['de', 'en'],
-    publisher: { '@type': 'Organization', name: site.name, url: BASE_URL },
+    publisher: { '@type': 'Organization', '@id': ORGANIZATION_ID, name: site.name, url: BASE_URL },
   }
 
   return (

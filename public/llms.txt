@@ -6,6 +6,18 @@ Der Pepe Dome ist ein langfristiger, lebendiger Ort für zeitgenössischen Zirku
 
 Jede Seite gibt es auch als Markdown: `.md` an die Adresse hängen (zum Beispiel `/de/events.md`) oder die Seite mit dem Header `Accept: text/markdown` abrufen. Die Links unten zeigen schon auf die Markdown-Fassung.
 
+## Auf einen Blick
+
+- Was: Spielstätte für zeitgenössischen Zirkus und Artistik in München, mit Shows, Festivals, Akrobatik-Kursen und einem Café.
+- Wo: Im Ostpark im Münchner Osten, im Theatron im Ostpark, Albert-Schweitzer-Straße 62, 81735 München.
+- Der Bau: Eine geodätische Kuppel mit 22 Metern Durchmesser, 8,5 Metern Höhe und 170 Sitzplätzen. Die Höhe reicht für Luftakrobatik.
+- Seit wann: Offiziell eröffnet am 1. August 2025.
+- Wer: Das PepeCollective aus fünf Partnern betreibt den Dome: PepeArts, Munich Circus Arts, BUZZ, Circusakademie München und PepeShows. Gefördert vom Kulturreferat der Landeshauptstadt München und von Kreativ München.
+- Wann ist Programm: Shows und Events finden meist freitags bis sonntags statt, abends und sonntags oft schon am Nachmittag. Datum, Uhrzeit, Preis und Ticket-Link stehen auf der Seite des jeweiligen Events.
+- Kurse: Wochenkurse für Kinder, Teens und Erwachsene, unter anderem Luftakrobatik, Akrobatik und Artistik für Kinder, Capoeira, Urban Acrobatics und Cyr Wheel. Eine Schnupperstunde ist jederzeit möglich. Das aktuelle Kursprogramm steht auf der Trainingsseite.
+- Anfahrt: U5 bis Quiddestraße, dann zu Fuß durch den Park (Eingang am Abenteuerspielplatz Maulwurfshausen). Mit dem Auto: Parken am Michaelibad, von dort etwa 15 Minuten zu Fuß. In Karten-Apps nach „Pepe Dome" oder „Theatron im Ostpark" suchen, eine Adresse bis vor die Tür gibt es nicht.
+- Zugang: Barrierearm, mit Begleitperson empfohlen.
+
 ## Angebot
 
 - Shows: Zeitgenössischer Zirkus, Varieté, Solo-Performances
@@ -39,6 +51,8 @@ Jede Seite gibt es auch als Markdown: `.md` an die Adresse hängen (zum Beispiel
 - [OpenAPI-Beschreibung](https://www.pepe-dome.de/openapi.json): Felder und Parameter der Events-Schnittstelle
 
 ## English
+
+Pepe Dome is a venue for contemporary circus and acrobatics in Munich's Ostpark: a geodesic dome, 22 metres across and 8.5 metres high, with 170 seats. Shows and events mostly run Friday to Sunday. Weekly classes in aerial acrobatics, acrobatics, circus arts and capoeira for kids, teens and adults. Getting there: U5 to Quiddestraße, then a short walk through the park.
 
 - [Home](https://www.pepe-dome.de/en.md)
 - [Events](https://www.pepe-dome.de/en/events.md)

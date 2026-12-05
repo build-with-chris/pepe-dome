@@ -22,8 +22,8 @@
   },
   "home": {
     "meta": {
-      "title": "Circus Shows, Training & Café in Munich",
-      "description": "Pepe Dome in Munich's Ostpark: contemporary circus, acrobatics shows, open training and a café under the dome. Current programme and tickets."
+      "title": "Circus & Acrobatics in Munich: Shows, Classes, Café",
+      "description": "Contemporary circus in Munich's Ostpark: acrobatics shows under the dome, mostly Friday to Sunday. Plus acrobatics classes for kids and adults and a café."
     },
     "hero": {
       "title": "Experience breathtaking acrobatics",
@@ -436,8 +436,8 @@
   },
   "events": {
     "meta": {
-      "title": "Events & Programme",
-      "description": "All events at Pepe Dome Munich: shows, workshops, festivals, premieres and training. Discover the current programme."
+      "title": "Events in Munich: Circus, Shows and Workshops",
+      "description": "What's on at Pepe Dome in Munich's Ostpark: circus and acrobatics shows, festivals and workshops, mostly Friday to Sunday. All dates with prices and tickets."
     },
     "freeBadge": "Free entry",
     "soldOutBadge": "Sold out",
@@ -594,8 +594,8 @@
   },
   "training": {
     "meta": {
-      "title": "Workshops & Training in Munich",
-      "description": "Spring 2026 course program: aerial arts, aerial silks, straps, vertical fabric, circus arts, conditioning and more. Classes for kids, teens and adults at Pepe Dome Munich."
+      "title": "Acrobatics and Circus Classes in Munich",
+      "description": "Weekly classes at Pepe Dome in Munich's Ostpark: aerial acrobatics, acrobatics, circus arts and capoeira for kids, teens and adults. Trial class any time."
     },
     "hero": {
       "title": "Workshops & Training",
