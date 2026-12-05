@@ -35,7 +35,7 @@ vi.mock('@clerk/nextjs', () => ({
   useUser: () => useUserMock(),
 }))
 
-vi.mock('@clerk/themes', () => ({ dark: {} }))
+vi.mock('@clerk/ui/themes', () => ({ dark: {} }))
 
 vi.mock('next/image', () => ({
   default: ({ alt }: { alt: string }) => <span role="img" aria-label={alt} />,
