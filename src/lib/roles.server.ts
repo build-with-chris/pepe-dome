@@ -14,10 +14,17 @@
  * Ein Clerk-Login allein reicht nicht. Rechte gibt es nur über eine Rolle in
  * publicMetadata (gesetzt durch eine ausdrückliche Freigabe) oder über die
  * Bootstrap-Allowlist SUPER_ADMIN_EMAILS. Alles andere ist 'none'.
+ *
+ * Einzige Ausnahme ist der lokale Testzugang (src/lib/lokaler-testzugang.ts):
+ * Ist Clerk im Entwicklungsserver abgeschaltet, fragt diese Datei Clerk gar
+ * nicht erst, sondern nur die Testperson. Ohne Clerk-Middleware wuerde jeder
+ * auth()- und currentUser()-Aufruf werfen.
  */
 
 import { auth, currentUser } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
+import { skipClerkInDev } from './clerk-dev'
+import { leseTestperson } from './lokaler-testzugang'
 import { ROLES, roleHierarchy, isAssignableRole, type UserRole } from './roles'
 
 export { ROLES, type UserRole }
@@ -83,6 +90,8 @@ function verifiedPrimaryEmail(user: ClerkEmailUser): string | null {
  * Ohne Login und ohne ausdrückliche Freigabe: 'none'.
  */
 export async function getUserRole(): Promise<UserRole> {
+  if (skipClerkInDev) return (await leseTestperson())?.role ?? ROLES.NONE
+
   const user = await currentUser()
   if (!user) return ROLES.NONE
 
@@ -108,6 +117,8 @@ export async function getCurrentAdmin(): Promise<{
   fullName: string | null
   role: UserRole
 } | null> {
+  if (skipClerkInDev) return leseTestperson()
+
   const user = await currentUser()
   if (!user) return null
 
@@ -199,7 +210,11 @@ export async function requireApiRole(
   | { role: UserRole; userId: string; response: null }
   | { role: null; userId: null; response: NextResponse }
 > {
-  const { userId } = await auth()
+  // Ohne Clerk gibt es nur die Testperson. Ihre Rolle laeuft unten durch
+  // dieselbe Pruefung wie jede andere.
+  const userId = skipClerkInDev
+    ? ((await leseTestperson())?.userId ?? null)
+    : (await auth()).userId
 
   if (!userId) {
     return {

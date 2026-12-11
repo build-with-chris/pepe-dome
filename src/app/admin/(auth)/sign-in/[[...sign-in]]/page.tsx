@@ -5,7 +5,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
 import { SignedInNotice } from '@/components/admin/SignedInNotice'
+import { TestzugangAuswahl } from '@/components/admin/TestzugangAuswahl'
 import { skipClerkInDev } from '@/lib/clerk-dev'
+import { leseTestperson, testzugangHindernis } from '@/lib/lokaler-testzugang'
 
 type SignInPageProps = {
   params: Promise<{ 'sign-in'?: string[] }>
@@ -27,6 +29,11 @@ export default async function SignInPage({ params }: SignInPageProps) {
     const { userId } = await auth()
     if (userId) redirect('/admin')
   }
+
+  // Ohne Clerk: Entweder gibt es den lokalen Testzugang, oder die Seite sagt,
+  // woran er scheitert. Wer schon eine Rolle gewaehlt hat, geht direkt weiter.
+  const hindernis = skipClerkInDev ? testzugangHindernis(process.env) : null
+  if (skipClerkInDev && (await leseTestperson())) redirect('/admin')
 
   return (
     <div className="min-h-screen flex flex-col relative" style={{ background: '#0A0A0A' }}>
@@ -52,12 +59,14 @@ export default async function SignInPage({ params }: SignInPageProps) {
             </p>
           </div>
 
-          {skipClerkInDev ? (
+          {skipClerkInDev && !hindernis ? (
+            <TestzugangAuswahl />
+          ) : skipClerkInDev ? (
             // Ohne ClerkProvider stuerzt <SignIn/> ab. Lieber sagen, woran es liegt.
             <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-200 leading-relaxed">
               Clerk ist lokal abgeschaltet (NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=true), deshalb gibt
-              es hier kein Login. Für den Admin den Dev-Server mit
-              NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=false starten.
+              es hier kein Login. {hindernis} Für den Admin mit echten Daten den Dev-Server mit
+              NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=false starten und über Clerk anmelden.
             </p>
           ) : (
             <>

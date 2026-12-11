@@ -5,6 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3004",
+    "dev:testzugang": "NEXT_PUBLIC_DISABLE_CLERK_IN_DEV=true DATABASE_URL=postgresql://postgres:postgres@localhost:54329/pepe_test RESEND_API_KEY=re_ungueltig_nur_lokal next dev -p 3004 -H 127.0.0.1",
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",

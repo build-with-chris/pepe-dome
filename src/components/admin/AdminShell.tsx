@@ -6,6 +6,8 @@ import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import { cn } from '@/lib/utils'
+import { skipClerkInDev } from '@/lib/clerk-dev'
+import { TestzugangAbmelden } from '@/components/admin/TestzugangAuswahl'
 import { getRoleDisplayName, ROLES, type UserRole } from '@/lib/roles'
 
 /**
@@ -234,15 +236,19 @@ export default function AdminShell({ children, role, userName }: AdminShellProps
         {/* User Section */}
         <div className="p-3 border-t border-white/[0.06] flex-shrink-0">
           <div className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/[0.04] transition-colors">
-            <UserButton
-              afterSignOutUrl="/"
-              appearance={{ elements: { avatarBox: 'w-8 h-8' } }}
-            />
+            {/* Ohne Clerk gibt es keinen ClerkProvider, <UserButton/> wuerde abstuerzen. */}
+            {!skipClerkInDev && (
+              <UserButton
+                afterSignOutUrl="/"
+                appearance={{ elements: { avatarBox: 'w-8 h-8' } }}
+              />
+            )}
             <div className="flex-1 min-w-0">
               <p className="text-[13px] font-medium text-white/90 truncate">{userName}</p>
               <p className="text-[11px] text-white/40">{getRoleDisplayName(role)}</p>
             </div>
           </div>
+          {skipClerkInDev && <TestzugangAbmelden className="px-3 pt-1 pb-2" />}
         </div>
 
         {/* Back to Website */}
@@ -278,10 +284,14 @@ export default function AdminShell({ children, role, userName }: AdminShellProps
           {/* Desktop User */}
           <div className="hidden lg:flex items-center gap-3">
             <span className="text-[13px] text-white/50">{userName}</span>
-            <UserButton
-              afterSignOutUrl="/"
-              appearance={{ elements: { avatarBox: 'w-7 h-7' } }}
-            />
+            {skipClerkInDev ? (
+              <TestzugangAbmelden />
+            ) : (
+              <UserButton
+                afterSignOutUrl="/"
+                appearance={{ elements: { avatarBox: 'w-7 h-7' } }}
+              />
+            )}
           </div>
         </header>
 
