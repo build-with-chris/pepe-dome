@@ -36,6 +36,7 @@ import Footer from '@/components/layout/Footer'
 import ConsentBanner from '@/components/consent/ConsentBanner'
 import ConsentScripts from '@/components/consent/ConsentScripts'
 import { OrganizationJsonLd, WebSiteJsonLd } from '@/components/seo/JsonLd'
+import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import type { Locale } from '@/i18n/config'
 
 /** Oeffentliche Seiten: Navigation, Fusszeile, Partikel, Einwilligung. */
@@ -53,7 +54,7 @@ export function PublicDocument({
         <WebSiteJsonLd />
         <I18nProvider>
           <ParticleBackground />
-          <Navbar />
+          <Navbar mitGutscheinen={gutscheineAktiv()} />
           <main className="min-h-screen pt-20">{children}</main>
           <Footer />
         </I18nProvider>

@@ -22,9 +22,15 @@ function localeFromPathname(pathname: string | null): Locale | null {
  * Hauptnavigation schlank halten: die Kern-Reise (Events besuchen,
  * trainieren, wer wir sind, Kontakt) bleibt oben — sekundäre Ziele
  * (News, Galerie) wandern ins "Mehr"-Dropdown.
+ *
+ * Gutscheine stehen dort oben, aber nur bei eingeschaltetem Verkauf. Ohne den
+ * Schalter antwortet /gutscheine mit 404, ein Link dorthin waere eine Sackgasse.
  */
-function useNavigation(lang: Locale) {
+function useNavigation(lang: Locale, mitGutscheinen: boolean) {
   const t = usePageT(lang)
+  const gutscheine = mitGutscheinen
+    ? [{ label: t('navigation.vouchers', 'Gutscheine'), href: localizedHref(lang, '/gutscheine') }]
+    : []
   return {
     main: [
       { label: t('navigation.events', 'Events'),     href: localizedHref(lang, '/events') },
@@ -34,6 +40,7 @@ function useNavigation(lang: Locale) {
       { label: t('navigation.contact', 'Kontakt'),   href: localizedHref(lang, '/contact') },
     ],
     more: [
+      ...gutscheine,
       { label: t('navigation.gallery', 'Galerie'),   href: localizedHref(lang, '/galerie') },
       { label: t('navigation.news', 'News'),         href: localizedHref(lang, '/news') },
       // Stand frueher nur klein in der Fusszeile und wurde kaum gefunden.
@@ -88,7 +95,11 @@ function useAdminSessionHint(): boolean {
   return useSyncExternalStore(subscribeNever, hasAdminSessionCookie, () => false)
 }
 
-export default function Navbar() {
+/**
+ * `mitGutscheinen` kommt vom Server-Geruest (SiteDocument.tsx). Der Schalter
+ * GUTSCHEINE_AKTIV ist eine Server-Variable und im Browser nicht lesbar.
+ */
+export default function Navbar({ mitGutscheinen = false }: { mitGutscheinen?: boolean }) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
@@ -106,7 +117,7 @@ export default function Navbar() {
 
   const lang: Locale = localeFromPathname(pathname) ?? 'de'
   const t = usePageT(lang)
-  const navigation = useNavigation(lang)
+  const navigation = useNavigation(lang, mitGutscheinen)
   const homeHref = localizedHref(lang, '/')
 
   // "Mehr"-Dropdown: state-basiert (Klick/Touch) + CSS-Hover für Maus.
