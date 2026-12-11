@@ -8,12 +8,17 @@
  * An der Abendkasse auf dem Handy: die Nummer vom Gutschein suchen und
  * „Einlösen“ klicken. Jede Aktion fragt einmal nach, weil sie eine Mail
  * auslöst oder sich nicht zurücknehmen lässt.
+ *
+ * Unter 1024 px stehen die Bestellungen als Karten untereinander. In der
+ * Tabelle lägen Status und „Einlösen“ auf dem Handy rechts außerhalb des
+ * Bildschirms, und genau die braucht die Abendkasse.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import DataTable, { type Column } from '@/components/admin/DataTable'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Button } from '@/components/ui/Button'
+import { Input } from '@/components/ui/Input'
 import {
   Dialog,
   DialogContent,
@@ -85,6 +90,9 @@ const tag = (wert: string) =>
     timeZone: 'Europe/Berlin',
   })
 
+/** Für die Suche nach der Nummer: Groß- und Kleinschreibung, Bindestriche und Leerzeichen egal. */
+const nurZeichen = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
 export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: boolean }) {
   const [bestellungen, setBestellungen] = useState<Bestellung[]>([])
   const [loading, setLoading] = useState(true)
@@ -92,6 +100,20 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
   const [hinweis, setHinweis] = useState<string | null>(null)
   const [offen, setOffen] = useState<{ aktion: Aktion; bestellung: Bestellung } | null>(null)
   const [laeuft, setLaeuft] = useState(false)
+  const [suche, setSuche] = useState('')
+
+  const treffer = useMemo(() => {
+    const text = suche.trim().toLowerCase()
+    if (!text) return bestellungen
+    const zeichen = nurZeichen(text)
+    return bestellungen.filter(
+      (b) =>
+        b.buyerName.toLowerCase().includes(text) ||
+        b.buyerEmail.toLowerCase().includes(text) ||
+        (b.recipientName ?? '').toLowerCase().includes(text) ||
+        (zeichen.length > 0 && nurZeichen(b.number).includes(zeichen))
+    )
+  }, [bestellungen, suche])
 
   useEffect(() => {
     async function laden() {
@@ -148,6 +170,27 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
     }
   }
 
+  const status = (row: Bestellung) => (
+    <span className="block">
+      <span
+        className={`inline-block rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${STATUS_FARBE[row.status]}`}
+      >
+        {STATUS_LABEL[row.status]}
+      </span>
+      {row.status === 'BEZAHLT' && !row.voucherSentAt && (
+        <span className="mt-1 block text-[12px] font-medium text-red-300">Mail offen</span>
+      )}
+      {row.status === 'BEZAHLT' && row.validUntil && (
+        <span className="mt-1 block text-[12px] text-white/40">
+          gültig bis {datumKurz(row.validUntil)}
+        </span>
+      )}
+      {row.status === 'EINGELOEST' && row.redeemedAt && (
+        <span className="mt-1 block text-[12px] text-white/40">am {tag(row.redeemedAt)}</span>
+      )}
+    </span>
+  )
+
   const columns: Column<Bestellung>[] = [
     {
       header: 'Nummer',
@@ -155,7 +198,7 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
       sortable: true,
       cell: (row) => (
         <span className="block">
-          <span className="font-mono font-medium text-white">{row.number}</span>
+          <span className="whitespace-nowrap font-mono font-medium text-white">{row.number}</span>
           <span className="block text-[12px] text-white/40">bestellt am {tag(row.createdAt)}</span>
         </span>
       ),
@@ -185,26 +228,7 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
       header: 'Status',
       accessorKey: 'status',
       sortable: true,
-      cell: (row) => (
-        <span className="block">
-          <span
-            className={`inline-block rounded-full border px-2.5 py-0.5 text-[12px] font-medium ${STATUS_FARBE[row.status]}`}
-          >
-            {STATUS_LABEL[row.status]}
-          </span>
-          {row.status === 'BEZAHLT' && !row.voucherSentAt && (
-            <span className="mt-1 block text-[12px] font-medium text-red-300">Mail offen</span>
-          )}
-          {row.status === 'BEZAHLT' && row.validUntil && (
-            <span className="mt-1 block text-[12px] text-white/40">
-              gültig bis {datumKurz(row.validUntil)}
-            </span>
-          )}
-          {row.status === 'EINGELOEST' && row.redeemedAt && (
-            <span className="mt-1 block text-[12px] text-white/40">am {tag(row.redeemedAt)}</span>
-          )}
-        </span>
-      ),
+      cell: (row) => status(row),
     },
   ]
 
@@ -263,17 +287,58 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
         </div>
       )}
 
-      <DataTable
-        data={bestellungen}
-        columns={columns}
-        getRowKey={(row) => row.id}
-        loading={loading}
-        emptyMessage="Noch keine Gutscheine bestellt"
-        actions={actions}
-        searchable
-        searchPlaceholder="Nummer, Name oder Mail suchen…"
-        searchKeys={['number', 'buyerName', 'buyerEmail']}
+      <Input
+        type="search"
+        aria-label="Gutscheine durchsuchen"
+        placeholder="Nummer, Name oder Mail suchen…"
+        value={suche}
+        onChange={(e) => setSuche(e.target.value)}
+        className="max-w-md"
       />
+
+      <div className="hidden lg:block">
+        <DataTable
+          data={treffer}
+          columns={columns}
+          getRowKey={(row) => row.id}
+          loading={loading}
+          emptyMessage={suche ? 'Kein Gutschein gefunden' : 'Noch keine Gutscheine bestellt'}
+          actions={actions}
+        />
+      </div>
+
+      <ul className="space-y-3 lg:hidden">
+        {loading && <li className="text-sm text-white/40">Lädt…</li>}
+        {!loading && treffer.length === 0 && (
+          <li className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-6 text-center text-sm text-white/40">
+            {suche ? 'Kein Gutschein gefunden' : 'Noch keine Gutscheine bestellt'}
+          </li>
+        )}
+        {treffer.map((row) => (
+          <li
+            key={row.id}
+            className="space-y-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <span className="whitespace-nowrap font-mono text-lg font-medium text-white">
+                {row.number}
+              </span>
+              <span className="shrink-0 text-right">{status(row)}</span>
+            </div>
+            <div className="text-sm leading-relaxed">
+              <p className="text-white/80">
+                {row.tickets} Tickets, {euro(row.priceCent)}
+                {row.recipientName && <span className="text-white/50"> · für {row.recipientName}</span>}
+              </p>
+              <p className="text-white/50">
+                {row.buyerName} · <span className="break-all">{row.buyerEmail}</span>
+              </p>
+              <p className="text-[12px] text-white/40">bestellt am {tag(row.createdAt)}</p>
+            </div>
+            <div className="[&>div]:justify-start">{actions(row)}</div>
+          </li>
+        ))}
+      </ul>
 
       <Dialog open={!!offen} onOpenChange={(auf) => !auf && !laeuft && setOffen(null)}>
         <DialogContent className="bg-[#111113] border-white/[0.08]">
