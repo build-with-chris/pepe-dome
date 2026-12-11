@@ -13,6 +13,9 @@ import LegalEnNotice from '@/components/layout/LegalEnNotice'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
+import { getSiteContent } from '@/lib/data'
+import { gutscheineAktiv } from '@/lib/gutscheine/konto'
+import { AgbGutscheine, AgbWiderrufGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: rawLang } = await params
@@ -31,6 +34,10 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
   if (!isLocale(rawLang)) notFound()
   const lang: Locale = rawLang
   const dict = await getDictionary(lang)
+  // Die Abschnitte zu Gutscheinen erscheinen erst mit dem Verkauf selbst.
+  const mitGutscheinen = gutscheineAktiv()
+  const site = getSiteContent()
+  const kontakt = { email: site.email || 'info@pepe-dome.de', phone: site.phone || undefined }
 
   return (
     <div className="min-h-screen bg-[var(--pepe-black)]">
@@ -52,7 +59,7 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
             
             {/* Stand */}
             <div className="text-center text-[var(--pepe-t64)] text-sm mb-8">
-              Stand: 28.01.2026
+              Stand: {mitGutscheinen ? '11.12.2026' : '28.01.2026'}
             </div>
 
             {/* 1. Geltungsbereich */}
@@ -177,6 +184,8 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
               </div>
             </div>
 
+            {mitGutscheinen && <AgbGutscheine />}
+
             {/* 7. Workshops und Kurse */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
@@ -273,6 +282,8 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                 </ol>
               </div>
             </div>
+
+            {mitGutscheinen && <AgbWiderrufGutscheine kontakt={kontakt} />}
 
             {/* 11. Teilnahmebedingungen, Sicherheit, Minderjährige */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">

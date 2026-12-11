@@ -9,6 +9,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import HeroSection from '@/components/custom/HeroSection'
 import { isLocale, type Locale } from '@/i18n/config'
+import { TRAEGERVEREIN } from '@/lib/traegerverein'
 
 type Content = {
   meta: { title: string; description: string }
@@ -102,9 +103,9 @@ const content: Record<Locale, Content> = {
   },
 }
 
-const HOLDER = 'Circus Akademie München e.V.'
-const ADDRESS_LINES = ['Ranhazweg 18', '85521 Ottobrunn', 'Deutschland']
-const IBAN_PRETTY = 'DE36 4306 0967 1379 5914 00'
+const HOLDER = TRAEGERVEREIN.name
+const ADDRESS_LINES = TRAEGERVEREIN.anschrift
+const IBAN_PRETTY = TRAEGERVEREIN.iban
 const PAYPAL_URL = 'https://paypal.me/circusakademie'
 const PAYPAL_HANDLE = 'paypal.me/circusakademie'
 

@@ -24,6 +24,15 @@ const nextConfig: NextConfig = {
       './src/lib/vertraege/fonts/*.ttf',
       './node_modules/pdfkit/js/standard-fonts/**',
     ],
+    // Gutschein-PDF: Foto und Logo, die Schreibschrift und dieselben
+    // Schriften wie bei den Verträgen.
+    '/api/admin/gutscheine/**': [
+      './public/gutscheine/dome-winterabend.jpg',
+      './public/gutscheine/logo-pepe-dome-hell.png',
+      './src/lib/gutscheine/fonts/*.ttf',
+      './src/lib/vertraege/fonts/*.ttf',
+      './node_modules/pdfkit/js/standard-fonts/**',
+    ],
   },
   experimental: {
     optimizePackageImports: ['lucide-react', 'framer-motion', '@dnd-kit/core', '@dnd-kit/sortable'],

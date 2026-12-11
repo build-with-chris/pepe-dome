@@ -13,6 +13,8 @@ import LegalEnNotice from '@/components/layout/LegalEnNotice'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
+import { gutscheineAktiv } from '@/lib/gutscheine/konto'
+import { DatenschutzGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: rawLang } = await params
@@ -260,6 +262,8 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                 </div>
               </div>
             </div>
+
+            {gutscheineAktiv() && <DatenschutzGutscheine />}
 
             {/* 10. Google Workspace */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">

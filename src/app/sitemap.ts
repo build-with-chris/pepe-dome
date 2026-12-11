@@ -17,6 +17,7 @@ import { MetadataRoute } from 'next'
 import { getAllEvents, getAllArticles } from '@/lib/db-data'
 import { LOCALES, LOCALIZED_PATHS, DEFAULT_LOCALE } from '@/i18n/config'
 import { absoluteUrl } from '@/lib/seo'
+import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 
 /** Priorität pro Seite — was am meisten Besucher bringt, steht oben. */
 const PRIORITY: Record<string, number> = {
@@ -29,6 +30,7 @@ const PRIORITY: Record<string, number> = {
   '/about': 0.7,
   '/contact': 0.6,
   '/newsletter': 0.6,
+  '/gutscheine': 0.6,
   '/spenden': 0.5,
   '/datenschutz': 0.3,
   '/impressum': 0.3,
@@ -76,7 +78,11 @@ function entriesForPath(
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
 
-  const staticPages = LOCALIZED_PATHS.flatMap((path) => entriesForPath(path, now))
+  // Solange der Gutscheinverkauf aus ist, antwortet /gutscheine mit 404 und
+  // gehört nicht in die Sitemap.
+  const staticPages = LOCALIZED_PATHS.filter(
+    (path) => path !== '/gutscheine' || gutscheineAktiv()
+  ).flatMap((path) => entriesForPath(path, now))
 
   // Events liegen pro Sprache unter demselben Slug (Slugs sind global unique,
   // die Übersetzung steckt im translations-Feld). Aus einer Liste lassen sich

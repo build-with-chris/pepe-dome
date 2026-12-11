@@ -44,6 +44,7 @@ export const LOCALIZED_PATHS = [
   '/about',
   '/contact',
   '/newsletter',
+  '/gutscheine',
   '/spenden',
   '/datenschutz',
   '/impressum',

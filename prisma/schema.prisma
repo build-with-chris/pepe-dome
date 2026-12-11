@@ -673,3 +673,54 @@ model ContractSetting {
 
   @@map("contract_settings")
 }
+
+/// Bestellungen von Ticket-Gutscheinen per Vorauskasse.
+///
+/// Ablauf: Bestellung über /gutscheine (BESTELLT), das Team bestätigt den
+/// Zahlungseingang (BEZAHLT, das PDF geht per Mail raus), an der Abendkasse
+/// wird der Gutschein gegen Tickets getauscht (EINGELOEST).
+///
+/// Die Tabelle enthält Name und Mail der Käufer:innen. Zugriff nur über die
+/// Routen unter /api/admin/gutscheine.
+model VoucherOrder {
+  id            String             @id @default(uuid())
+  /// Etwa „PD-7K3M-Q9XF“. Verwendungszweck der Überweisung und zugleich die
+  /// Nummer auf dem Gutschein. Zufällig, damit sich keine gültige Nummer
+  /// erraten lässt.
+  number        String             @unique
+  status        VoucherOrderStatus @default(BESTELLT)
+  tickets       Int
+  /// Preis zum Zeitpunkt der Bestellung. Die Paketpreise im Code dürfen sich
+  /// ändern, ohne dass alte Bestellungen ihren Betrag verlieren.
+  priceCent     Int                @map("price_cent")
+  buyerName     String             @map("buyer_name")
+  buyerEmail    String             @map("buyer_email")
+  /// Sprache der Bestellseite, für die Mails an die Käufer:innen.
+  locale        String             @default("de")
+  /// Widmung auf dem Gutschein, alle drei Felder freiwillig.
+  recipientName String?            @map("recipient_name")
+  greeting      String?
+  giverName     String?            @map("giver_name")
+  /// Gesetzt beim Zahlungseingang, steht so auf dem PDF.
+  validUntil    DateTime?          @map("valid_until") @db.Date
+  paidAt        DateTime?          @map("paid_at")
+  /// Clerk-User-ID, wie bei Contract.createdBy.
+  paidBy        String?            @map("paid_by")
+  /// Leer, solange die Mail mit dem PDF noch nicht rausging oder scheiterte.
+  voucherSentAt DateTime?          @map("voucher_sent_at")
+  redeemedAt    DateTime?          @map("redeemed_at")
+  redeemedBy    String?            @map("redeemed_by")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("voucher_orders")
+}
+
+enum VoucherOrderStatus {
+  BESTELLT
+  BEZAHLT
+  EINGELOEST
+  /// Nie bezahlt oder nach der Zahlung widerrufen. Gilt nicht mehr.
+  STORNIERT
+}

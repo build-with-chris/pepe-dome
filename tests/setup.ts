@@ -44,6 +44,7 @@ async function cleanDatabase() {
     await prisma.testRecipient.deleteMany({})
     await prisma.contract.deleteMany({})
     await prisma.contractSetting.deleteMany({})
+    await prisma.voucherOrder.deleteMany({})
   } catch (error) {
     // Ignore cleanup errors
     console.warn('Cleanup warning:', error)
