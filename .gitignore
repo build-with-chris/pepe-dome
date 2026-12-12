@@ -73,3 +73,7 @@ next-env.d.ts
 # Heruntergeladene Vertraege und Angebote aus dem Admin: enthalten Namen und
 # Anschriften und gehoeren nicht ins oeffentliche Repo.
 /*.pdf
+
+# Matten-Inventar: Fotos aus dem Dome und das Inventar-Dokument dazu.
+# Internes Arbeitsmaterial, bleibt lokal.
+/Matten/
