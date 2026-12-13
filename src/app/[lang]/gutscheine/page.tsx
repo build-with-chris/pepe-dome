@@ -11,7 +11,7 @@ import HeroSection from '@/components/custom/HeroSection'
 import GutscheinBestellung from '@/components/gutscheine/GutscheinBestellung'
 import { isLocale, type Locale } from '@/i18n/config'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
-import { datumKurz, gueltigBis } from '@/lib/gutscheine/pakete'
+import { PAKETE, REGULAER_CENT, datumKurz, euro, gueltigBis, vorteil } from '@/lib/gutscheine/pakete'
 
 // Der Schalter wird bei jedem Aufruf gelesen, nicht beim Build.
 export const dynamic = 'force-dynamic'
@@ -25,6 +25,25 @@ type Content = {
   facts: (bis: string) => string[]
   musterAlt: string
   musterCaption: string
+  faqTitle: string
+  faq: { frage: string; antwort: string }[]
+}
+
+/**
+ * „Im Paket mit 2 Tickets zahlst du 30,00 € statt 36,00 €, also 15,00 € pro
+ * Ticket.“ Aus den Zahlen in pakete.ts gerechnet, damit Text und Preis nie
+ * auseinanderlaufen.
+ */
+function preisSaetze(lang: Locale): string {
+  return PAKETE.map((paket) => {
+    const { regulaerCent, proTicketCent } = vorteil(paket)
+    const [preis, statt, einzeln] = [paket.preisCent, regulaerCent, proTicketCent].map((cent) =>
+      euro(cent, lang)
+    )
+    return lang === 'en'
+      ? `With the package of ${paket.tickets} tickets you pay ${preis} instead of ${statt}, that is ${einzeln} per ticket.`
+      : `Im Paket mit ${paket.tickets} Tickets zahlst du ${preis} statt ${statt}, also ${einzeln} pro Ticket.`
+  }).join(' ')
 }
 
 const content: Record<Locale, Content> = {
@@ -54,6 +73,28 @@ const content: Record<Locale, Content> = {
     musterAlt:
       'Muster eines Gutscheins: Der beleuchtete Pepe Dome an einem Winterabend im Schnee, darüber der Schriftzug „Gutschein für 2 Tickets“, darunter Widmung und Gutscheinnummer.',
     musterCaption: 'So sieht der Gutschein aus. Name und Gruß trägst du selbst ein.',
+    faqTitle: 'Häufige Fragen',
+    faq: [
+      {
+        frage: 'Was spare ich mit einem Gutschein?',
+        antwort: `Ein reguläres Ticket kostet ${euro(REGULAER_CENT, 'de')}. ${preisSaetze('de')}`,
+      },
+      {
+        frage: 'Muss die Person, deren Name auf dem Gutschein steht, selbst kommen?',
+        antwort:
+          'Nein. Der Name ist eine Widmung, damit der Gutschein als Geschenk schöner aussieht. Die Tickets sind an keinen Namen gebunden. Einlösen kann den Gutschein, wer ihn an der Abendkasse vorzeigt.',
+      },
+      {
+        frage: 'Ich verschenke 4 Tickets. Muss ich vier Namen angeben?',
+        antwort:
+          'Nein. Ein Name reicht, zum Beispiel „Für Familie Huber“, und auch der ist freiwillig. Wer am Abend mitkommt, entscheiden die Beschenkten selbst.',
+      },
+      {
+        frage: 'Wann gibt es wieder Shows?',
+        antwort:
+          'Über den Winter bauen wir den Dome um. Shows spielen wir wieder ab April 2027. Die Termine stehen dann unter „Events“.',
+      },
+    ],
   },
   en: {
     meta: {
@@ -81,6 +122,28 @@ const content: Record<Locale, Content> = {
     musterAlt:
       'Sample voucher: the illuminated Pepe Dome on a snowy winter evening, with the words "Gutschein für 2 Tickets" above and a dedication and voucher number below.',
     musterCaption: 'This is what the voucher looks like. You add the name and greeting yourself.',
+    faqTitle: 'Frequently asked questions',
+    faq: [
+      {
+        frage: 'How much do I save with a voucher?',
+        antwort: `A regular ticket costs ${euro(REGULAER_CENT, 'en')}. ${preisSaetze('en')}`,
+      },
+      {
+        frage: 'Does the person named on the voucher have to come in person?',
+        antwort:
+          'No. The name is a dedication that makes the voucher nicer as a gift. The tickets are not tied to any name. Whoever shows the voucher at the box office can redeem it.',
+      },
+      {
+        frage: 'I am giving 4 tickets. Do I have to enter four names?',
+        antwort:
+          'No. One name is enough, for example "For the Huber family", and even that is optional. The people you give it to decide who comes along.',
+      },
+      {
+        frage: 'When are the next shows?',
+        antwort:
+          'We are rebuilding the Dome over the winter. Shows start again in April 2027. You will find the dates under "Events".',
+      },
+    ],
   },
 }
 
@@ -153,6 +216,29 @@ export default async function GutscheinePage({
             </div>
 
             <GutscheinBestellung lang={lang} />
+          </div>
+
+          <div className="mx-auto mt-16 max-w-3xl">
+            <h2 className="mb-5 text-2xl font-bold text-[var(--pepe-white)]">{c.faqTitle}</h2>
+            <div className="space-y-3">
+              {c.faq.map(({ frage, antwort }) => (
+                <details
+                  key={frage}
+                  className="group rounded-xl border border-[var(--pepe-line)] bg-[var(--pepe-ink)] px-5 py-4"
+                >
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-[var(--pepe-white)] [&::-webkit-details-marker]:hidden">
+                    {frage}
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 text-[var(--pepe-accent-text)] transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-[var(--pepe-t80)]">{antwort}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </div>
       </section>

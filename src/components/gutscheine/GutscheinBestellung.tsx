@@ -11,11 +11,22 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { Honeypot, useBotSchutz } from '@/components/newsletter/Honeypot'
 import { localizedHref, type Locale } from '@/i18n/config'
-import { MAX_GRUSS, MAX_NAME, PAKETE, euro, type Ticketzahl } from '@/lib/gutscheine/pakete'
+import {
+  MAX_GRUSS,
+  MAX_NAME,
+  PAKETE,
+  REGULAER_CENT,
+  euro,
+  vorteil,
+  type Ticketzahl,
+} from '@/lib/gutscheine/pakete'
 
 type Texte = {
   paket: string
   tickets: (n: number) => string
+  statt: (preis: string) => string
+  proTicket: (preis: string) => string
+  regulaer: (preis: string) => string
   widmung: string
   widmungHinweis: string
   fuer: string
@@ -46,8 +57,12 @@ const texte: Record<Locale, Texte> = {
   de: {
     paket: 'Paket',
     tickets: (n) => `${n} Tickets`,
+    statt: (preis) => `statt ${preis}`,
+    proTicket: (preis) => `${preis} pro Ticket`,
+    regulaer: (preis) => `Ein reguläres Ticket kostet ${preis}.`,
     widmung: 'Widmung auf dem Gutschein',
-    widmungHinweis: 'Freiwillig. Leere Felder bleiben auf dem Gutschein einfach weg.',
+    widmungHinweis:
+      'Freiwillig. Leere Felder bleiben auf dem Gutschein einfach weg. Der Name ist nur eine Widmung, die Tickets sind an niemanden gebunden.',
     fuer: 'Für',
     gruss: 'Gruß',
     von: 'Von',
@@ -81,8 +96,12 @@ const texte: Record<Locale, Texte> = {
   en: {
     paket: 'Package',
     tickets: (n) => `${n} tickets`,
+    statt: (preis) => `instead of ${preis}`,
+    proTicket: (preis) => `${preis} per ticket`,
+    regulaer: (preis) => `A regular ticket costs ${preis}.`,
     widmung: 'Dedication on the voucher',
-    widmungHinweis: 'Optional. Empty fields are simply left off the voucher.',
+    widmungHinweis:
+      'Optional. Empty fields are simply left off the voucher. The name is only a dedication, the tickets are not tied to anyone.',
     fuer: 'For',
     gruss: 'Greeting',
     von: 'From',
@@ -226,6 +245,7 @@ export default function GutscheinBestellung({ lang }: { lang: Locale }) {
         <div className="grid gap-3 sm:grid-cols-2">
           {PAKETE.map((paket) => {
             const gewaehlt = paket.tickets === tickets
+            const { regulaerCent, proTicketCent } = vorteil(paket)
             return (
               <label
                 key={paket.tickets}
@@ -247,12 +267,21 @@ export default function GutscheinBestellung({ lang }: { lang: Locale }) {
                   {t.tickets(paket.tickets)}
                 </span>
                 <span className="mt-1 block text-[var(--pepe-t80)]">
-                  {euro(paket.preisCent, lang)}
+                  <span className="font-semibold text-[var(--pepe-white)]">
+                    {euro(paket.preisCent, lang)}
+                  </span>{' '}
+                  {t.statt(euro(regulaerCent, lang))}
+                </span>
+                <span className="mt-1 block text-sm text-[var(--pepe-accent-text)]">
+                  {t.proTicket(euro(proTicketCent, lang))}
                 </span>
               </label>
             )
           })}
         </div>
+        <p className="mt-3 text-sm text-[var(--pepe-t64)]">
+          {t.regulaer(euro(REGULAER_CENT, lang))}
+        </p>
       </fieldset>
 
       <fieldset className="grid gap-4">

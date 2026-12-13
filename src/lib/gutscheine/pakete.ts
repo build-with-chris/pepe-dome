@@ -17,6 +17,25 @@ export function paketFuer(tickets: number): Paket | undefined {
   return PAKETE.find((paket) => paket.tickets === tickets)
 }
 
+/**
+ * Was ein reguläres Ticket für eine Show kostet. Daran misst sich der Vorteil
+ * der Pakete: 2 Tickets für 30 € sind 6 € weniger als zweimal 18 €.
+ *
+ * Ändert sich der reguläre Preis, muss diese Zahl mit. Sonst wirbt die Seite
+ * mit einer Ersparnis, die es nicht gibt.
+ */
+export const REGULAER_CENT = 1800
+
+/** Preis und Ersparnis eines Pakets gegenüber regulären Einzeltickets. */
+export function vorteil(paket: Paket) {
+  const regulaerCent = paket.tickets * REGULAER_CENT
+  return {
+    regulaerCent,
+    ersparnisCent: regulaerCent - paket.preisCent,
+    proTicketCent: paket.preisCent / paket.tickets,
+  }
+}
+
 /** Obergrenzen für die Widmung, damit sie sicher auf den Gutschein passt. */
 export const MAX_NAME = 40
 export const MAX_GRUSS = 180

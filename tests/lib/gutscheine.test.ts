@@ -12,7 +12,7 @@ import nextConfig from '../../next.config'
 import { KONTO, bestellungAn, gutscheineAktiv } from '@/lib/gutscheine/konto'
 import { bestellMail, gutscheinMail, teamMail } from '@/lib/gutscheine/mail'
 import { NUMMER_MUSTER, neueNummer } from '@/lib/gutscheine/nummer'
-import { datumKurz, euro, gueltigBis, paketFuer } from '@/lib/gutscheine/pakete'
+import { PAKETE, datumKurz, euro, gueltigBis, paketFuer, vorteil } from '@/lib/gutscheine/pakete'
 import { gutscheinDaten, renderGutscheinPdf } from '@/lib/gutscheine/pdf'
 import { bestellungSchema } from '@/lib/gutscheine/validation'
 
@@ -36,6 +36,30 @@ describe('Pakete und Gültigkeit', () => {
   it('zählt das Jahr nach deutscher Zeit', () => {
     // 23:30 UTC an Silvester ist in München schon der 1. Januar.
     expect(datumKurz(gueltigBis(new Date('2026-12-31T23:30:00Z')))).toBe('31.12.2030')
+  })
+})
+
+describe('Preisvorteil der Pakete', () => {
+  it('rechnet 2 Tickets gegen zwei reguläre Tickets zu 18 €', () => {
+    expect(vorteil(paketFuer(2)!)).toEqual({
+      regulaerCent: 3600,
+      ersparnisCent: 600,
+      proTicketCent: 1500,
+    })
+  })
+
+  it('rechnet 4 Tickets gegen vier reguläre Tickets zu 18 €', () => {
+    expect(vorteil(paketFuer(4)!)).toEqual({
+      regulaerCent: 7200,
+      ersparnisCent: 1700,
+      proTicketCent: 1375,
+    })
+    // Intl setzt ein geschütztes Leerzeichen vor das Euro-Zeichen.
+    expect(euro(1375)).toMatch(/^13,75\s€$/)
+  })
+
+  it('wirbt bei keinem Paket mit einer Ersparnis, die es nicht gibt', () => {
+    for (const paket of PAKETE) expect(vorteil(paket).ersparnisCent).toBeGreaterThan(0)
   })
 })
 
