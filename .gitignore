@@ -77,3 +77,7 @@ next-env.d.ts
 # Matten-Inventar: Fotos aus dem Dome und das Inventar-Dokument dazu.
 # Internes Arbeitsmaterial, bleibt lokal.
 /Matten/
+
+# Backstage fuer Eltern: Fotos aus dem Dome und die Elterninfo dazu.
+# Privater Arbeitsordner, bleibt lokal.
+/Backstag für Eltern. /
