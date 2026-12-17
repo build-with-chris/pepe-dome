@@ -81,3 +81,7 @@ next-env.d.ts
 # Backstage fuer Eltern: Fotos aus dem Dome und die Elterninfo dazu.
 # Privater Arbeitsordner, bleibt lokal.
 /Backstag für Eltern. /
+
+# Empfaengerliste der Weihnachtskarten: Namen und Postanschriften von
+# Artist:innen, Helfer:innen und Partnern. Bleibt lokal.
+/weihnachtskarte-pepe-dome/empfaenger/
