@@ -3,7 +3,7 @@
  *
  * Der Link ging im Newsletter raus. Weiterhin kein Menüpunkt, nicht in der
  * Sitemap (steht nicht in LOCALIZED_PATHS) und noindex.
- * Umfang und offene Punkte: pepe-dome-mithelfen/SPEC.md.
+ * Umfang und offene Punkte: lokal/projekte/pepe-dome-mithelfen/SPEC.md.
  */
 
 import type { Metadata } from 'next'

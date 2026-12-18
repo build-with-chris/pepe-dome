@@ -8,7 +8,7 @@
  * "Antwort innerhalb von 48 Stunden".
  *
  * Nichts wird gespeichert. Das Postfach ist die Liste (siehe
- * pepe-dome-mithelfen/SPEC.md).
+ * lokal/projekte/pepe-dome-mithelfen/SPEC.md).
  *
  * Rate-Limit: 5 Meldungen pro Stunde pro IP.
  */

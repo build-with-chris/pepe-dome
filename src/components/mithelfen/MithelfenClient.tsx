@@ -4,7 +4,7 @@
  * Mithelfen: drei Fragen (Ort, Bereich, Zeit), dann passende Aufgaben als
  * Abrisskarten. Gemerkte Aufgaben gehen mit Name und Kontakt an /api/helfer.
  *
- * Vorlage ist der Prototyp in pepe-dome-mithelfen/prototyp/index.html. Die
+ * Vorlage ist der Prototyp in lokal/projekte/pepe-dome-mithelfen/prototyp/index.html. Die
  * Orga-Ansicht daraus fehlt bewusst: Das Postfach ist die Liste.
  */
 

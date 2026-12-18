@@ -82,6 +82,17 @@ next-env.d.ts
 # Privater Arbeitsordner, bleibt lokal.
 /Backstag für Eltern. /
 
-# Empfaengerliste der Weihnachtskarten: Namen und Postanschriften von
-# Artist:innen, Helfer:innen und Partnern. Bleibt lokal.
-/weihnachtskarte-pepe-dome/empfaenger/
+# Lokale Arbeitsdokumente: Chats, Sprachnachrichten, Vertraege, Briefings,
+# Aushaenge, Weihnachtskarte samt Empfaengerliste und Uebergabe-Pakete.
+# Enthalten Namen, Anschriften und Fotos und gehoeren nicht ins oeffentliche
+# Repo. Neue Dokumente dieser Art kommen in einen Unterordner von lokal/.
+/lokal/
+
+# Falls doch wieder etwas direkt im Projektordner landet:
+# WhatsApp-Exporte, Sprachnachrichten und Word-Dateien bleiben lokal.
+/WhatsApp*
+/*.opus
+/*.m4a
+/*.mp3
+/*.wav
+/*.docx
