@@ -27,7 +27,64 @@ interface SignupFormProps {
    * benennt die Variante die Herkunft.
    */
   source?: string
+  /** Sprache der Formulartexte. Ohne Angabe Deutsch. */
+  lang?: SignupLang
 }
+
+type SignupLang = 'de' | 'en'
+
+/**
+ * Die Texte standen fest auf Deutsch im Formular. Im Footer von /en war damit
+ * alles englisch, nur das Anmeldeformular nicht. Der englische Wortlaut ist
+ * derselbe wie in components/custom/SignupForm, damit beide Formulare gleich
+ * klingen.
+ */
+const TEXTE = {
+  de: {
+    cardTitle: 'Newsletter abonnieren',
+    cardDescription: 'Erhalte monatlich Updates zu Events, Shows und Workshops direkt in dein Postfach.',
+    emailLabel: 'E-Mail-Adresse',
+    emailPlaceholder: 'deine@email.com',
+    firstNameLabel: 'Vorname (optional)',
+    firstNamePlaceholder: 'Max',
+    interestsLabel: 'Interessen (optional)',
+    submitSimple: 'Newsletter abonnieren',
+    submitExtended: 'Jetzt abonnieren',
+    loading: 'Wird gesendet...',
+    errorEmail: 'Bitte gib eine gültige E-Mail-Adresse ein.',
+    errorGeneric: 'Ein Fehler ist aufgetreten.',
+    privacyNoteSimple: 'Wir respektieren deine Privatsphäre. Abmeldung jederzeit möglich.',
+    privacyNoteExtended:
+      'Wir respektieren deine Privatsphäre und versenden nur qualitativ hochwertige Inhalte. Abmeldung jederzeit möglich.',
+    returningTitle: 'Danke, du bist schon dabei!',
+    returningText: 'Du hast unseren Newsletter bereits abonniert.',
+    returningCta: 'Trotzdem anmelden',
+    successTitle: 'Danke für deine Anmeldung!',
+    successText: 'Schau in dein Postfach und bestätige deine E-Mail-Adresse.',
+  },
+  en: {
+    cardTitle: 'Subscribe to our newsletter',
+    cardDescription: 'Get monthly updates on events, shows and workshops straight to your inbox.',
+    emailLabel: 'E-mail address',
+    emailPlaceholder: 'you@email.com',
+    firstNameLabel: 'First name (optional)',
+    firstNamePlaceholder: 'Alex',
+    interestsLabel: 'Interests (optional)',
+    submitSimple: 'Subscribe to newsletter',
+    submitExtended: 'Subscribe now',
+    loading: 'Sending...',
+    errorEmail: 'Please enter a valid e-mail address.',
+    errorGeneric: 'Something went wrong.',
+    privacyNoteSimple: 'We respect your privacy. Unsubscribe anytime.',
+    privacyNoteExtended:
+      'We respect your privacy and only send high-quality content. Unsubscribe anytime.',
+    returningTitle: 'Thanks, you’re already in!',
+    returningText: 'You’ve already subscribed to our newsletter.',
+    returningCta: 'Subscribe again',
+    successTitle: 'Thanks for subscribing!',
+    successText: 'Check your inbox and confirm your e-mail address.',
+  },
+} satisfies Record<SignupLang, Record<string, string>>
 
 const INTEREST_OPTIONS = [
   { id: 'shows-events', label: 'Shows & Events' },
@@ -40,7 +97,9 @@ export default function SignupForm({
   className = '',
   contextMessage,
   source,
+  lang = 'de',
 }: SignupFormProps) {
+  const texte = TEXTE[lang]
   const herkunft = source ?? (variant === 'extended' ? 'newsletter-page' : 'inline-form')
   const [email, setEmail] = useState('')
   const { honeypotProps, botFelder } = useBotSchutz()
@@ -80,7 +139,7 @@ export default function SignupForm({
 
     // Validate email
     if (!validateEmail(email)) {
-      setValidationError('Bitte gib eine gültige E-Mail-Adresse ein.')
+      setValidationError(texte.errorEmail)
       return
     }
 
@@ -114,7 +173,7 @@ export default function SignupForm({
       const result = await response.json()
 
       if (!response.ok) {
-        throw new Error(result.error?.message || 'Ein Fehler ist aufgetreten.')
+        throw new Error(result.error?.message || texte.errorGeneric)
       }
 
       // Conversion melden, bevor die Felder geleert werden.
@@ -159,9 +218,9 @@ export default function SignupForm({
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-pepe-gold/10 flex items-center justify-center">
             <span className="text-pepe-gold text-3xl">✓</span>
           </div>
-          <h3 className="h4 mb-2">Danke, du bist schon dabei!</h3>
+          <h3 className="h4 mb-2">{texte.returningTitle}</h3>
           <p className="text-pepe-t64 text-sm mb-4">
-            Du hast unseren Newsletter bereits abonniert.
+            {texte.returningText}
           </p>
         </div>
         <Button
@@ -169,7 +228,7 @@ export default function SignupForm({
           size="sm"
           onClick={() => setShowFormAnyway(true)}
         >
-          Trotzdem anmelden
+          {texte.returningCta}
         </Button>
       </div>
     )
@@ -182,9 +241,9 @@ export default function SignupForm({
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-pepe-gold/10 flex items-center justify-center">
           <span className="text-pepe-gold text-3xl">✓</span>
         </div>
-        <h3 className="h4 mb-2">Danke für deine Anmeldung!</h3>
+        <h3 className="h4 mb-2">{texte.successTitle}</h3>
         <p className="text-pepe-t64 text-sm">
-          Schau in dein Postfach und bestätige deine E-Mail-Adresse.
+          {texte.successText}
         </p>
       </div>
     )
@@ -204,14 +263,14 @@ export default function SignupForm({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="deine@email.com"
+              placeholder={texte.emailPlaceholder}
               required
               disabled={status === 'loading'}
               className={validationError ? 'border-pepe-error' : ''}
               // Ohne autoComplete tippt jeder seine Adresse von Hand, und ohne
               // aria-label sagt ein Screenreader nur "Textfeld".
               autoComplete="email"
-              aria-label="E-Mail-Adresse"
+              aria-label={texte.emailLabel}
               aria-invalid={validationError ? true : undefined}
             />
             {validationError && (
@@ -225,7 +284,7 @@ export default function SignupForm({
             className="w-full"
             disabled={status === 'loading'}
           >
-            {status === 'loading' ? 'Wird gesendet...' : 'Newsletter abonnieren'}
+            {status === 'loading' ? texte.loading : texte.submitSimple}
           </Button>
 
           {status === 'error' && (
@@ -233,7 +292,7 @@ export default function SignupForm({
           )}
 
           <p className="text-xs text-pepe-t48">
-            Wir respektieren deine Privatsphäre. Abmeldung jederzeit möglich.
+            {texte.privacyNoteSimple}
           </p>
         </form>
       </div>
@@ -243,9 +302,9 @@ export default function SignupForm({
   // Extended variant (email, name, interests)
   return (
     <div className={`card p-8 ${className}`}>
-      <h3 className="h3 mb-2">Newsletter abonnieren</h3>
+      <h3 className="h3 mb-2">{texte.cardTitle}</h3>
       <p className="text-pepe-t64 mb-6">
-        Erhalte monatlich Updates zu Events, Shows und Workshops direkt in dein Postfach.
+        {texte.cardDescription}
       </p>
 
       {contextMessage && (
@@ -256,14 +315,14 @@ export default function SignupForm({
         <Honeypot {...honeypotProps} />
         <div>
           <label htmlFor="email" className="form-label">
-            E-Mail-Adresse *
+            {texte.emailLabel} *
           </label>
           <Input
             id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="deine@email.com"
+            placeholder={texte.emailPlaceholder}
             required
             disabled={status === 'loading'}
             className={validationError ? 'border-pepe-error' : ''}
@@ -275,21 +334,21 @@ export default function SignupForm({
 
         <div>
           <label htmlFor="firstName" className="form-label">
-            Vorname (optional)
+            {texte.firstNameLabel}
           </label>
           <Input
             id="firstName"
             type="text"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
-            placeholder="Max"
+            placeholder={texte.firstNamePlaceholder}
             disabled={status === 'loading'}
           />
         </div>
 
         <div>
           <label className="form-label mb-3 block">
-            Interessen (optional)
+            {texte.interestsLabel}
           </label>
           <div className="space-y-2">
             {INTEREST_OPTIONS.map((option) => (
@@ -319,7 +378,7 @@ export default function SignupForm({
           disabled={status === 'loading'}
           size="lg"
         >
-          {status === 'loading' ? 'Wird gesendet...' : 'Jetzt abonnieren'}
+          {status === 'loading' ? texte.loading : texte.submitExtended}
         </Button>
 
         {status === 'error' && (
@@ -327,8 +386,7 @@ export default function SignupForm({
         )}
 
         <p className="text-xs text-pepe-t48">
-          Wir respektieren deine Privatsphäre und versenden nur qualitativ hochwertige
-          Inhalte. Abmeldung jederzeit möglich.
+          {texte.privacyNoteExtended}
         </p>
       </form>
     </div>

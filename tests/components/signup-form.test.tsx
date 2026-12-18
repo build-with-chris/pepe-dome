@@ -210,4 +210,29 @@ describe('SignupForm', () => {
     // Ensure API was not called
     expect(global.fetch).not.toHaveBeenCalled()
   })
+
+  // Im Footer von /en stand das Formular auf Deutsch, weil die Texte fest im
+  // Bauteil standen.
+  it('zeigt mit lang="en" englische Texte', async () => {
+    render(<SignupForm variant="simple" lang="en" />)
+
+    expect(screen.getByRole('button', { name: 'Subscribe to newsletter' })).toBeInTheDocument()
+    expect(screen.getByLabelText('E-mail address')).toHaveAttribute('placeholder', 'you@email.com')
+    expect(screen.getByText('We respect your privacy. Unsubscribe anytime.')).toBeInTheDocument()
+    expect(screen.queryByText(/abonnieren|Privatsphäre/)).not.toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('E-mail address'), {
+      target: { value: 'test@example.com' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Subscribe to newsletter' }))
+
+    expect(await screen.findByText('Thanks for subscribing!')).toBeInTheDocument()
+  })
+
+  it('bleibt ohne lang deutsch', () => {
+    render(<SignupForm variant="simple" />)
+
+    expect(screen.getByRole('button', { name: 'Newsletter abonnieren' })).toBeInTheDocument()
+    expect(screen.getByLabelText('E-Mail-Adresse')).toHaveAttribute('placeholder', 'deine@email.com')
+  })
 })

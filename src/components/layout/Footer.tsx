@@ -69,6 +69,7 @@ export default function Footer() {
               <SignupForm
                 variant="simple"
                 source="footer"
+                lang={lang}
                 contextMessage={t(
                   'footer.newsletterContext',
                   'Bleib auf dem Laufenden mit News zu Events, Shows und Workshops.'
