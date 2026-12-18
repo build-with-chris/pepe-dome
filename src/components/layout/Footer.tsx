@@ -10,6 +10,7 @@ import { InstagramIcon } from '@/components/icons/InstagramIcon'
 import { useTranslation } from 'react-i18next'
 import SignupForm from '@/components/newsletter/SignupForm'
 import SupporterLogos from '@/components/custom/SupporterLogos'
+import SiteCredit from '@/components/layout/SiteCredit'
 import { openConsentSettings } from '@/lib/consent'
 import { LOCALES, localizedHref, type Locale } from '@/i18n/config'
 
@@ -159,6 +160,12 @@ export default function Footer() {
             </button>
             <Link href="/admin/sign-in" className="footer-legal-link">{t('footer.legal.login', 'Login')}</Link>
           </div>
+        </div>
+
+        {/* Wer die Seite gebaut hat. Eigene Zeile unter den Pflichtlinks,
+            damit der Hinweis nicht zwischen Impressum und Login untergeht. */}
+        <div className="footer-credit">
+          <SiteCredit onDark lang={lang} />
         </div>
       </div>
     </footer>

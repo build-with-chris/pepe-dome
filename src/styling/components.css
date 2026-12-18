@@ -947,6 +947,24 @@
   color: var(--pepe-accent-text);
 }
 
+/* Hinweis auf den Ersteller der Website. --pepe-t64 wie die Pflichtlinks,
+   damit auch die abgeschwächte zweite Zeile auf Schwarz lesbar bleibt. */
+.footer-credit {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-8);
+  color: var(--pepe-t64);
+}
+
+.footer-credit a {
+  transition: color var(--transition-base);
+}
+
+.footer-credit a:hover,
+.footer-credit a:focus-visible {
+  color: var(--pepe-accent-text) !important;
+}
+
 /* Responsive Footer */
 @media (max-width: 1024px) {
   .footer-content {
