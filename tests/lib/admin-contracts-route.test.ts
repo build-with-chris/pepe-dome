@@ -230,6 +230,22 @@ describe('Künstlervertrag und Veranstaltervertrag anlegen', () => {
     expect(mock.contract.create.mock.calls[0][0].data.data).toMatchObject({ verguetung: 'gage', gage: 777 })
   })
 
+  it('nimmt im Künstlervertrag einen Auftritt ohne Gage an', async () => {
+    const res = await liste.POST(
+      anfrage('POST', { ...auftritt, type: 'KUENSTLER', data: { ...auftritt.data, verguetung: 'ohne' } })
+    )
+    expect(res.status).toBe(201)
+    expect(mock.contract.create.mock.calls[0][0].data.data).toMatchObject({ verguetung: 'ohne' })
+  })
+
+  it('lehnt einen Auftritt ohne Gage im Veranstaltervertrag mit 400 ab', async () => {
+    const res = await liste.POST(
+      anfrage('POST', { ...auftritt, type: 'VERANSTALTER', data: { ...auftritt.data, verguetung: 'ohne' } })
+    )
+    expect(res.status).toBe(400)
+    expect(mock.contract.create).not.toHaveBeenCalled()
+  })
+
   it('lehnt eine feste Gage im Veranstaltervertrag mit 400 ab', async () => {
     const res = await liste.POST(
       anfrage('POST', { ...auftritt, type: 'VERANSTALTER', data: { ...auftritt.data, verguetung: 'gage', gage: '777' } })

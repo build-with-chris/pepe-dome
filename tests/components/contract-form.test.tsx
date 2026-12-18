@@ -288,12 +288,24 @@ describe('ContractForm für Künstler- und Veranstaltervertrag', () => {
     expect(screen.queryByLabelText('Anteil für die Künstler:innen')).toBeNull()
   })
 
+  it('blendet im Künstlervertrag ohne Gage Beträge und Mehrwertsteuer aus', () => {
+    render(<ContractForm mode="create" vorbelegung={{ KUENSTLER: { anteilGegenseite: 55 } }} />)
+    fireEvent.click(screen.getByRole('radio', { name: /^Künstlervertrag/ }))
+    fireEvent.click(screen.getByRole('radio', { name: /^Ohne Gage/ }))
+
+    expect(screen.queryByLabelText('Anteil für die Künstler:innen')).toBeNull()
+    expect(screen.queryByLabelText('Gage')).toBeNull()
+    expect(screen.queryByRole('switch', { name: 'Gegenseite rechnet mit Mehrwertsteuer ab' })).toBeNull()
+    expect(screen.getByText(/Einen Abschnitt zu Abrechnung und Zahlung gibt es nicht/)).toBeInTheDocument()
+  })
+
   it('bietet im Veranstaltervertrag keine feste Gage an', () => {
     render(<ContractForm mode="create" vorbelegung={{ VERANSTALTER: { anteilGegenseite: 55 } }} />)
     fireEvent.click(screen.getByRole('radio', { name: /^Veranstaltervertrag/ }))
 
     expect(screen.getByLabelText('Anteil für die Veranstalter:innen')).toHaveValue('55')
     expect(screen.queryByRole('radio', { name: /^Feste Gage/ })).toBeNull()
+    expect(screen.queryByRole('radio', { name: /^Ohne Gage/ })).toBeNull()
   })
 
   it('fragt bei Aufteilung und bei fester Gage nach der Mehrwertsteuer', () => {

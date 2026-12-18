@@ -217,7 +217,50 @@ describe('Künstlervertrag mit fester Gage', () => {
   })
 })
 
+describe('Künstlervertrag ohne Gage', () => {
+  const { text, titel } = bauen('KUENSTLER', { verguetung: 'ohne' })
+
+  it('hat einen Abschnitt zur Vergütung und keinen zu Abrechnung und Zahlung', () => {
+    expect(titel).toEqual([
+      '1. Veranstaltung',
+      '2. Vergütung',
+      '3. Absage',
+      '4. Höhere Gewalt',
+      'Unterschriften',
+    ])
+  })
+
+  it('sagt, dass ohne Gage aufgetreten wird und die Einnahmen beim Pepe Dome bleiben', () => {
+    expect(text).toContain('Duo Beispiel tritt ohne Gage auf und erhält keinen Anteil an den Ticketeinnahmen.')
+    expect(text).toContain('Die Ticketeinnahmen gehen an den Pepe Dome.')
+    expect(text).toContain('Getränke und Speisen werden vom Pepe Dome angeboten. Die Einnahmen daraus gehen an den Pepe Dome.')
+    expect(text).toContain('Ausnahmen sind möglich, wenn sie vorher schriftlich vereinbart werden.')
+  })
+
+  it('nennt weder Anteil, Betrag noch Mehrwertsteuer, auch wenn Werte gespeichert sind', () => {
+    const mitResten = bauen('KUENSTLER', { verguetung: 'ohne', mitMwst: true, gage: '777', foerderung: 'Beispielförderung' }).text
+    for (const wort of ['werden geteilt', '55 %', '€', 'Mehrwertsteuer', 'Förderung', 'Zahlung', 'rechnet die Ticketeinnahmen']) {
+      expect(mitResten).not.toContain(wort)
+    }
+  })
+
+  it('behält Absage, höhere Gewalt und die Freitexte', () => {
+    expect(text).toContain('Sagt Duo Beispiel die Veranstaltung ab, suchen beide Seiten einen Ersatztermin.')
+    expect(text).toContain('suchen beide Seiten zuerst einen Ersatztermin.')
+    expect(bauen('KUENSTLER', { verguetung: 'ohne', bedingungen: 'Text.' }).titel).toContain('5. Bedingungen vor Ort')
+  })
+})
+
 describe('Veranstaltervertrag', () => {
+  it('kennt keinen Auftritt ohne Gage', () => {
+    const ergebnis = vertragSchema.safeParse({
+      ...basis,
+      type: 'VERANSTALTER',
+      data: { ...basis.data, verguetung: 'ohne' },
+    })
+    expect(ergebnis.success).toBe(false)
+  })
+
   it('kennt keine feste Gage', () => {
     const ergebnis = vertragSchema.safeParse({
       ...basis,

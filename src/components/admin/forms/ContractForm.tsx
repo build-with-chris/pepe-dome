@@ -74,7 +74,7 @@ const TYP_HINWEIS: Record<Vertragstyp, string> = {
   MIETE: 'Vereinbarung zur Nutzung des Dome, mit Regeln, Zahlung und Unterschriften.',
   ANGEBOT: 'Eine Seite mit Logo: Eckdaten, Leistungen und Preis. Unverbindlich, ohne Unterschrift.',
   KUENSTLER:
-    'Auftritt im Dome: Anteil an den Ticketeinnahmen oder feste Gage. Grundgerüst, einige Regelungen sind noch Freitext.',
+    'Auftritt im Dome: Anteil an den Ticketeinnahmen, feste Gage oder ohne Gage. Grundgerüst, einige Regelungen sind noch Freitext.',
   VERANSTALTER:
     'Fremde Veranstaltung im Dome: Aufteilung der Ticketeinnahmen. Grundgerüst, einige Regelungen sind noch Freitext.',
 }
@@ -610,6 +610,7 @@ export default function ContractForm({
 
   // ── Künstlervertrag und Veranstaltervertrag ───────────────────────────
   const mitGage = type === 'KUENSTLER' && auftritt.verguetung === 'gage'
+  const ohneGage = type === 'KUENSTLER' && auftritt.verguetung === 'ohne'
   const anteilZahl = Number(auftritt.anteilGegenseite.replace(',', '.').replace(/[^0-9.]/g, ''))
   const restAnteil =
     auftritt.anteilGegenseite.trim() !== '' && Number.isFinite(anteilZahl) && anteilZahl <= 100
@@ -692,11 +693,12 @@ export default function ContractForm({
         {type === 'KUENSTLER' && (
           <fieldset className="space-y-2.5">
             <legend className={`${labelVariants()} mb-2.5`}>Art der Vergütung</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               {(
                 [
                   ['ticketanteil', 'Anteil an den Ticketeinnahmen', 'Der übliche Weg: Die Einnahmen werden geteilt.'],
                   ['gage', 'Feste Gage', 'Wenn eine Förderung dahintersteht. Die Ticketeinnahmen gehen dann an den Pepe Dome.'],
+                  ['ohne', 'Ohne Gage', 'Etwa für eine Probeshow. Die Ticketeinnahmen gehen an den Pepe Dome.'],
                 ] as const
               ).map(([wert, label, hinweis]) => {
                 const aktiv = auftritt.verguetung === wert
@@ -728,7 +730,7 @@ export default function ContractForm({
           </fieldset>
         )}
 
-        {mitGage ? (
+        {ohneGage ? null : mitGage ? (
           <div className="grid gap-5 sm:grid-cols-2">
             <Feld
               id="gage"
@@ -770,24 +772,29 @@ export default function ContractForm({
           </div>
         )}
 
-        <Schalter
-          id="mitMwst"
-          label="Gegenseite rechnet mit Mehrwertsteuer ab"
-          hint={
-            mitGage
-              ? 'An: Die Mehrwertsteuer kommt auf die Gage obendrauf. Aus, etwa bei Abrechnung nach § 19 UStG: Die Gage ist der Endbetrag.'
-              : 'An: Die Mehrwertsteuer kommt auf den Anteil obendrauf. Aus, etwa bei Abrechnung nach § 19 UStG: Es bleibt beim Anteil. Geteilt wird immer netto.'
-          }
-          checked={auftritt.mitMwst}
-          onChange={(wert) => u('mitMwst', wert)}
-        />
+        {/* Ohne Gage fließt kein Geld an die Gegenseite, also gibt es zur Mehrwertsteuer nichts zu sagen. */}
+        {!ohneGage && (
+          <Schalter
+            id="mitMwst"
+            label="Gegenseite rechnet mit Mehrwertsteuer ab"
+            hint={
+              mitGage
+                ? 'An: Die Mehrwertsteuer kommt auf die Gage obendrauf. Aus, etwa bei Abrechnung nach § 19 UStG: Die Gage ist der Endbetrag.'
+                : 'An: Die Mehrwertsteuer kommt auf den Anteil obendrauf. Aus, etwa bei Abrechnung nach § 19 UStG: Es bleibt beim Anteil. Geteilt wird immer netto.'
+            }
+            checked={auftritt.mitMwst}
+            onChange={(wert) => u('mitMwst', wert)}
+          />
+        )}
 
         <FieldHint>
           Fest im Vertrag, ohne Feld:{' '}
-          {mitGage
+          {ohneGage
+            ? 'Die Ticketeinnahmen und die Einnahmen aus der Gastronomie gehen an den Pepe Dome. Einen Abschnitt zu Abrechnung und Zahlung gibt es nicht.'
+            : mitGage
             ? 'Die Ticketeinnahmen und die Einnahmen aus der Gastronomie gehen an den Pepe Dome. Die Gage wird spätestens 14 Tage nach der Veranstaltung gezahlt.'
             : 'Grundlage sind die Netto-Ticketeinnahmen ohne Ticketgebühren. Die Gastronomie geht an den Pepe Dome. Abgerechnet wird in der Woche nach der Veranstaltung, gezahlt spätestens 14 Tage danach.'}{' '}
-          Dazu in beiden Fällen: Ausnahmen bei der Gastronomie nur nach schriftlicher Absprache.
+          Dazu immer: Ausnahmen bei der Gastronomie nur nach schriftlicher Absprache.
           Bei einer Absage und bei höherer Gewalt wird zuerst ein Ersatztermin gesucht.
         </FieldHint>
       </Karte>

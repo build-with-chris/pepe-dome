@@ -14,6 +14,9 @@
  *     Mehrwertsteuer gilt dasselbe wie beim Anteil: Wer mit Mehrwertsteuer
  *     abrechnet, bekommt sie obendrauf. Wer ohne abrechnet, etwa nach
  *     § 19 UStG, bekommt die Gage als Endbetrag.
+ *   - bei Künstler:innen als dritte Möglichkeit ein Auftritt ohne Gage
+ *     (seit 18.12.2026), etwa als Probeshow. Die Ticketeinnahmen gehen an
+ *     den Pepe Dome, ein Abschnitt zu Abrechnung und Zahlung entfällt.
  *   - Gastronomie: Getränke und Speisen laufen über den Pepe Dome, die
  *     Einnahmen bleiben dort. Ausnahmen nur nach schriftlicher Absprache.
  *   - höhere Gewalt: erst Ersatztermin, sonst dürfen beide zurücktreten
@@ -71,6 +74,7 @@ export function auftrittDokument(
 ): Dokument {
   const name = gegenseite.partnerName
   const gage = art === 'KUENSTLER' && d.verguetung === 'gage'
+  const ohneGage = art === 'KUENSTLER' && d.verguetung === 'ohne'
 
   // Anteil des Pepe Dome ist der Rest zu 100. Ohne Angabe bleiben beide offen.
   const anteil = d.anteilGegenseite
@@ -100,7 +104,19 @@ export function auftrittDokument(
   ])
 
   // ── Vergütung oder Einnahmen ────────────────────────────────────────
-  if (gage) {
+  if (ohneGage) {
+    // Kein Satz zur Mehrwertsteuer: Es fließt kein Geld an die Gegenseite.
+    abschnitt('Vergütung', [
+      {
+        art: 'liste',
+        punkte: [
+          [`${name} tritt `, fett('ohne Gage'), ' auf und erhält keinen Anteil an den Ticketeinnahmen.'],
+          'Die Ticketeinnahmen gehen an den Pepe Dome.',
+          ...GASTRO,
+        ],
+      },
+    ])
+  } else if (gage) {
     abschnitt('Gage', [
       {
         art: 'liste',
@@ -139,18 +155,20 @@ export function auftrittDokument(
     ])
   }
 
-  // ── Abrechnung und Zahlung ──────────────────────────────────────────
-  abschnitt('Abrechnung und Zahlung', [
-    {
-      art: 'liste',
-      punkte: gage
-        ? ['Die Gage wird spätestens 14 Tage nach der Veranstaltung gezahlt.']
-        : [
-            'Der Pepe Dome rechnet die Ticketeinnahmen in der Woche nach der Veranstaltung ab.',
-            'Die Zahlung erfolgt spätestens 14 Tage nach der Veranstaltung.',
-          ],
-    },
-  ])
+  // ── Abrechnung und Zahlung, nicht bei einem Auftritt ohne Gage ──────
+  if (!ohneGage) {
+    abschnitt('Abrechnung und Zahlung', [
+      {
+        art: 'liste',
+        punkte: gage
+          ? ['Die Gage wird spätestens 14 Tage nach der Veranstaltung gezahlt.']
+          : [
+              'Der Pepe Dome rechnet die Ticketeinnahmen in der Woche nach der Veranstaltung ab.',
+              'Die Zahlung erfolgt spätestens 14 Tage nach der Veranstaltung.',
+            ],
+      },
+    ])
+  }
 
   // ── Absage ──────────────────────────────────────────────────────────
   // Entschieden am 27.11.2026: Hier gibt es keine Stornostaffel wie in der

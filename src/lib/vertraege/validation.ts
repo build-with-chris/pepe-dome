@@ -314,13 +314,18 @@ export type AngebotDaten = z.infer<typeof angebotDatenSchema>
  *
  * Bei einer Absage durch die Gegenseite wird nur ein Ersatztermin gesucht.
  *
+ * Seit dem 18.12.2026 gibt es bei Künstler:innen eine dritte Möglichkeit: ein
+ * Auftritt ohne Gage, etwa als Probeshow. Dann gehen die Ticketeinnahmen an
+ * den Pepe Dome, und der Abschnitt zu Abrechnung und Zahlung entfällt. Vorbild
+ * ist eine Vereinbarung vom Juli 2026, die Chris so verschickt hat.
+ *
  * Noch nicht geklärt und deshalb ohne festen Wortlaut: Bedingungen vor Ort
  * und was der Pepe Dome als Gastgeber erwartet. Dafür gibt es je ein Freitextfeld. Was dort steht, wird ein
  * eigener Abschnitt, ein leeres Feld erzeugt keinen. Sobald die Regeln
  * feststehen, werden aus den Feldern feste Klauseln mit Schaltern, wie in der
  * Mietvereinbarung.
  */
-export const VERGUETUNGEN = ['ticketanteil', 'gage'] as const
+export const VERGUETUNGEN = ['ticketanteil', 'gage', 'ohne'] as const
 export type Verguetung = (typeof VERGUETUNGEN)[number]
 
 export const auftrittDatenSchema = z.object({
@@ -369,7 +374,7 @@ export const vertragSchema = z.discriminatedUnion(
     z.object({
       type: z.literal('VERANSTALTER'),
       ...gegenseite,
-      // Eine feste Gage gibt es nur im Künstlervertrag.
+      // Feste Gage und Auftritt ohne Gage gibt es nur im Künstlervertrag.
       data: auftrittDatenSchema.refine((daten) => daten.verguetung === 'ticketanteil', {
         path: ['verguetung'],
         message: 'Im Veranstaltervertrag gibt es nur die Aufteilung der Ticketeinnahmen',
