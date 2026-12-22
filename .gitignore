@@ -89,10 +89,13 @@ next-env.d.ts
 /lokal/
 
 # Falls doch wieder etwas direkt im Projektordner landet:
-# WhatsApp-Exporte, Sprachnachrichten und Word-Dateien bleiben lokal.
+# WhatsApp-Exporte, Sprachnachrichten, Word-Dateien und Gespraechsprotokolle
+# bleiben lokal.
 /WhatsApp*
 /*.opus
 /*.m4a
 /*.mp3
 /*.wav
 /*.docx
+/*.rtf
+/Protokoll*
