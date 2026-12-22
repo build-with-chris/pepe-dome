@@ -99,3 +99,10 @@ next-env.d.ts
 /*.docx
 /*.rtf
 /Protokoll*
+
+# Tabellen im Projektordner: Kalkulationen und Finanzplaene mit internen
+# Zahlen. Gehoeren nicht ins oeffentliche Repo.
+/*.xlsx
+/*.xls
+/*.ods
+/*.numbers
