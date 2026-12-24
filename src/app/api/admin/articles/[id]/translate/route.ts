@@ -6,6 +6,7 @@ import { deeplTranslate } from '@/lib/deepl'
 import { revalidateInhalte } from '@/lib/revalidate-content'
 import { artikelPfade, meldeImHintergrund } from '@/lib/indexnow'
 import { transformArticle } from '@/lib/db-data'
+import { zerlegeFuerUebersetzung } from '@/lib/artikel-bild'
 
 /**
  * POST /api/admin/articles/[id]/translate
@@ -16,7 +17,8 @@ import { transformArticle } from '@/lib/db-data'
  * werden überschrieben, der Button im Admin ist eine bewusste Aktion.
  *
  * Der Inhalt ist Markdown. DeepL lässt Satzzeichen wie `##`, `**` und
- * Link-Klammern in aller Regel stehen; vor dem Veröffentlichen lohnt trotzdem
+ * Link-Klammern in aller Regel stehen. Bildzeilen gehen zerlegt hinüber, siehe
+ * zerlegeFuerUebersetzung. Vor dem Veröffentlichen lohnt trotzdem
  * ein Blick auf die englische Seite.
  */
 export async function POST(
@@ -41,10 +43,12 @@ export async function POST(
   }
 
   try {
-    const [title, excerpt, content] = await deeplTranslate(
-      [article.title, article.excerpt, article.content],
+    const inhalt = zerlegeFuerUebersetzung(article.content)
+    const [title, excerpt, ...uebersetzt] = await deeplTranslate(
+      [article.title, article.excerpt, ...inhalt.texte],
       apiKey
     )
+    const content = inhalt.zusammensetzen(uebersetzt)
 
     const existing = (article.translations ?? {}) as Record<string, unknown>
     const updated = await prisma.article.update({

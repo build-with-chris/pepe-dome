@@ -48,6 +48,20 @@ export function parseInline(text: string): MarkdownInline[] {
 
   const regex = new RegExp(INLINE_SOURCE, 'g')
   while ((match = regex.exec(text)) !== null) {
+    // Ein Stern mitten im Wort ist ein Genderstern. Ohne diese Prüfung wurde aus
+    // "Künstler*innen und Artist*innen" kursiver Text ohne Sternchen.
+    // Unterstriche stehen in Webadressen und Dateinamen, sie zählen deshalb nur,
+    // wenn sie auf beiden Seiten frei stehen.
+    const davor = text[match.index - 1] ?? ''
+    const danach = text[regex.lastIndex] ?? ''
+    const sternImWort = match[5] !== undefined && /[\p{L}\p{N}]/u.test(davor)
+    const strichImWort =
+      (match[4] !== undefined || match[6] !== undefined) && /[\p{L}\p{N}_/]/u.test(davor + danach)
+    if (sternImWort || strichImWort) {
+      regex.lastIndex = match.index + 1
+      continue
+    }
+
     if (match.index > lastIndex) {
       nodes.push({ type: 'text', value: text.slice(lastIndex, match.index) })
     }

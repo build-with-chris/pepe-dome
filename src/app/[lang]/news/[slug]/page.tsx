@@ -14,6 +14,7 @@ import type { Metadata } from 'next'
 import { getArticleBySlug, getRecentArticles, getUpcomingEvents, ohneErsatzdaten } from '@/lib/db-data'
 import { Button } from '@/components/ui/Button'
 import EventCard from '@/components/custom/EventCard'
+import NewsCard from '@/components/custom/NewsCard'
 import ArticleContent from '@/components/custom/ArticleContent'
 import SignupForm from '@/components/custom/SignupForm'
 import ShareButtons from '@/components/custom/ShareButtons'
@@ -22,12 +23,13 @@ import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { metaDescription, pageMetadata } from '@/lib/seo'
 import { formatEventDateRange } from '@/lib/event-window'
+import { ohneBildzeilen } from '@/lib/artikel-bild'
 
 const BASE_URL = 'https://www.pepe-dome.de'
 
 function getReadingTime(content: string): number {
   const wordsPerMinute = 200
-  const wordCount = content.split(/\s+/).length
+  const wordCount = ohneBildzeilen(content).split(/\s+/).length
   return Math.ceil(wordCount / wordsPerMinute)
 }
 
@@ -141,7 +143,7 @@ export default async function NewsArticlePage({
       />
 
       {/* Hero Image mit Titel-Overlay */}
-      <section className="relative h-[55vh] min-h-[420px] max-h-[640px] overflow-hidden">
+      <section className="relative h-[68vh] min-h-[460px] max-h-[780px] overflow-hidden">
         {article.imageUrl ? (
           <>
             <Image
@@ -176,7 +178,7 @@ export default async function NewsArticlePage({
 
         <div className="absolute bottom-0 left-0 right-0 z-10 pb-10 pt-24 bg-gradient-to-t from-black/85 via-black/45 to-transparent">
           <div className="stage-container">
-            <div className="max-w-4xl">
+            <div className="max-w-5xl">
               <div className="flex items-center gap-3 mb-4">
                 <span className="px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide bg-[var(--pepe-gold)]/20 text-[var(--pepe-accent-text)] border border-[var(--pepe-gold)]/40 backdrop-blur-sm">
                   {article.category}
@@ -185,7 +187,7 @@ export default async function NewsArticlePage({
                   {readingTime} {t.readingTime}
                 </span>
               </div>
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-[var(--pepe-white)] leading-tight [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
+              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-[var(--pepe-white)] leading-[1.05] text-balance [text-shadow:0_2px_12px_rgba(0,0,0,0.8)]">
                 {article.title}
               </h1>
               <div className="flex items-center gap-2 mt-5 text-sm text-white/80 [text-shadow:0_1px_4px_rgba(0,0,0,0.8)]">
@@ -198,96 +200,70 @@ export default async function NewsArticlePage({
         </div>
       </section>
 
-      <div className="stage-container py-20 md:py-28">
-        <div className="grid lg:grid-cols-[1fr_300px] gap-12 lg:gap-16">
-          <article className="max-w-[70ch]">
-            {/* Lead / Excerpt */}
-            <p className="text-xl md:text-2xl text-[var(--pepe-t80)] leading-relaxed border-l-4 border-[var(--pepe-gold)] pl-5 mb-10">
-              {article.excerpt}
-            </p>
+      {/* Eine Spalte wie im Heft. @container: daran messen sich die Bildbreiten im Text */}
+      <div className="@container overflow-x-clip pt-14 md:pt-20">
+        <article className="mx-auto max-w-[44.5rem] px-5">
+          <p className="mb-12 text-[1.4rem] font-medium leading-[1.4] text-[var(--pepe-white)] [font-family:var(--font-display)] md:text-[1.75rem]">
+            {article.excerpt}
+          </p>
 
-            <ArticleContent content={article.content} />
+          <ArticleContent content={article.content} lang={lang} />
 
+          <footer className="mt-16 border-t border-[var(--pepe-line)] pt-8">
             {article.tags && article.tags.length > 0 && (
-              <div className="mt-12 pt-8 border-t border-[var(--pepe-line)]">
-                <div className="flex flex-wrap gap-2">
-                  {article.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-3 py-1 rounded-full text-sm bg-[var(--pepe-surface)] text-[var(--pepe-t64)] border border-[var(--pepe-line)]"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
+              <div className="mb-8 flex flex-wrap gap-2">
+                {article.tags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-[var(--pepe-line)] bg-[var(--pepe-surface)] px-3 py-1 text-sm text-[var(--pepe-t64)]"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
             )}
-
-            <div className="mt-12 pt-8 border-t border-[var(--pepe-line)]">
-              <div className="max-w-xl">
-                <h3 className="text-xl font-bold text-[var(--pepe-white)] mb-4">
-                  {t.newsletterTitle}
-                </h3>
-                <p className="text-[var(--pepe-t64)] mb-4">{t.newsletterText}</p>
-                <SignupForm variant="simple" lang={lang} source="news-detail" />
-              </div>
-            </div>
-          </article>
-
-          {/* Sidebar */}
-          <aside className="space-y-8">
-            {relatedArticles.length > 0 && (
-              <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-xl p-6">
-                <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-6">
-                  {t.moreArticles}
-                </h3>
-                <div className="space-y-4">
-                  {relatedArticles.map((a) => (
-                    <Link key={a.id} href={`${newsHref}/${a.slug}`} className="group block">
-                      <div className="flex gap-3">
-                        {a.imageUrl && (
-                          <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-[var(--pepe-surface)]">
-                            <Image
-                              src={a.imageUrl}
-                              alt={a.title}
-                              fill
-                              className="object-cover group-hover:scale-105 transition-transform duration-300"
-                              sizes="80px"
-                            />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <span className="text-xs text-[var(--pepe-accent-text)] uppercase tracking-wide">
-                            {a.category}
-                          </span>
-                          <h4 className="text-sm font-medium text-[var(--pepe-white)] line-clamp-2 group-hover:text-[var(--pepe-accent-text)] transition-colors">
-                            {a.title}
-                          </h4>
-                          <p className="text-xs text-[var(--pepe-t48)] mt-1">
-                            {new Date(a.publishedAt).toLocaleDateString(dateLocale, {
-                              day: 'numeric',
-                              month: 'short',
-                            })}
-                          </p>
-                        </div>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-                <Link href={newsHref} className="block mt-6">
-                  <Button variant="secondary" size="sm" className="w-full">
-                    {t.allNews}
-                  </Button>
-                </Link>
-              </div>
-            )}
-
-            <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-xl p-6">
-              <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-4">{t.share}</h3>
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="text-sm font-semibold text-[var(--pepe-white)]">{t.share}</span>
               <ShareButtons title={article.title} />
             </div>
-          </aside>
-        </div>
+          </footer>
+
+          <section className="mt-12 rounded-2xl border border-[var(--pepe-line)] bg-[var(--pepe-ink)] p-6 md:p-8">
+            <h3 className="mb-3 text-xl font-bold text-[var(--pepe-white)]">{t.newsletterTitle}</h3>
+            <p className="mb-5 text-[var(--pepe-t64)]">{t.newsletterText}</p>
+            <SignupForm variant="simple" lang={lang} source="news-detail" />
+          </section>
+        </article>
+      </div>
+
+      <div className="stage-container pb-20 md:pb-28">
+        {relatedArticles.length > 0 && (
+          <section className="mt-20 border-t border-[var(--pepe-line)] pt-12">
+            <div className="mb-8 flex items-center justify-between">
+              <h2 className="text-2xl font-bold text-[var(--pepe-white)]">{t.moreArticles}</h2>
+              <Link href={newsHref}>
+                <Button variant="ghost" size="sm">{t.allNews}</Button>
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {relatedArticles.map((a) => (
+                <NewsCard
+                  key={a.id}
+                  title={a.title}
+                  excerpt={a.excerpt}
+                  date={new Date(a.publishedAt).toLocaleDateString(dateLocale, {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                  category={a.category}
+                  image={a.imageUrl || undefined}
+                  href={`${newsHref}/${a.slug}`}
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {relatedEvents.length > 0 && (
           <section className="mt-16 pt-12 border-t border-[var(--pepe-line)]">

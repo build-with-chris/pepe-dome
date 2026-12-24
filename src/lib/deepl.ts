@@ -8,8 +8,17 @@
  * gegen api-free.deepl.com).
  */
 
+/** Mehr Texte nimmt DeepL pro Aufruf nicht an. Ein bebilderter Artikel kommt darüber. */
+const MAX_TEXTE = 50
+
 export async function deeplTranslate(texts: string[], apiKey: string): Promise<string[]> {
   if (texts.length === 0) return []
+  if (texts.length > MAX_TEXTE) {
+    return [
+      ...(await deeplTranslate(texts.slice(0, MAX_TEXTE), apiKey)),
+      ...(await deeplTranslate(texts.slice(MAX_TEXTE), apiKey)),
+    ]
+  }
 
   const endpoint = apiKey.endsWith(':fx')
     ? 'https://api-free.deepl.com/v2/translate'

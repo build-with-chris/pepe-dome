@@ -18,6 +18,9 @@ import { Switch } from '@/components/ui/switch'
 import ImageDropzone from '@/components/admin/ui/ImageDropzone'
 import FieldHint from '@/components/admin/ui/FieldHint'
 import MarkdownToolbar from '@/components/admin/ui/MarkdownToolbar'
+import ArtikelBildDialog from '@/components/admin/ui/ArtikelBildDialog'
+import ArticleContent from '@/components/custom/ArticleContent'
+import { bildAnPosition, setzeBildEin, type ArtikelBildDaten } from '@/lib/artikel-bild'
 
 /**
  * ArticleForm component
@@ -110,6 +113,9 @@ export default function ArticleForm({ article, mode }: ArticleFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [tagInput, setTagInput] = useState('')
   const contentRef = useRef<HTMLTextAreaElement>(null)
+  const [vorschau, setVorschau] = useState(false)
+  /** Offener Bild-Dialog: wo eingefügt wird, und das Bild, falls dort schon eins steht */
+  const [bildDialog, setBildDialog] = useState<{ position: number; bild: ArtikelBildDaten | null } | null>(null)
 
   // Englische Übersetzung, aufgebaut wie im EventForm
   const en = article?.translations?.en
@@ -192,6 +198,24 @@ export default function ArticleForm({ article, mode }: ArticleFormProps) {
         return next
       })
     }
+  }
+
+  function oeffneBildDialog() {
+    const text = formData.content || ''
+    const position = contentRef.current?.selectionStart ?? text.length
+    setBildDialog({ position, bild: bildAnPosition(text, position) })
+  }
+
+  function uebernehmeBild(bild: ArtikelBildDaten) {
+    if (!bildDialog) return
+    const ergebnis = setzeBildEin(formData.content || '', bildDialog.position, bild)
+    updateField('content', ergebnis.value)
+    setBildDialog(null)
+    // Erst nach dem Schließen, sonst holt der Dialog den Fokus zurück
+    setTimeout(() => {
+      contentRef.current?.focus()
+      contentRef.current?.setSelectionRange(ergebnis.selectionStart, ergebnis.selectionEnd)
+    }, 0)
   }
 
   function addTag() {
@@ -396,21 +420,46 @@ export default function ArticleForm({ article, mode }: ArticleFormProps) {
               <Label htmlFor="content" hasError={!!errors.content} required>
                 Artikel-Inhalt
               </Label>
-              <MarkdownToolbar
-                textareaRef={contentRef}
-                value={formData.content || ''}
-                onChange={(next) => updateField('content', next)}
-              />
-              <Textarea
-                id="content"
-                ref={contentRef}
-                value={formData.content}
-                onChange={(e) => updateField('content', e.target.value)}
-                hasError={!!errors.content}
-                rows={20}
-                placeholder="Der eigentliche Artikel..."
-                className="font-mono text-sm min-h-[400px]"
-              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {!vorschau ? (
+                  <MarkdownToolbar
+                    textareaRef={contentRef}
+                    value={formData.content || ''}
+                    onChange={(next) => updateField('content', next)}
+                    onBild={oeffneBildDialog}
+                  />
+                ) : (
+                  <p className="text-sm text-white/50">So sieht der Text auf der Website aus.</p>
+                )}
+                <Button type="button" variant="secondary" size="sm" onClick={() => setVorschau((v) => !v)}>
+                  {vorschau ? 'Weiter schreiben' : 'Vorschau'}
+                </Button>
+              </div>
+              {vorschau ? (
+                <div className="@container overflow-x-clip rounded-lg border border-white/[0.08] bg-black py-8">
+                  <div className="mx-auto max-w-[44.5rem] px-5">
+                    <ArticleContent content={formData.content || ''} vorschau />
+                  </div>
+                </div>
+              ) : (
+                <Textarea
+                  id="content"
+                  ref={contentRef}
+                  value={formData.content}
+                  onChange={(e) => updateField('content', e.target.value)}
+                  hasError={!!errors.content}
+                  rows={20}
+                  placeholder="Der eigentliche Artikel..."
+                  className="font-mono text-sm min-h-[400px]"
+                />
+              )}
+              {bildDialog && (
+                <ArtikelBildDialog
+                  bild={bildDialog.bild}
+                  onAbbrechen={() => setBildDialog(null)}
+                  onUebernehmen={uebernehmeBild}
+                />
+              )}
               {errors.content ? (
                 <p className="text-sm text-red-400">{errors.content}</p>
               ) : (
@@ -418,7 +467,10 @@ export default function ArticleForm({ article, mode }: ArticleFormProps) {
                   Der eigentliche Artikeltext. Text markieren und auf einen Knopf in der
                   Leiste klicken, dann setzt sich die Formatierung von selbst. Die
                   Sternchen und Rauten sind normal und verschwinden auf der Website
-                  wieder.
+                  wieder. &bdquo;Bild&ldquo; setzt ein Foto hinter den Absatz, in dem der
+                  Cursor steht. Steht er in einer Bildzeile, lässt sich das Bild ändern.
+                  Zwei Bildzeilen ohne Leerzeile dazwischen stehen nebeneinander. Unter ein
+                  Zitat passt eine Zeile wie &bdquo;&gt; Von: Name&ldquo;.
                 </FieldHint>
               )}
             </div>

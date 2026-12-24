@@ -27,6 +27,8 @@ interface MarkdownToolbarProps {
   onChange: (next: string) => void
   /** Überschriften und Zitate ergeben in kurzen Feldern wenig Sinn */
   variant?: 'full' | 'inline'
+  /** Blendet den Bild-Knopf ein. Nur für Felder, deren Anzeige Bilder kann. */
+  onBild?: () => void
 }
 
 type Edit = { value: string; selectionStart: number; selectionEnd: number }
@@ -161,6 +163,7 @@ export default function MarkdownToolbar({
   value,
   onChange,
   variant = 'full',
+  onBild,
 }: MarkdownToolbarProps) {
   const applyEdit = useCallback(
     (edit: Edit) => {
@@ -213,6 +216,21 @@ export default function MarkdownToolbar({
           {action.label}
         </button>
       ))}
+      {onBild && (
+        <button
+          type="button"
+          title="Bild einfügen oder bearbeiten"
+          aria-label="Bild einfügen oder bearbeiten"
+          onClick={onBild}
+          className={
+            'min-w-[38px] rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-white/70 ' +
+            'transition-colors hover:bg-white/[0.08] hover:text-white ' +
+            'focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#016dca]'
+          }
+        >
+          Bild
+        </button>
+      )}
     </div>
   )
 }
