@@ -24,6 +24,13 @@ const nextConfig: NextConfig = {
       './src/lib/vertraege/fonts/*.ttf',
       './node_modules/pdfkit/js/standard-fonts/**',
     ],
+    // Wochenbild: Schriften, Logo und Ersatzfoto, gelesen in
+    // src/lib/wochenbild/bild.tsx.
+    '/api/admin/wochenbild/**': [
+      './public/gutscheine/dome-winterabend.jpg',
+      './public/gutscheine/logo-pepe-dome-hell.png',
+      './src/lib/vertraege/fonts/*.ttf',
+    ],
     // Gutschein-PDF: Foto und Logo, die Schreibschrift und dieselben
     // Schriften wie bei den Verträgen.
     '/api/admin/gutscheine/**': [
