@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
 import { artikelPfade, meldeImHintergrund } from '@/lib/indexnow'
 import { transformArticle } from '@/lib/db-data'
+import { artikelBildSchema } from '@/lib/validation'
 
 const articleSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -13,7 +14,7 @@ const articleSchema = z.object({
   content: z.string().min(1, 'Content is required'),
   category: z.string().min(1, 'Category is required'),
   author: z.string().min(1, 'Author is required'),
-  imageUrl: z.string().url().optional().or(z.literal('')).nullable(),
+  imageUrl: artikelBildSchema,
   tags: z.array(z.string()).default([]),
   featured: z.boolean().default(false),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).default('DRAFT'),

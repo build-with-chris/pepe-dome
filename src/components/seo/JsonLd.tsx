@@ -532,7 +532,8 @@ export function ArticleJsonLd({
     },
   }
 
-  if (image) data.image = image
+  // Bilder aus public/ stehen als Pfad in der DB, Google braucht die volle Adresse
+  if (image) data.image = new URL(image, BASE_URL).href
   if (tags && tags.length > 0) data.keywords = tags.join(', ')
 
   return (

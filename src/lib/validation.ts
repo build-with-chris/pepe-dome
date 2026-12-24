@@ -169,6 +169,17 @@ export const reorderContentSchema = z.object({
   ),
 })
 
+/**
+ * Bild eines Artikels: volle Adresse (Upload) oder ein Pfad aus public/ wie
+ * `/images/news/bild.webp`. Mit `.url()` allein ließ sich ein Artikel mit
+ * eigenem Bild aus dem Projekt im Admin nicht speichern, bei Events ging es.
+ * `//host/bild` ist kein Pfad, sondern eine fremde Adresse, und bleibt draußen.
+ */
+export const artikelBildSchema = z
+  .union([z.string().url(), z.string().regex(/^\/(?!\/)\S+$/), z.literal('')])
+  .nullable()
+  .optional()
+
 // Query parameter schemas
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),

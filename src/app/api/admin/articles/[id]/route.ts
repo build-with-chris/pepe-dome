@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { revalidateInhalte } from '@/lib/revalidate-content'
 import { artikelPfade, meldeImHintergrund, oeffentlichBetroffen } from '@/lib/indexnow'
 import { transformArticle } from '@/lib/db-data'
+import { artikelBildSchema } from '@/lib/validation'
 
 const translationSchema = z.object({
   title: z.string().optional(),
@@ -19,7 +20,7 @@ const articleUpdateSchema = z.object({
   content: z.string().min(1).optional(),
   category: z.string().min(1).optional(),
   author: z.string().min(1).optional(),
-  imageUrl: z.string().url().optional().nullable().or(z.literal('')),
+  imageUrl: artikelBildSchema,
   tags: z.array(z.string()).optional(),
   featured: z.boolean().optional(),
   status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).optional(),
