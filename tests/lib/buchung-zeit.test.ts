@@ -65,9 +65,16 @@ describe('Karten', () => {
 describe('Kündigungstermin', () => {
   it('nimmt das spätere von bezahltem Monat und Mindestlaufzeit', () => {
     const paidUntil = new Date('2027-02-01T00:00:00Z')
-    expect(kuendigungsTermin({ paidUntil, minTermEnd: null })).toEqual(paidUntil)
+    const jetzt = new Date('2027-01-10T12:00:00Z')
+    expect(kuendigungsTermin({ paidUntil, minTermEnd: null }, jetzt)).toEqual(paidUntil)
     const minTermEnd = mindestlaufzeitEnde(new Date('2027-01-01T12:00:00Z'), 3)
-    expect(kuendigungsTermin({ paidUntil, minTermEnd })).toEqual(minTermEnd)
+    expect(kuendigungsTermin({ paidUntil, minTermEnd }, jetzt)).toEqual(minTermEnd)
+  })
+
+  it('liegt nie in der Vergangenheit, auch wenn die letzte Zahlung fehlt', () => {
+    const jetzt = new Date('2027-05-10T12:00:00Z')
+    const abo = { paidUntil: new Date('2027-04-01T00:00:00Z'), minTermEnd: new Date('2027-04-15T00:00:00Z') }
+    expect(kuendigungsTermin(abo, jetzt)).toEqual(jetzt)
   })
 })
 

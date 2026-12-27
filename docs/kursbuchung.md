@@ -8,7 +8,7 @@ Eigene Buchung statt Eversports. Warum sie so gebaut ist, steht in [specs/kursbu
 |---|---|
 | Kursplan, Buchung, Konto, Warteliste, Mails | gebaut, lokal geprüft |
 | Trainerbereich, Verwaltung im Admin | gebaut, lokal geprüft |
-| Zahlung, Karten und Abos über Stripe | gebaut, nur gegen ein nachgestelltes Stripe getestet. Noch nie mit einem echten Stripe-Konto, auch nicht im Testmodus |
+| Zahlung, Karten und Abos über Stripe | gebaut, am 27.12.2026 in der Stripe-Sandbox des Vereins geprüft: Kauf, abgelehnte Karte, Abbruch, Erstattung, Abo, Kündigung, Pause, gescheiterte Folgezahlung. Noch nicht mit echtem Geld |
 | Urban Sports Club, Wellpass | nur Eintrag von Hand. Es gibt keine Verbindung zu den Anbietern |
 | Produktion | Migration nicht eingespielt, Schalter aus |
 
@@ -21,7 +21,7 @@ In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
 3. **Stripe** (kann später kommen, bis dahin gibt es nur "vor Ort bezahlen"):
    - Eigenes Konto für den Trägerverein anlegen und zuerst im Testmodus arbeiten.
    - In Vercel `STRIPE_SECRET_KEY` eintragen.
-   - Webhook auf `https://<Domain>/api/webhooks/stripe` anlegen, mit diesen Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`.
+   - Webhook auf `https://<Domain>/api/webhooks/stripe` anlegen, mit diesen Ereignissen: `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `customer.subscription.paused`, `customer.subscription.resumed`, `invoice.paid`, `invoice.payment_failed`, `charge.refunded`. Als API-Version `2026-12-16.endive` wählen, dieselbe nutzt unser Stripe-Paket.
    - Dessen Geheimnis als `STRIPE_WEBHOOK_SECRET` eintragen.
    - Das Kundenportal in Stripe einschalten, damit man die Zahlungsart ändern kann. Kündigen dort abschalten, das läuft über unser Konto mit Mindestlaufzeit.
    - Mit Stripes Testkarten einmal kaufen, abbrechen, erstatten, ein Abo abschließen und kündigen.

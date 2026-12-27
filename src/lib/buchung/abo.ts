@@ -32,6 +32,21 @@ export function mindestlaufzeitEnde(start: Date, monate: number): Date | null {
   return monate > 0 ? berlinZuUtc(plusMonate(berlinTag(start), monate), '00:00') : null
 }
 
+/**
+ * Bis wann wirklich bezahlt ist. Stripe meldet bei jeder Verlängerung erst den
+ * neuen Zeitraum als aktiv und bucht danach ab. Scheitert das, gilt der Beginn
+ * des unbezahlten Zeitraums, und nie später als bisher.
+ */
+function bezahltBis(
+  status: MembershipStatus,
+  bisher: Date | null,
+  zeitraum: { start: Date | null; ende: Date | null }
+): Date | null {
+  if (status === 'AKTIV') return zeitraum.ende
+  if (status !== 'ZAHLUNG_FEHLGESCHLAGEN' || !zeitraum.start) return bisher
+  return bisher && bisher < zeitraum.start ? bisher : zeitraum.start
+}
+
 export async function gleicheAboAb(stripeSubscriptionId: string): Promise<Membership | null> {
   const s: Stripe.Subscription = await stripeClient().subscriptions.retrieve(stripeSubscriptionId)
   const membershipId = s.metadata?.membershipId
@@ -55,7 +70,10 @@ export async function gleicheAboAb(stripeSubscriptionId: string): Promise<Member
         stripeSubscriptionId: s.id,
         status,
         startedAt: start,
-        paidUntil: status === 'AKTIV' ? paidUntil : jetzt.paidUntil,
+        paidUntil: bezahltBis(status, jetzt.paidUntil, {
+          start: datum(s.items.data[0]?.current_period_start),
+          ende: paidUntil,
+        }),
         minTermEnd: jetzt.minTermEnd ?? mindestlaufzeitEnde(start, vorher.product?.minMonths ?? 0),
         cancelAt,
         endedAt: status === 'BEENDET' ? (jetzt.endedAt ?? datum(s.ended_at) ?? new Date()) : null,
@@ -127,9 +145,9 @@ export async function haltAboZahlungFest(rechnung: Stripe.Invoice): Promise<void
   })
 }
 
-/** Wann eine Kündigung von heute wirkt: Ende des bezahlten Monats, frühestens Ende der Mindestlaufzeit. */
+/** Wann eine Kündigung von heute wirkt: Ende des bezahlten Monats, frühestens Ende der Mindestlaufzeit, nie rückwirkend. */
 export function kuendigungsTermin(abo: Pick<Membership, 'paidUntil' | 'minTermEnd'>, jetzt = new Date()): Date {
-  return new Date(Math.max(abo.paidUntil?.getTime() ?? jetzt.getTime(), abo.minTermEnd?.getTime() ?? 0))
+  return new Date(Math.max(jetzt.getTime(), abo.paidUntil?.getTime() ?? 0, abo.minTermEnd?.getTime() ?? 0))
 }
 
 /** `customerId` ist Pflicht, wenn die Person selbst kündigt. */

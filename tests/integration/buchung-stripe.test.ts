@@ -305,6 +305,25 @@ describe('Abo', () => {
     ).rejects.toMatchObject({ code: 'ABO_VORHANDEN' })
   })
 
+  it('zählt einen Monat ohne Zahlung nicht als bezahlt', async () => {
+    const k = await kundin()
+    const m = await abo(k.id, { stripeSubscriptionId: 'sub_5' })
+    const start = new Date(sek(new Date()) * 1000)
+    const ende = inStunden(24 * 30, start)
+    const items = { data: [{ current_period_start: sek(start), current_period_end: sek(ende) }] }
+    const lies = () => db.membership.findUniqueOrThrow({ where: { id: m.id } })
+    // So meldet es Stripe: erst der neue Zeitraum, danach die gescheiterte Abbuchung.
+    beiStripe('sub_5', m.id, { items })
+    await melde('customer.subscription.updated', { object: 'subscription', id: 'sub_5' })
+    expect((await lies()).paidUntil).toEqual(ende)
+    beiStripe('sub_5', m.id, { items, status: 'past_due' })
+    await melde('invoice.payment_failed', rechnung('in_5', 'sub_5'))
+    expect(await lies()).toMatchObject({ status: 'ZAHLUNG_FEHLGESCHLAGEN', paidUntil: start })
+    beiStripe('sub_5', m.id, { items })
+    await melde('invoice.paid', rechnung('in_5', 'sub_5'))
+    expect(await lies()).toMatchObject({ status: 'AKTIV', paidUntil: ende })
+  })
+
   it('verlangt beim Kinderabo ein eigenes Kind', async () => {
     const [k, p] = [await kundin(), await produkt('ABO', { area: 'KINDER' })]
     await expect(
