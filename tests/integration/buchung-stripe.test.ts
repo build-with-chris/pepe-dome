@@ -208,6 +208,23 @@ describe('Erstattung', () => {
     expect(await erstatteFaellige()).toEqual({ erstattet: 0, fehler: 0 })
   })
 
+  it('lässt sich nach einem Ausfall von Stripe mit denselben Angaben wiederholen', async () => {
+    const [k, p] = [await kundin(), await produkt('KARTE', { priceCent: 6500, units: 5 })]
+    await kaufeKarte({ customerId: k.id, productId: p.id, locale: 'de' })
+    const { id } = await db.purchase.findFirstOrThrow()
+    await melde('checkout.session.completed', bezahlt(id, 6500))
+    const karte = await db.pass.findFirstOrThrow()
+    const o = { purchaseId: id, betragCent: 6500, einheiten: 5, actor: 'team' }
+    fake.kaputt = true
+    await expect(erstatteVonHand(o)).rejects.toThrow()
+    fake.kaputt = false
+    await erstatteVonHand(o)
+    expect((await kauf(id)).status).toBe('ERSTATTET')
+    expect((await kartenStand(db, karte.id)).guthaben).toBe(0)
+    expect(fake.erstattungen).toHaveLength(1)
+    await expect(erstatteVonHand(o)).rejects.toMatchObject({ code: 'NICHT_MOEGLICH' })
+  })
+
   it('erstattet eine Karte teilweise und nimmt die Einheiten zurück', async () => {
     const [k, p] = [await kundin(), await produkt('KARTE', { priceCent: 6500, units: 5 })]
     const karte = await stelleKarteFuerTeamAus({

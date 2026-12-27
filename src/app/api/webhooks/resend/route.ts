@@ -10,6 +10,7 @@ import crypto from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { isPermanentlyUnprocessable } from '@/lib/webhook-errors'
 import { bounceTyp, istHarterBounce, type BouncePayload } from '@/lib/bounce'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 
 /**
  * Resend webhook event types
@@ -207,6 +208,16 @@ export async function POST(request: NextRequest) {
     // fehlte die Verbindung zum Buchen (Oktober 2026, ECHECKOUTTIMEOUT).
     if (!WIRKSAME_EREIGNISSE.has(type)) {
       return NextResponse.json({ received: true })
+    }
+
+    // Buchungsmails haben mit dem Verteiler nichts zu tun: Hier wird nur
+    // vermerkt, dass die Mail nicht ankam, damit das Team es im Admin sieht.
+    if (buchungAktiv() && type === 'email.bounced' && data.email_id) {
+      const { count } = await prisma.mailJob.updateMany({
+        where: { resendId: data.email_id },
+        data: { status: 'UNZUSTELLBAR', lastError: bounceTyp(data.bounce) },
+      })
+      if (count > 0) return NextResponse.json({ received: true })
     }
 
     let subscriberId = getSubscriberIdFromTags(data.tags)

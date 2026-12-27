@@ -1,8 +1,11 @@
 /**
  * Anwesenheit, Entwertung und Partner-Check-in in der Trainerliste.
+ *
+ * Zurück kommt nur der neue Zustand, nie die Buchungszeile: An ihr hängen
+ * Kundendaten, die Trainer nicht sehen sollen.
  */
 
-import type { Attendance, Booking, PartnerStatus } from '@prisma/client'
+import type { Attendance, PartnerStatus } from '@prisma/client'
 import { transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
 import { bucheEintrag, kartenStand, wechselEintrag, type Stand } from './karten'
@@ -28,14 +31,14 @@ export function setzeAnwesenheit(o: {
   anwesenheit: Attendance
   actor: string
   jetzt?: Date
-}): Promise<{ booking: Booking; stand: Stand | null }> {
+}): Promise<{ stand: Stand | null }> {
   const jetzt = o.jetzt ?? new Date()
   return transaktion(async (tx) => {
     const b = await sperreBuchung(tx, o.bookingId)
     if (berlinTag(b.session.startsAt) > berlinTag(jetzt)) throw new BuchungsFehler('ZU_FRUEH')
     if (b.session.status !== 'GEPLANT') throw new BuchungsFehler('ABGESAGT')
     if (b.attendance === o.anwesenheit) {
-      return { booking: b, stand: b.passId ? await kartenStand(tx, b.passId) : null }
+      return { stand: b.passId ? await kartenStand(tx, b.passId) : null }
     }
 
     const seq = b.attendanceSeq + 1
@@ -57,7 +60,7 @@ export function setzeAnwesenheit(o: {
         })
       }
     }
-    const booking = await tx.booking.update({
+    await tx.booking.update({
       where: { id: b.id },
       data: { attendance: o.anwesenheit, attendanceSeq: seq, attendanceAt: jetzt, attendanceBy: o.actor },
     })
@@ -70,7 +73,7 @@ export function setzeAnwesenheit(o: {
         details: { von: b.attendance, nach: o.anwesenheit },
       })
     }
-    return { booking, stand }
+    return { stand }
   })
 }
 
@@ -82,7 +85,7 @@ export function setzePartnerStatus(o: {
   bookingId: string
   status: Exclude<PartnerStatus, 'VOM_PARTNER_BESTAETIGT'>
   actor: string
-}): Promise<Booking> {
+}): Promise<void> {
   return transaktion(async (tx) => {
     const b = await sperreBuchung(tx, o.bookingId)
     if (b.tariff !== 'PARTNER' || b.partnerStatus === 'VOM_PARTNER_BESTAETIGT') {
@@ -95,17 +98,17 @@ export function setzePartnerStatus(o: {
       entityId: b.id,
       details: { von: b.partnerStatus, nach: o.status },
     })
-    return tx.booking.update({ where: { id: b.id }, data: { partnerStatus: o.status } })
+    await tx.booking.update({ where: { id: b.id }, data: { partnerStatus: o.status } })
   })
 }
 
 /** Zahlung vor Ort als erhalten vermerken oder den Vermerk zurücknehmen. */
-export function setzeVorOrtBezahlt(o: { bookingId: string; bezahlt: boolean; actor: string }): Promise<Booking> {
+export function setzeVorOrtBezahlt(o: { bookingId: string; bezahlt: boolean; actor: string }): Promise<void> {
   return transaktion(async (tx) => {
     const b = await sperreBuchung(tx, o.bookingId)
     if (b.tariff !== 'VOR_ORT') throw new BuchungsFehler('NICHT_MOEGLICH')
     const paymentStatus = o.bezahlt ? 'BEZAHLT' : 'OFFEN'
-    if (b.paymentStatus === paymentStatus) return b
+    if (b.paymentStatus === paymentStatus) return
     await protokolliere(tx, {
       actor: o.actor,
       action: o.bezahlt ? 'zahlung.vor_ort' : 'zahlung.vor_ort_zurueck',
@@ -113,6 +116,6 @@ export function setzeVorOrtBezahlt(o: { bookingId: string; bezahlt: boolean; act
       entityId: b.id,
       details: { betragCent: b.priceCent },
     })
-    return tx.booking.update({ where: { id: b.id }, data: { paymentStatus } })
+    await tx.booking.update({ where: { id: b.id }, data: { paymentStatus } })
   })
 }

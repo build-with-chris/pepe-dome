@@ -883,6 +883,8 @@ model Booking {
   paymentStatus   PaymentStatus  @default(OFFEN) @map("payment_status")
   /// Preis bei Zahlung vor Ort, Abschrift vom Zeitpunkt der Buchung.
   priceCent       Int?           @map("price_cent")
+  /// Schnupperstunde. Preis und Name des Angebots können sich später ändern.
+  trial           Boolean        @default(false)
   attendance      Attendance     @default(OFFEN)
   /// Zählt jede Änderung der Anwesenheit. Teil des eindeutigen Schlüssels im
   /// Karten-Journal: Eine Korrektur ist möglich, eine doppelte Entwertung nicht.

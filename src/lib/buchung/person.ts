@@ -1,5 +1,5 @@
 import type { Customer, Participant } from '@prisma/client'
-import type { Tx } from './db'
+import { transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
 import type { TerminMitKurs } from './plaetze'
 
@@ -23,4 +23,26 @@ export async function pruefePerson(
   const participant = await tx.participant.findFirst({ where: { id: participantId, customerId } })
   if (!participant) throw new BuchungsFehler('KIND_FEHLT')
   return { customer, participant }
+}
+
+const HOECHSTENS_KINDER = 8
+
+/** Kind zu einem Konto anlegen, durch den Elternteil oder das Team. */
+export function legeKindAn(
+  customerId: string,
+  { emergencyPhone, ...kind }: { firstName: string; birthYear: number; emergencyPhone: string }
+): Promise<{ id: string }> {
+  return transaktion(async (tx) => {
+    // Das Update sperrt die Zeile, damit zählt die Grenze auch bei Doppelklicks.
+    const { count } = await tx.customer.updateMany({
+      where: { id: customerId, anonymizedAt: null },
+      data: { emergencyPhone },
+    })
+    if (count === 0) throw new BuchungsFehler('NICHT_GEFUNDEN')
+    if ((await tx.participant.count({ where: { customerId } })) >= HOECHSTENS_KINDER) {
+      throw new BuchungsFehler('NICHT_MOEGLICH')
+    }
+    const { id } = await tx.participant.create({ data: { ...kind, customerId } })
+    return { id }
+  })
 }

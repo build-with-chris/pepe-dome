@@ -22,9 +22,11 @@ export interface Tarif {
   priceCent: number
   /** Karte: freie Einheiten. Abo: freie Buchungen im Monat, null = unbegrenzt. */
   frei?: number | null
+  schnupper?: boolean
 }
 
 export interface TarifTermin {
+  id: string
   startsAt: Date
   area: CourseArea
 }
@@ -70,6 +72,7 @@ export function produktTarife(
         id: p.id,
         name: p.name,
         priceCent: p.priceCent,
+        schnupper: p.type === 'SCHNUPPER',
       }))
     )
 }
@@ -117,13 +120,18 @@ export async function ladeTarife(
   }
 
   const produkte = await einzelProdukte(d, termin.area)
+  // Eine abgebrochene Bezahlung für genau diesen Termin zählt nicht, sonst
+  // wäre das Schnupperangebot nach dem Abbruch eine halbe Stunde lang weg.
   const schnupper =
     produkte.some((p) => p.type === 'SCHNUPPER') &&
     (await d.booking.count({
       where: {
         customerId,
         participantId,
-        OR: [{ status: 'BESTAETIGT' }, { status: 'RESERVIERT', heldUntil: { gt: jetzt } }],
+        OR: [
+          { status: 'BESTAETIGT' },
+          { status: 'RESERVIERT', heldUntil: { gt: jetzt }, sessionId: { not: termin.id } },
+        ],
       },
     })) === 0
   return [...tarife, ...produktTarife(produkte, { ...o, schnupper })]

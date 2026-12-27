@@ -142,7 +142,7 @@ export function buche(w: Buchungswunsch): Promise<Buchungsergebnis> {
 
     const area = termin.course.offer!.area
     const tarife = await ladeTarife(tx, {
-      termin: { startsAt: termin.startsAt, area },
+      termin: { id: termin.id, startsAt: termin.startsAt, area },
       ...person,
       regeln,
       stripe: w.stripe,
@@ -156,7 +156,7 @@ export function buche(w: Buchungswunsch): Promise<Buchungsergebnis> {
       // Zwei Buchungen zugleich dürfen das Monatslimit nicht überziehen.
       await tx.$queryRaw`SELECT id FROM memberships WHERE id = ${tarif.id} FOR UPDATE`
       const nochmal = await ladeTarife(tx, {
-        termin: { startsAt: termin.startsAt, area },
+        termin: { id: termin.id, startsAt: termin.startsAt, area },
         ...person,
         regeln,
         stripe: w.stripe,
@@ -193,6 +193,7 @@ export function buche(w: Buchungswunsch): Promise<Buchungsergebnis> {
         tariff: kostenlos ? 'KOSTENLOS' : tarif.art,
         paymentStatus: online || (tarif.art === 'VOR_ORT' && !kostenlos) ? 'OFFEN' : 'NICHT_NOETIG',
         priceCent: online || tarif.art === 'VOR_ORT' ? tarif.priceCent : null,
+        trial: tarif.schnupper ?? false,
         passId: tarif.art === 'KARTE' ? tarif.id : null,
         membershipId: tarif.art === 'ABO' ? tarif.id : null,
         purchaseId: purchase?.id,

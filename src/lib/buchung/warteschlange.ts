@@ -37,7 +37,7 @@ export async function stelleEin(
         ...job.mail,
         bookingId: job.bookingId,
         sessionId: job.sessionId,
-        sendAfter: job.sendAfter,
+        sendAfter: job.sendAfter ?? new Date(),
       },
     ],
     skipDuplicates: true,

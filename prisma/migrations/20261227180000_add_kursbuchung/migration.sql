@@ -138,6 +138,7 @@ CREATE TABLE "bookings" (
     "tariff" "booking_tariff" NOT NULL,
     "payment_status" "payment_status" NOT NULL DEFAULT 'OFFEN',
     "price_cent" INTEGER,
+    "trial" BOOLEAN NOT NULL DEFAULT false,
     "attendance" "attendance" NOT NULL DEFAULT 'OFFEN',
     "attendance_seq" INTEGER NOT NULL DEFAULT 0,
     "attendance_at" TIMESTAMP(3),

@@ -102,14 +102,21 @@ export async function ladeTermin(
   if (participantId && !(kunde && (await db.participant.count({ where: { id: participantId, customerId: kunde.id } })))) {
     throw new BuchungsFehler('NICHT_GEFUNDEN')
   }
-  const belegt = (await belegung(db, [z.id], jetzt)).get(z.id) ?? 0
-  const plan = alsPlanTermin(z, belegt, regeln, jetzt)
   const person = { customerId: kunde?.id ?? '', participantId }
+  // Wer die Bezahlseite abbricht, hält den Platz noch kurz selbst. Für diese
+  // Person ist er frei, buche() gibt den alten Versuch beim Neubuchen auf.
+  const eigene = kunde
+    ? await db.booking.count({
+        where: { sessionId: z.id, ...person, status: 'RESERVIERT', heldUntil: { gt: jetzt } },
+      })
+    : 0
+  const belegt = ((await belegung(db, [z.id], jetzt)).get(z.id) ?? 0) - eigene
+  const plan = alsPlanTermin(z, belegt, regeln, jetzt)
   const stripe = stripeBereit()
   const bereit = kunde && (!plan.fuerKinder || participantId)
 
   const tarife = bereit
-    ? await ladeTarife(db, { termin: { startsAt: z.startsAt, area: plan.area }, ...person, regeln, stripe, jetzt })
+    ? await ladeTarife(db, { termin: { id: z.id, startsAt: z.startsAt, area: plan.area }, ...person, regeln, stripe, jetzt })
     : produktTarife(await einzelProdukte(db, plan.area), { regeln, stripe, schnupper: true })
   const wartet = kunde
     ? await db.waitlistEntry.findFirst({

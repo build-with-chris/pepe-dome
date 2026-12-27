@@ -248,8 +248,11 @@ describe('Partnergäste', () => {
     expect(b).toMatchObject({ partnerStatus: 'AUSSTEHEND', tariff: 'PARTNER' })
     await expect(trageGastEin({ ...gast, partnerRef: 'U2' })).rejects.toEqual(fehler('AUSGEBUCHT'))
     await expect(trageGastEin({ ...gast, ueberbuchen: true })).rejects.toEqual(fehler('SCHON_GEBUCHT'))
-    const { booking } = await setzeAnwesenheit({ bookingId: b.id, anwesenheit: 'ANWESEND', actor: 'tr', jetzt: JETZT })
-    expect(booking.partnerStatus).toBe('AUSSTEHEND')
+    await setzeAnwesenheit({ bookingId: b.id, anwesenheit: 'ANWESEND', actor: 'tr', jetzt: JETZT })
+    expect(await db.booking.findUnique({ where: { id: b.id } })).toMatchObject({
+      attendance: 'ANWESEND',
+      partnerStatus: 'AUSSTEHEND',
+    })
     await setzePartnerStatus({ bookingId: b.id, status: 'BILDSCHIRM_GESEHEN', actor: 'tr' })
     await db.booking.update({ where: { id: b.id }, data: { partnerStatus: 'VOM_PARTNER_BESTAETIGT' } })
     await expect(setzePartnerStatus({ bookingId: b.id, status: 'AUSSTEHEND', actor: 'tr' })).rejects.toEqual(
@@ -328,7 +331,8 @@ describe('Rechte in der Logik', () => {
   it('vermerkt Zahlungen vor Ort nur bei passenden Buchungen', async () => {
     const [k, p, t] = [await kundin(), await produkt('EINZEL'), await termin()]
     const { booking } = await buche(wunsch(t.id, k.id, { art: 'VOR_ORT', id: p.id }))
-    expect((await setzeVorOrtBezahlt({ bookingId: booking.id, bezahlt: true, actor: 'tr' })).paymentStatus).toBe('BEZAHLT')
+    await setzeVorOrtBezahlt({ bookingId: booking.id, bezahlt: true, actor: 'tr' })
+    expect((await db.booking.findUniqueOrThrow({ where: { id: booking.id } })).paymentStatus).toBe('BEZAHLT')
     const gast = await trageGastEin({ sessionId: t.id, name: 'Alex', source: 'WELLPASS', actor: 'team', jetzt: JETZT })
     await expect(setzeVorOrtBezahlt({ bookingId: gast.id, bezahlt: true, actor: 'tr' })).rejects.toEqual(
       fehler('NICHT_MOEGLICH')

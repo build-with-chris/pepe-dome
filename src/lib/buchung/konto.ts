@@ -138,14 +138,21 @@ export async function ladeKonto(kunde: Customer, jetzt = new Date()) {
 
 export type KontoDaten = Awaited<ReturnType<typeof ladeKonto>>
 
-/** Auskunft nach Art. 15 und 20 DSGVO: alles, was wir zur Person gespeichert haben. */
-export async function exportiereDaten(customerId: string) {
+/**
+ * Auskunft nach Art. 15 und 20 DSGVO: alles, was wir zur Person gespeichert
+ * haben. Beim Selbstabruf im Konto fehlt die interne Notiz und es steht dabei.
+ * Die Auskunft durch das Team enthält sie.
+ */
+export async function exportiereDaten(customerId: string, { mitNotiz = false } = {}) {
   const eigene = { customerId }
   const kunde = await db.customer.findUniqueOrThrow({ where: { id: customerId } })
-  const { internalNote: _notiz, ...person } = kunde
+  const { internalNote, ...person } = kunde
   return {
     erstelltAm: new Date(),
     person,
+    interneNotiz: mitNotiz
+      ? internalNote
+      : internalNote && 'Es gibt eine Notiz des Teams. Die vollständige Auskunft schicken wir dir auf Anfrage.',
     kinder: await db.participant.findMany({ where: eigene }),
     buchungen: await db.booking.findMany({
       where: eigene,

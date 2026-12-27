@@ -7,7 +7,7 @@ import type { Pass, Product, Purchase, PurchaseMethod } from '@prisma/client'
 import { meldeBuchung } from './buchen'
 import { istDoppelt, transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
-import { bucheEintrag, gueltigBis } from './karten'
+import { bucheEintrag, gueltigBis, kartenStand } from './karten'
 import { kaufMail } from './mails'
 import { freiePlaetze, sperreTermin } from './plaetze'
 import { protokolliere } from './protokoll'
@@ -19,6 +19,7 @@ import { stelleEin } from './warteschlange'
 async function stelleKarteAus(
   tx: Tx,
   o: {
+    id?: string
     customerId: string
     product: Pick<Product, 'id' | 'name' | 'area' | 'validityMonths'>
     units: number
@@ -30,6 +31,7 @@ async function stelleKarteAus(
 ): Promise<Pass> {
   const karte = await tx.pass.create({
     data: {
+      id: o.id,
       customerId: o.customerId,
       productId: o.product.id,
       purchaseId: o.purchaseId,
@@ -150,8 +152,10 @@ export function brichKaufAb(purchaseId: string, status: 'ABGEBROCHEN' | 'FEHLGES
 /**
  * Karte durch das Team: Barverkauf im Dome oder Übernahme einer alten Karte
  * aus Eversports. `betragCent` null heißt Übernahme, es entsteht kein Umsatz.
+ * `key` wird zur Id der Karte: Zweimal abgesendet gibt es trotzdem nur eine.
  */
 export function stelleKarteFuerTeamAus(o: {
+  key?: string
   customerId: string
   productId: string
   units: number
@@ -164,6 +168,11 @@ export function stelleKarteFuerTeamAus(o: {
 }): Promise<Pass> {
   const jetzt = o.jetzt ?? new Date()
   return transaktion(async (tx) => {
+    const schon = o.key ? await tx.pass.findUnique({ where: { id: o.key } }) : null
+    if (schon) {
+      if (schon.customerId !== o.customerId) throw new BuchungsFehler('NICHT_MOEGLICH')
+      return schon
+    }
     const product = await tx.product.findFirst({ where: { id: o.productId, type: 'KARTE' } })
     const customer = await tx.customer.findUnique({ where: { id: o.customerId } })
     if (!product || !customer || customer.anonymizedAt) throw new BuchungsFehler('NICHT_GEFUNDEN')
@@ -184,6 +193,7 @@ export function stelleKarteFuerTeamAus(o: {
             },
           })
     const karte = await stelleKarteAus(tx, {
+      id: o.key,
       customerId: customer.id,
       product,
       units: o.units,
@@ -210,12 +220,16 @@ export function stelleKarteFuerTeamAus(o: {
 export function korrigiereKarte(o: { passId: string; units: number; reason: string; key: string; actor: string }) {
   return transaktion(async (tx) => {
     if (!(await tx.pass.findUnique({ where: { id: o.passId } }))) throw new BuchungsFehler('NICHT_GEFUNDEN')
+    const key = `${o.passId}:korrektur:${o.key}`
+    // Erst sperren, dann nachsehen. Sonst stünde ein Doppelklick zweimal im Protokoll.
+    await tx.$queryRaw`SELECT id FROM passes WHERE id = ${o.passId} FOR UPDATE`
+    if (await tx.passEntry.findUnique({ where: { key } })) return kartenStand(tx, o.passId)
     const stand = await bucheEintrag(tx, {
       passId: o.passId,
       type: 'KORREKTUR',
       units: o.units,
       reserved: 0,
-      key: `${o.passId}:korrektur:${o.key}`,
+      key,
       actor: o.actor,
       reason: o.reason,
     })

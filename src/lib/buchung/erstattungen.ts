@@ -6,7 +6,7 @@
 import type { Prisma } from '@prisma/client'
 import { db, transaktion } from './db'
 import { BuchungsFehler } from './fehler'
-import { bucheEintrag, kartenStand } from './karten'
+import { bucheEintrag } from './karten'
 import { erstattungsMail } from './mails'
 import { protokolliere } from './protokoll'
 import { stripeBereit } from './schalter'
@@ -95,28 +95,24 @@ export async function erstatteVonHand(o: {
   einheiten: number
   actor: string
 }): Promise<void> {
-  const kauf = await db.purchase.findUnique({ where: { id: o.purchaseId }, include: { pass: true } })
-  if (!kauf) throw new BuchungsFehler('NICHT_GEFUNDEN')
-  if (!['BEZAHLT', 'TEILERSTATTET'].includes(kauf.status)) throw new BuchungsFehler('NICHT_MOEGLICH')
-  if (o.betragCent <= 0 || o.betragCent > kauf.amountCent - kauf.refundedCent) throw new BuchungsFehler('EINGABE')
-  if (kauf.method === 'STRIPE' && !kauf.stripePaymentIntentId) {
-    throw new BuchungsFehler('NICHT_MOEGLICH', 'Beiträge aus einem Abo bitte direkt bei Stripe erstatten.')
-  }
-  if (kauf.pass && o.einheiten > 0) {
-    const { frei } = await kartenStand(db, kauf.pass.id)
-    if (o.einheiten > frei) throw new BuchungsFehler('KARTE_LEER')
-  }
-
-  const summe = kauf.refundedCent + o.betragCent
   // Einheiten zuerst: Scheitert danach die Zahlung, lässt sich das wiederholen.
-  await transaktion(async (tx) => {
+  // Der Schlüssel sorgt dafür, dass die Einheiten dabei nur einmal verfallen.
+  const kauf = await transaktion(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM purchases WHERE id = ${o.purchaseId} FOR UPDATE`
+    const kauf = await tx.purchase.findUnique({ where: { id: o.purchaseId }, include: { pass: true } })
+    if (!kauf) throw new BuchungsFehler('NICHT_GEFUNDEN')
+    if (!['BEZAHLT', 'TEILERSTATTET'].includes(kauf.status)) throw new BuchungsFehler('NICHT_MOEGLICH')
+    if (o.betragCent <= 0 || o.betragCent > kauf.amountCent - kauf.refundedCent) throw new BuchungsFehler('EINGABE')
+    if (kauf.method === 'STRIPE' && !kauf.stripePaymentIntentId) {
+      throw new BuchungsFehler('NICHT_MOEGLICH', 'Beiträge aus einem Abo bitte direkt bei Stripe erstatten.')
+    }
     if (kauf.pass && o.einheiten > 0) {
       await bucheEintrag(tx, {
         passId: kauf.pass.id,
         type: 'ERSTATTUNG',
         units: -o.einheiten,
         reserved: 0,
-        key: `${kauf.id}:erstattung:${summe}`,
+        key: `${kauf.id}:erstattung:${kauf.refundedCent + o.betragCent}`,
         actor: o.actor,
       })
     }
@@ -127,7 +123,8 @@ export async function erstatteVonHand(o: {
       entityId: kauf.id,
       details: { betragCent: o.betragCent, einheiten: o.einheiten },
     })
+    return kauf
   })
   if (kauf.method === 'STRIPE') await zahleZurueck(kauf, o.betragCent)
-  else await uebernimmErstattung(kauf.id, summe)
+  else await uebernimmErstattung(kauf.id, kauf.refundedCent + o.betragCent)
 }
