@@ -76,7 +76,7 @@ export default async function AboutPage({
         title={t.hero.title}
         subtitle={t.hero.subtitle}
         size="md"
-        dotCloudIcon="about"
+        dotCloudIcon="placeholder"
       />
 
       {/* Story */}

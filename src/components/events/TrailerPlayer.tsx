@@ -152,7 +152,7 @@ export default function TrailerPlayer({
               href={trailer.watchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1.5 inline-block text-xs font-medium text-[var(--pepe-accent-text)] underline hover:text-[var(--pepe-white)]"
+              className="inline-block py-1.5 text-xs font-medium text-[var(--pepe-accent-text)] underline hover:text-[var(--pepe-white)]"
             >
               {labels.watchAt.replace('{provider}', trailer.provider)}
             </a>

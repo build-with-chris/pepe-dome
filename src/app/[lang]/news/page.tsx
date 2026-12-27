@@ -100,6 +100,7 @@ export default async function NewsPage({
               image={featuredArticle.imageUrl || undefined}
               href={`${newsHref}/${featuredArticle.slug}`}
               featured
+              headingLevel="h2"
             />
           </div>
         )}
@@ -120,6 +121,7 @@ export default async function NewsPage({
                 category={article.category}
                 image={article.imageUrl || undefined}
                 href={`${newsHref}/${article.slug}`}
+                headingLevel="h2"
               />
             ))}
           </div>

@@ -61,6 +61,8 @@
 
 html {
   scroll-behavior: smooth;
+  /* Höhe der festen Kopfzeile: Sprungziele landen darunter, nicht dahinter. */
+  scroll-padding-top: 80px;
   /* Waagerechten Überlauf hier abschneiden, nicht am body.
      Setzt man overflow-x auf dem body, rechnet der Browser overflow-y von
      "visible" auf "auto" hoch — der body wird damit selbst zum Scroll-Container

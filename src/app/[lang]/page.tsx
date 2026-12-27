@@ -600,7 +600,7 @@ export default async function HomePage({
         <div className="stage-container mt-8 text-center">
           <Link
             href={localizedHref(lang, '/galerie')}
-            className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--pepe-accent-text)] underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-2 py-2 text-sm font-semibold text-[var(--pepe-accent-text)] underline-offset-4 hover:underline"
           >
             {t.videoCarousel.galleryLink}
             <span aria-hidden="true">→</span>

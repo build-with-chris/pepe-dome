@@ -66,7 +66,7 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
 
             {/* Newsletter */}
             <div className="footer-newsletter">
-              <h4 className="footer-newsletter-title">{t('footer.newsletter', 'Newsletter')}</h4>
+              <h2 className="footer-newsletter-title">{t('footer.newsletter', 'Newsletter')}</h2>
               <SignupForm
                 variant="simple"
                 source="footer"
@@ -82,7 +82,7 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
           {/* Main Links */}
           <div className="footer-links">
             <div className="footer-group">
-              <h4 className="footer-title">{t('footer.navigation', 'Navigation')}</h4>
+              <h2 className="footer-title">{t('footer.navigation', 'Navigation')}</h2>
               <div className="footer-link-group">
                 <Link href={href('/events')} className="footer-link">{t('navigation.events', 'Events')}</Link>
                 {/* Training und Café fehlten hier, obwohl beide eigene Seiten
@@ -98,7 +98,7 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
             </div>
 
             <div className="footer-group">
-              <h4 className="footer-title">{t('footer.ecosystem', 'PEPE Ecosystem')}</h4>
+              <h2 className="footer-title">{t('footer.ecosystem', 'PEPE Ecosystem')}</h2>
               <div className="footer-link-group">
                 <a href="https://pepeshows.de" target="_blank" rel="noopener noreferrer" className="footer-link">
                   PEPE Shows
@@ -113,7 +113,7 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
 
           {/* Contact Info */}
           <div className="footer-group">
-            <h4 className="footer-title">{t('navigation.contact', 'Kontakt')}</h4>
+            <h2 className="footer-title">{t('navigation.contact', 'Kontakt')}</h2>
             <div className="footer-link-group">
               <a href="mailto:info@pepe-dome.de" className="footer-link">
                 info@pepe-dome.de

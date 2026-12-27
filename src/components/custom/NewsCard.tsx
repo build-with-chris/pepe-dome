@@ -25,6 +25,8 @@ export interface NewsCardProps extends HTMLAttributes<HTMLDivElement> {
   href?: string
   /** Featured variant spans 2 columns */
   featured?: boolean
+  /** h2, wenn die Karten direkt unter der Seitenüberschrift stehen */
+  headingLevel?: 'h2' | 'h3'
 }
 
 const NewsCard = forwardRef<HTMLDivElement, NewsCardProps>(
@@ -39,6 +41,7 @@ const NewsCard = forwardRef<HTMLDivElement, NewsCardProps>(
       image,
       href,
       featured = false,
+      headingLevel: Titel = 'h3',
       ...props
     },
     ref
@@ -116,7 +119,7 @@ const NewsCard = forwardRef<HTMLDivElement, NewsCardProps>(
           )}
 
           {/* Title */}
-          <h3
+          <Titel
             className={cn(
               'font-bold text-[var(--pepe-white)] leading-tight',
               'text-xl',
@@ -124,7 +127,7 @@ const NewsCard = forwardRef<HTMLDivElement, NewsCardProps>(
             )}
           >
             {title}
-          </h3>
+          </Titel>
 
           {/* Excerpt */}
           {excerpt && (

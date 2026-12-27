@@ -81,14 +81,14 @@ export default async function TrainingPage({
   return (
     <div className="min-h-screen bg-[var(--pepe-black)]">
       <CoursesJsonLd programm={programm} />
-      <StickyBookingButton targetId="buchung" />
+      <StickyBookingButton targetId="buchung" lang={lang} />
 
       {/* ── HERO ── */}
       <HeroSection
         title={t.hero.title}
         subtitle={t.hero.subtitle}
         size="sm"
-        dotCloudIcon="training"
+        dotCloudIcon="placeholder"
       />
 
       {/* ── INTRO ── */}
@@ -213,7 +213,7 @@ export default async function TrainingPage({
       <section id="buchung" className="py-16 md:py-24 bg-[var(--pepe-black)]">
         <div className="stage-container">
           <div className="text-center mb-10">
-            <span className="inline-block px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-widest bg-[var(--pepe-gold)] text-black mb-4">
+            <span className="inline-block px-4 py-2 rounded-full text-xs font-semibold uppercase tracking-widest bg-[var(--pepe-gold)] text-white mb-4">
               {t.booking.pill}
             </span>
             <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-2">

@@ -237,9 +237,9 @@ function KursKarte({
       </p>
 
       <div>
-        <h4 className="text-[var(--pepe-white)] font-bold text-xl md:text-2xl leading-tight group-hover:text-[var(--pepe-accent-text)] transition-colors">
+        <h3 className="text-[var(--pepe-white)] font-bold text-xl md:text-2xl leading-tight group-hover:text-[var(--pepe-accent-text)] transition-colors">
           {kurs.title}
-        </h4>
+        </h3>
         {/* line-clamp haelt die Karten in einer Reihe gleich hoch, auch wenn
             eine Beschreibung mal laenger ausfaellt. */}
         <p className="text-[var(--pepe-t80)] text-[15px] leading-relaxed mt-2 line-clamp-4">
@@ -380,13 +380,13 @@ function Wochenplan({
             {/* Tagesueberschrift. Frueher eine Tabellenspalte, jetzt eine
                 Ueberschrift mit Luft darum. */}
             <div className="flex items-baseline gap-3 mb-3">
-              <h4
+              <h3
                 className={`font-bold text-xl md:text-2xl ${
                   hatKurse ? 'text-[var(--pepe-white)]' : 'text-[var(--pepe-t48)]'
                 }`}
               >
                 {weekdayName(tag.weekday, lang)}
-              </h4>
+              </h3>
               {hatKurse && (
                 <span className="text-[var(--pepe-t48)] text-sm">
                   {tag.eintraege.length}{' '}
@@ -592,7 +592,7 @@ export default function CourseScheduleGrid({
         <button
           type="button"
           onClick={scrollToBuchung}
-          className="text-[var(--pepe-accent-text)] font-semibold underline-offset-2 hover:underline cursor-pointer"
+          className="py-1 text-[var(--pepe-accent-text)] font-semibold underline-offset-2 hover:underline cursor-pointer"
         >
           {eigeneBuchung ? t.hinweisLinkEigen : t.hinweisLink}
         </button>

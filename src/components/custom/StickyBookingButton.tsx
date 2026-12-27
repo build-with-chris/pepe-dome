@@ -5,6 +5,7 @@
  *
  * - Erscheint, sobald der User aus dem Buchungsbereich (#buchung) gescrollt ist
  * - Versteckt sich wieder, wenn der Buchungsbereich im Viewport ist
+ * - Bleibt auch über dem Seitenfuß weg, sonst liegt er dort auf Links
  * - Scrollt smooth zurück zum Buchungsbereich
  * - Mobile- und Desktop-tauglich (bottom-right, mit safe-area-Padding)
  */
@@ -14,19 +15,25 @@ import { useEffect, useState } from 'react'
 interface StickyBookingButtonProps {
   /** ID des Buchungsbereichs (ohne #) — Default: 'buchung' */
   targetId?: string
+  lang?: 'de' | 'en'
 }
 
-export default function StickyBookingButton({ targetId = 'buchung' }: StickyBookingButtonProps) {
+export default function StickyBookingButton({ targetId = 'buchung', lang = 'de' }: StickyBookingButtonProps) {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const target = document.getElementById(targetId)
     if (!target) return
 
+    const imBild = new Set<Element>()
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        // Sichtbar machen, wenn der Buchungsbereich NICHT im Viewport ist
-        setVisible(!entry.isIntersecting)
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) imBild.add(entry.target)
+          else imBild.delete(entry.target)
+        }
+        // Sichtbar machen, wenn weder Buchungsbereich noch Seitenfuß im Viewport ist
+        setVisible(imBild.size === 0)
       },
       {
         // Beginnt nicht sofort beim ersten Pixel — erst wenn deutlich vorbei gescrollt
@@ -36,6 +43,8 @@ export default function StickyBookingButton({ targetId = 'buchung' }: StickyBook
     )
 
     observer.observe(target)
+    const fuss = document.querySelector('footer')
+    if (fuss) observer.observe(fuss)
     return () => observer.disconnect()
   }, [targetId])
 
@@ -51,12 +60,13 @@ export default function StickyBookingButton({ targetId = 'buchung' }: StickyBook
     <a
       href={`#${targetId}`}
       onClick={scrollToBooking}
-      aria-label="Zum Buchungsbereich scrollen"
+      aria-hidden={!visible}
+      tabIndex={visible ? undefined : -1}
       className={`
         fixed bottom-6 right-6 md:bottom-8 md:right-8 z-50
         inline-flex items-center gap-2 px-5 py-3 md:px-6 md:py-3.5
         rounded-full font-bold text-sm md:text-base
-        bg-[var(--pepe-gold)] text-black
+        bg-[var(--pepe-gold)] text-white
         shadow-[0_8px_24px_rgba(0,0,0,0.5),0_0_16px_var(--pepe-gold-glow)]
         hover:bg-[var(--pepe-gold-hover)]
         hover:scale-105 active:scale-95
@@ -71,7 +81,7 @@ export default function StickyBookingButton({ targetId = 'buchung' }: StickyBook
       }}
     >
       <span aria-hidden="true">🎟</span>
-      <span>Jetzt buchen</span>
+      <span>{lang === 'en' ? 'Book now' : 'Jetzt buchen'}</span>
     </a>
   )
 }

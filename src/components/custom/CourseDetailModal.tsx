@@ -7,12 +7,58 @@
  * ist, sonst über Eversports. Kurse von Partnern führen direkt zu deren Anmeldung.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { weekdayName, zeitspanne, type Kurs } from '@/lib/course-types'
-import { partnerLink } from '@/lib/partner-kurse'
+import { nurAnSchultagen, partnerLink } from '@/lib/partner-kurse'
 
 type CopyState = 'idle' | 'copied'
+
+const TEXTE = {
+  de: {
+    linkKopieren: 'Link zu diesem Kurs kopieren',
+    linkTeilen: 'Link teilen',
+    kopiert: 'Kopiert',
+    kopierHinweis: 'URL zum Kopieren:',
+    schliessen: 'Schließen',
+    bild: (i: number, n: number) => `Bild ${i} von ${n} anzeigen`,
+    mit: 'mit',
+    inhalte: 'Inhalte',
+    fuerWen: 'Für wen',
+    perMail: 'Per E-Mail anmelden',
+    beimAnbieter: 'Direkt beim Anbieter buchen',
+    anbieterHinweis: 'Diesen Kurs buchst du direkt beim Anbieter:',
+    anmeldenFuer: (tag: string) => `Für ${tag} anmelden`,
+    direktBuchen: 'Direkt buchen',
+    ferien: 'Nicht in den bayerischen Schulferien.',
+    bereit: 'Bereit zum Mitmachen?',
+    eigenHinweis: 'Such dir im Kursplan einen Termin aus und buch deinen Platz direkt hier.',
+    eversportsHinweis:
+      'Buche diesen Kurs direkt über Eversports: Schnupperstunde, Einzelstunde oder Karte.',
+    zurBuchung: 'Zur Buchung',
+  },
+  en: {
+    linkKopieren: 'Copy link to this class',
+    linkTeilen: 'Share link',
+    kopiert: 'Copied',
+    kopierHinweis: 'URL to copy:',
+    schliessen: 'Close',
+    bild: (i: number, n: number) => `Show image ${i} of ${n}`,
+    mit: 'with',
+    inhalte: 'What you do',
+    fuerWen: 'Who it is for',
+    perMail: 'Sign up by email',
+    beimAnbieter: 'Book directly with the provider',
+    anbieterHinweis: 'You book this class directly with the provider:',
+    anmeldenFuer: (tag: string) => `Book for ${tag}`,
+    direktBuchen: 'Book directly',
+    ferien: 'Not during the Bavarian school holidays.',
+    bereit: 'Ready to join?',
+    eigenHinweis: 'Pick a date in the class schedule and book your spot right here.',
+    eversportsHinweis: 'Book this class through Eversports: trial class, single class or class pass.',
+    zurBuchung: 'Go to booking',
+  },
+}
 
 export default function CourseDetailModal({
   kurs,
@@ -26,6 +72,8 @@ export default function CourseDetailModal({
   eigeneBuchung?: boolean
   onClose: () => void
 }) {
+  const t = TEXTE[lang]
+  const schliessenRef = useRef<HTMLButtonElement>(null)
   const [copyState, setCopyState] = useState<CopyState>('idle')
   /** Index des groß gezeigten Bildes in der Galerie. */
   const [bildIndex, setBildIndex] = useState(0)
@@ -48,6 +96,16 @@ export default function CourseDetailModal({
     }
   }, [kurs, onClose])
 
+  // Fokus ins Fenster holen und beim Schließen zurückgeben. Sonst tippt sich,
+  // wer die Tastatur oder einen Screenreader nutzt, weiter durch die Seite dahinter.
+  const offen = kurs !== null
+  useEffect(() => {
+    if (!offen) return
+    const vorher = document.activeElement as HTMLElement | null
+    schliessenRef.current?.focus({ preventScroll: true })
+    return () => vorher?.focus?.({ preventScroll: true })
+  }, [offen])
+
   // Reset State, wenn Modal neu geöffnet wird
   useEffect(() => {
     if (kurs) {
@@ -62,19 +120,19 @@ export default function CourseDetailModal({
   // Shareable URL für diesen Kurs (nutzt window.location.origin)
   const shareUrl =
     typeof window !== 'undefined'
-      ? `${window.location.origin}/training?kurs=${kurs.slug}#kursprogramm`
+      ? `${window.location.origin}/${lang}/training?kurs=${kurs.slug}#kursprogramm`
       : ''
 
   async function handleCopyLink() {
     if (!kurs) return
-    const url = `${window.location.origin}/training?kurs=${kurs.slug}#kursprogramm`
+    const url = `${window.location.origin}/${lang}/training?kurs=${kurs.slug}#kursprogramm`
     try {
       await navigator.clipboard.writeText(url)
       setCopyState('copied')
       setTimeout(() => setCopyState('idle'), 2000)
     } catch {
       // Fallback: Prompt mit der URL zum manuellen Kopieren
-      window.prompt('URL zum Kopieren:', url)
+      window.prompt(t.kopierHinweis, url)
     }
   }
 
@@ -91,9 +149,9 @@ export default function CourseDetailModal({
   const partnerKnoepfe = jeTag
     ? tagesLinks.map(({ weekday, url }) => ({
         url,
-        text: lang === 'en' ? `Book for ${weekdayName(weekday, lang)}` : `Für ${weekdayName(weekday, lang)} anmelden`,
+        text: t.anmeldenFuer(weekdayName(weekday, lang)),
       }))
-    : [{ url: tagesLinks[0]?.url ?? kurs.bookingUrl ?? '', text: kurs.bookingLabel ?? 'Direkt buchen' }]
+    : [{ url: tagesLinks[0]?.url ?? kurs.bookingUrl ?? '', text: kurs.bookingLabel ?? t.direktBuchen }]
 
   // Modal schließen und zum Buchungsbereich scrollen
   function handleBookingClick() {
@@ -126,13 +184,13 @@ export default function CourseDetailModal({
             type="button"
             onClick={handleCopyLink}
             className="h-10 px-3.5 rounded-full bg-[var(--pepe-surface)] hover:bg-[var(--pepe-line)] flex items-center gap-2 text-[var(--pepe-t80)] hover:text-[var(--pepe-white)] text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)]"
-            aria-label="Link zu diesem Kurs kopieren"
+            aria-label={t.linkKopieren}
             title={shareUrl}
           >
             {copyState === 'copied' ? (
               <>
                 <span aria-hidden="true">✓</span>
-                <span>Kopiert</span>
+                <span>{t.kopiert}</span>
               </>
             ) : (
               <>
@@ -144,16 +202,17 @@ export default function CourseDetailModal({
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                   <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                 </svg>
-                <span>Link teilen</span>
+                <span>{t.linkTeilen}</span>
               </>
             )}
           </button>
 
           <button
+            ref={schliessenRef}
             type="button"
             onClick={onClose}
             className="w-10 h-10 rounded-full bg-[var(--pepe-surface)] hover:bg-[var(--pepe-line)] flex items-center justify-center text-[var(--pepe-white)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)]"
-            aria-label="Schließen"
+            aria-label={t.schliessen}
           >
             <span className="text-xl leading-none" aria-hidden="true">×</span>
           </button>
@@ -184,7 +243,7 @@ export default function CourseDetailModal({
                     key={bild.url}
                     type="button"
                     onClick={() => setBildIndex(i)}
-                    aria-label={`Bild ${i + 1} von ${kurs.bilder.length} anzeigen`}
+                    aria-label={t.bild(i + 1, kurs.bilder.length)}
                     aria-current={i === bildIndex}
                     // Nicht gewaehlte Bilder brauchen genug Deckkraft und einen
                     // eigenen Rand: bei 55 Prozent auf dunklen Fotos war nicht
@@ -211,7 +270,7 @@ export default function CourseDetailModal({
 
         {/* Kurs-Details */}
         <div className="p-6 md:p-8 border-b border-[var(--pepe-line)]">
-          <span className="text-[var(--pepe-t48)] text-xs">mit {kurs.trainer}</span>
+          <span className="text-[var(--pepe-t48)] text-xs">{t.mit} {kurs.trainer}</span>
           <h2
             id="course-modal-title"
             className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mt-2 mb-4"
@@ -242,7 +301,7 @@ export default function CourseDetailModal({
           <div className="grid sm:grid-cols-2 gap-5">
             <div>
               <p className="text-[var(--pepe-accent-text)] text-xs font-semibold uppercase tracking-widest mb-2">
-                Inhalte
+                {t.inhalte}
               </p>
               <ul className="space-y-1.5 text-[var(--pepe-t80)] text-sm">
                 {kurs.inhalte.map((inhalt) => (
@@ -255,7 +314,7 @@ export default function CourseDetailModal({
             </div>
             <div>
               <p className="text-[var(--pepe-accent-text)] text-xs font-semibold uppercase tracking-widest mb-2">
-                Für wen
+                {t.fuerWen}
               </p>
               <p className="text-[var(--pepe-t80)] text-sm leading-relaxed">{kurs.fuerWen}</p>
             </div>
@@ -271,11 +330,16 @@ export default function CourseDetailModal({
             <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-1">
-                  {kurs.bookingUrl.startsWith('mailto:') ? 'Per E-Mail anmelden' : 'Direkt beim Anbieter buchen'}
+                  {mail ? t.perMail : t.beimAnbieter}
                 </h3>
                 <p className="text-[var(--pepe-t64)] text-sm">
-                  {kurs.bookingNote ?? `Diesen Kurs buchst du direkt beim Anbieter:`}
+                  {kurs.bookingNote ?? t.anbieterHinweis}
                 </p>
+                {nurAnSchultagen(kurs.bookingUrl) && (
+                  <p className="text-[var(--pepe-t80)] text-sm mt-1">
+                    {t.ferien}
+                  </p>
+                )}
                 <p className="text-[var(--pepe-accent-text)] text-sm font-mono mt-1 break-all">
                   {kurs.bookingUrl.replace(/^mailto:/, '').replace(/^https?:\/\//, '')}
                 </p>
@@ -287,7 +351,7 @@ export default function CourseDetailModal({
                     href={knopf.url}
                     target={mail ? undefined : '_blank'}
                     rel={mail ? undefined : 'noopener noreferrer'}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-[var(--pepe-black)] rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-white rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
                   >
                     <span aria-hidden="true">{mail ? '✉️' : '↗'}</span>
                     <span>{knopf.text}</span>
@@ -300,21 +364,19 @@ export default function CourseDetailModal({
             <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-1">
-                  Bereit zum Mitmachen?
+                  {t.bereit}
                 </h3>
                 <p className="text-[var(--pepe-t64)] text-sm">
-                  {eigeneBuchung
-                    ? 'Such dir im Kursplan einen Termin aus und buch deinen Platz direkt hier.'
-                    : 'Buche diesen Kurs direkt über Eversports: Schnupperstunde, Einzelstunde oder Karte.'}
+                  {eigeneBuchung ? t.eigenHinweis : t.eversportsHinweis}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={handleBookingClick}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-[var(--pepe-black)] rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-white rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
               >
                 <span aria-hidden="true">🎟</span>
-                <span>Zur Buchung</span>
+                <span>{t.zurBuchung}</span>
                 <span aria-hidden="true">→</span>
               </button>
             </div>

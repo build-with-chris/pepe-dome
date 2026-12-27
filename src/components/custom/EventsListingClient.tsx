@@ -435,7 +435,7 @@ export default function EventsListingClient({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[
                 { href: 'https://www.danimisima.de/',         host: 'danimisima.de',       ...t.planned.items.danielaJakob },
-                { href: 'https://zeitfuerzirkus.de/info',     host: 'zeitfuerzirkus.de',   ...t.planned.items.zeitFuer },
+                { href: 'https://zeitfuerzirkus.de/',         host: 'zeitfuerzirkus.de',   ...t.planned.items.zeitFuer },
               ].map((p, i) => (
                 <a
                   key={i}

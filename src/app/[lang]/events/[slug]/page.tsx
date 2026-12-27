@@ -396,7 +396,7 @@ export default async function EventDetailPage({
                     {/dome|ostpark|theatron/i.test(event.location ?? '') && (
                       <Link
                         href={`${contactHref}#anfahrt`}
-                        className="mt-1 inline-block text-sm text-[var(--pepe-accent-text)] hover:underline"
+                        className="inline-block py-1.5 text-sm text-[var(--pepe-accent-text)] hover:underline"
                       >
                         {dict.anreise.linkLabel}
                       </Link>

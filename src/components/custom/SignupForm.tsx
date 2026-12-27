@@ -289,9 +289,9 @@ export default function SignupForm({
                 />
               </svg>
             </div>
-            <h3 className="text-xl font-bold text-[var(--pepe-white)] mb-2">
+            <h2 className="text-xl font-bold text-[var(--pepe-white)] mb-2">
               {t.returningTitle}
-            </h3>
+            </h2>
             <p className="text-[var(--pepe-t64)] text-sm mb-4">
               {t.returningText}
             </p>
@@ -328,9 +328,9 @@ export default function SignupForm({
               />
             </svg>
           </div>
-          <h3 className="text-xl font-bold text-[var(--pepe-white)] mb-2">
+          <h2 className="text-xl font-bold text-[var(--pepe-white)] mb-2">
             {t.successTitle}
-          </h3>
+          </h2>
           <p className="text-[var(--pepe-t64)] text-sm">
             {t.successText}
           </p>
