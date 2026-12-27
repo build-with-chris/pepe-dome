@@ -24,8 +24,8 @@ const EN: Record<string, string> = {
   'Schaukeln und Drehen im Reifen': 'Swinging and spinning in the hoop',
   'Körpergefühl, Kraft und Mut in der Höhe': 'Body awareness, strength and courage up high',
   'Bei Aircrobatic Studios buchen': 'Book with Aircrobatic Studios',
-  'Aircrobatics-Kurse werden direkt über Aircrobatic Studios gebucht, nicht über Eversports.':
-    'Aircrobatics classes are booked directly with Aircrobatic Studios, not through Eversports.',
+  'Aircrobatics-Kurse werden direkt über Aircrobatic Studios gebucht, nicht hier.':
+    'Aircrobatics classes are booked directly with Aircrobatic Studios, not here.',
 
   // Luftakrobatik
   Luftakrobatik: 'Aerial Acrobatics',
@@ -46,8 +46,8 @@ const EN: Record<string, string> = {
   // Capoeira Workout
   'Erwachsene · Schnupperkurs + 4er-Kurs · mit Dayela': 'Adults · trial class + 4-class course · with Dayela',
   'Für Erwachsene, alle Level': 'For adults, all levels',
-  'Erwachsene, alle Levels · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung über Eversports.':
-    'Adults, all levels · join at any time. The trial class comes with no commitment. Current dates and registration via Eversports.',
+  'Erwachsene, alle Levels · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung im Kursplan.':
+    'Adults, all levels · join at any time. The trial class comes with no commitment. Current dates and registration in the class schedule.',
   'Powerstyling mit Capoeira-Elementen ist ein intensives und spielerisches Ganzkörpertraining: Balance, Kraft, Koordination und Soft-Akrobatik Skills werden in „Animal Flow"-artigen Sequenzen zu grooviger Musik trainiert und neue Bewegungsmöglichkeiten exploriert. Zum Schluss wird das Gelernte im typischen Capoeira-Spielflow umgesetzt. Ein schweißtreibender Spaß für alle.':
     'Powerstyling with elements of capoeira is an intense and playful full-body workout: you train balance, strength, coordination and soft acrobatics skills in sequences similar to “Animal Flow”, set to groovy music, and explore new ways of moving. At the end, you put what you have learned into practice in the typical flow of a capoeira game. Sweaty fun for everyone.',
   'Balance, Kraft & Koordination': 'Balance, strength & coordination',

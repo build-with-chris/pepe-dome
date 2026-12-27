@@ -44,7 +44,7 @@ const AIRCRO_BOOKING = {
   bookingUrl: 'https://aircrobaticstudios.de/',
   bookingLabel: 'Bei Aircrobatic Studios buchen',
   bookingNote:
-    'Aircrobatics-Kurse werden direkt über Aircrobatic Studios gebucht, nicht über Eversports.',
+    'Aircrobatics-Kurse werden direkt über Aircrobatic Studios gebucht, nicht hier.',
 }
 
 const COURSES: SeedCourse[] = [
@@ -124,7 +124,7 @@ const COURSES: SeedCourse[] = [
     ],
     alter: 'Für Kinder von 3 bis 6',
     fuerWen:
-      'Kinder 3 bis 6 Jahre · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung über Eversports.',
+      'Kinder 3 bis 6 Jahre · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung im Kursplan.',
     target: CourseTarget.kinder,
     trainer: 'Dayela',
     status: ContentStatus.PUBLISHED,
@@ -145,7 +145,7 @@ const COURSES: SeedCourse[] = [
     ],
     alter: 'Für Erwachsene, alle Level',
     fuerWen:
-      'Erwachsene, alle Levels · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung über Eversports.',
+      'Erwachsene, alle Levels · Einstieg jederzeit möglich. Schnupperstunde unverbindlich, aktuelle Termine und Anmeldung im Kursplan.',
     target: CourseTarget.erwachsene,
     trainer: 'Dayela',
     images: [
