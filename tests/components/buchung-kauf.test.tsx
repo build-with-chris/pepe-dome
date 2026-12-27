@@ -57,7 +57,7 @@ describe('Kauf einer Karte', () => {
 
 describe('Kursplan mit Partnerkursen', () => {
   const partner = [
-    { id: 'l1', kurs: 'Luftakrobatik', alter: null, anbieter: 'Partner', weekday: 1, von: '17:30', bis: '18:30', fuerKinder: false, url: 'https://partner.example/montag' },
+    { id: 'l1', kurs: 'Luftakrobatik', alter: null, anbieter: 'Partner', weekday: 1, von: '17:30', bis: '18:30', fuerKinder: false, nurSchultage: false, url: 'https://partner.example/montag' },
   ]
   const plan = () =>
     render(<Kursplan lang="de" heute="2027-01-10" ersteWoche={[]} wochenVoraus={8} startTermin={null} partner={partner} />)

@@ -26,6 +26,17 @@ export const AIRCROBATIC = {
   } as Record<number, string>,
 }
 
+/** Aircrobatic Studios unterrichtet nur an Schultagen, nicht in den bayerischen Schulferien. */
+export function nurAnSchultagen(bookingUrl: string | null | undefined): boolean {
+  if (!bookingUrl) return false
+  try {
+    const host = new URL(bookingUrl).hostname.replace(/^www\./, '')
+    return host === 'aircrobaticstudios.de' || host === 'aircrobatic.nimbuscloud.at'
+  } catch {
+    return false
+  }
+}
+
 /** Führt von der Startseite des Partners direkt zur Anmeldung. Alles andere bleibt, wie es ist. */
 export function partnerLink(bookingUrl: string, weekday?: number): string {
   let url: URL
@@ -49,6 +60,7 @@ export interface PartnerTermin {
   von: string
   bis: string
   fuerKinder: boolean
+  nurSchultage: boolean
   url: string
 }
 
@@ -66,6 +78,7 @@ export function partnerTermine(programm: Kursprogramm): PartnerTermin[] {
               von: slot.startTime,
               bis: slot.endTime,
               fuerKinder: kurs.target === 'kinder',
+              nurSchultage: nurAnSchultagen(kurs.bookingUrl),
               url: partnerLink(kurs.bookingUrl, slot.weekday),
             },
           ]

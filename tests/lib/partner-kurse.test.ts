@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Kurs } from '@/lib/course-types'
-import { AIRCROBATIC, partnerLink, partnerTermine } from '@/lib/partner-kurse'
+import { AIRCROBATIC, nurAnSchultagen, partnerLink, partnerTermine } from '@/lib/partner-kurse'
+import { istSchulfrei } from '@/lib/schulferien'
 
 describe('partnerLink', () => {
   it('führt von der Startseite des Partners zur Anmeldung des Wochentags', () => {
@@ -16,6 +17,21 @@ describe('partnerLink', () => {
   it('lässt genauere und fremde Adressen in Ruhe', () => {
     for (const url of ['https://aircrobaticstudios.de/ostpark', 'https://example.org/', 'mailto:a@example.org', 'kaputt']) {
       expect(partnerLink(url, 1)).toBe(url)
+    }
+  })
+})
+
+describe('Schulferien', () => {
+  it('kennt den ersten und letzten freien Tag', () => {
+    const tage = ['2026-12-23', '2026-12-24', '2027-01-08', '2027-01-11', '2027-11-17']
+    expect(tage.map(istSchulfrei)).toEqual([false, true, true, false, true])
+  })
+
+  it('gilt nur für Aircrobatic Studios', () => {
+    expect(nurAnSchultagen('https://www.aircrobaticstudios.de/')).toBe(true)
+    expect(nurAnSchultagen(AIRCROBATIC.uebersicht)).toBe(true)
+    for (const url of [null, 'https://example.org/', 'mailto:a@example.org', 'kaputt']) {
+      expect(nurAnSchultagen(url)).toBe(false)
     }
   })
 })

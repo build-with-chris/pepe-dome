@@ -13,6 +13,7 @@ import type { Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
 import { berlinTag, berlinUhrzeit, plusTage, wochentag, type Tag } from '@/lib/buchung/zeit'
 import type { PartnerTermin } from '@/lib/partner-kurse'
+import { istSchulfrei } from '@/lib/schulferien'
 import { BESCHRIFTUNG, EINGABE, Fehler, KNOPF_ZWEIT } from './bausteine'
 import BuchungsDialog from './BuchungsDialog'
 import { BEREICHE, LAGE_FARBE, lageText, type Termin } from './typen'
@@ -36,6 +37,7 @@ const texte = {
     partner: 'Beim Partner buchen',
     partnerHinweis: 'Termine und Plätze siehst du dort',
     neuesFenster: 'öffnet eine andere Website',
+    ferien: (kurse: string) => `In den bayerischen Schulferien findet nicht statt: ${kurse}.`,
   },
   en: {
     zurueck: 'Previous week',
@@ -55,6 +57,7 @@ const texte = {
     partner: 'Book with our partner',
     partnerHinweis: 'Dates and places are shown there',
     neuesFenster: 'opens another website',
+    ferien: (kurse: string) => `Not running during the Bavarian school holidays: ${kurse}.`,
   },
 }
 
@@ -124,6 +127,15 @@ export default function Kursplan({
       (!bereich || bereich === 'AKROBATIK' || (bereich === 'KINDER' && x.fuerKinder)) &&
       (!trainer || x.anbieter === trainer)
   )
+  const partnerAm = (tag: Tag) =>
+    sichtbarePartner.filter((x) => x.weekday === wochentag(tag) && !(x.nurSchultage && istSchulfrei(tag)))
+  const pausiert = [
+    ...new Set(
+      sichtbarePartner
+        .filter((x) => x.nurSchultage && tage.some((tag) => x.weekday === wochentag(tag) && istSchulfrei(tag)))
+        .map((x) => `${x.kurs} (${x.anbieter})`)
+    ),
+  ]
   const alleTrainer = [
     ...new Set([...termine.map((x) => x.trainer), ...partner.map((x) => x.anbieter), ...(trainer ? [trainer] : [])]),
   ].sort()
@@ -198,10 +210,12 @@ export default function Kursplan({
         </p>
       )}
 
-      {sichtbar.length + sichtbarePartner.length === 0 ? (
+      {pausiert.length > 0 && <p className="text-[var(--pepe-t80)]">{t.ferien(pausiert.join(', '))}</p>}
+
+      {sichtbar.length + tage.flatMap(partnerAm).length === 0 ? (
         <div className="grid justify-items-start gap-4 rounded-xl border border-[var(--pepe-line)] bg-[var(--pepe-ink)] p-6 text-[var(--pepe-t80)]">
-          <p>{termine.length + partner.length === 0 ? t.leer : t.leerFilter}</p>
-          {termine.length + partner.length > 0 && (
+          <p>{bereich || trainer ? t.leerFilter : t.leer}</p>
+          {(bereich || trainer) && (
             <button
               type="button"
               onClick={() => {
@@ -226,9 +240,7 @@ export default function Kursplan({
                   um: berlinUhrzeit(new Date(x.beginn)),
                   karte: <TerminKarte lang={lang} termin={x} onKlick={() => zeige(x.id)} />,
                 })),
-              ...sichtbarePartner
-                .filter((x) => x.weekday === wochentag(tag))
-                .map((x) => ({ id: x.id, um: x.von, karte: <PartnerKarte lang={lang} termin={x} /> })),
+              ...partnerAm(tag).map((x) => ({ id: x.id, um: x.von, karte: <PartnerKarte lang={lang} termin={x} /> })),
             ].sort((a, b) => a.um.localeCompare(b.um))
             return (
               // Leere Tage nur im Raster zeigen, in der Liste kosten sie bloß Weg.
