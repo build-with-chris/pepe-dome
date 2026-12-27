@@ -48,7 +48,9 @@ export function route(bearbeite: Bearbeiter) {
           { status: e.status }
         )
       }
-      console.error(`[buchung] ${request.method} ${request.nextUrl.pathname}:`, e instanceof Error ? e.message : e)
+      // Pfad und Methode kommen von außen: ohne Zeilenumbrüche und nie als Formatvorlage.
+      const wo = `${request.method} ${request.nextUrl.pathname}`.replace(/[\r\n]/g, '')
+      console.error('[buchung] %s:', wo, e instanceof Error ? e.message : e)
       const message =
         spracheVon(request) === 'en'
           ? 'Something went wrong. Please try again.'
