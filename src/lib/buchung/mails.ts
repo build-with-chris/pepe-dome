@@ -9,6 +9,7 @@
 import { kursRegeln, widerrufKartenUndAbos } from './rechtstexte'
 import { datumText, terminText } from './zeit'
 import { euro } from '@/lib/gutscheine/pakete'
+import { TRAEGERVEREIN } from '@/lib/traegerverein'
 
 export interface Mail {
   subject: string
@@ -16,13 +17,15 @@ export interface Mail {
   html: string
 }
 
-/** Absatz, Tabelle aus Paaren, Knopf, Zwischentitel oder Liste. */
+/** Absatz, Tabelle aus Paaren, Knopf, Zwischentitel, Liste, Anmeldecode oder Nebensatz. */
 type Block =
   | string
   | [string, string][]
   | { link: string; label: string }
   | { titel: string }
   | { punkte: string[]; nummeriert?: boolean }
+  | { code: string }
+  | { klein: string }
 
 export function basisUrl(env: Record<string, string | undefined> = process.env): string {
   return (env.NEXT_PUBLIC_APP_URL || env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3004').replace(/\/$/, '')
@@ -46,36 +49,77 @@ function blockHtml(block: Block): string {
     const zeilen = block
       .map(
         ([links, rechts]) =>
-          `<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">${esc(links)}</td><td style="padding:4px 0"><strong>${esc(rechts)}</strong></td></tr>`
+          `<tr><td style="padding:8px 16px 8px 0;border-bottom:1px solid #e6e8eb;color:#5b6470;vertical-align:top">${esc(links)}</td><td style="padding:8px 0;border-bottom:1px solid #e6e8eb;color:#111;font-weight:600">${esc(rechts)}</td></tr>`
       )
       .join('')
-    return `<table style="border-collapse:collapse;margin:0 0 16px">${zeilen}</table>`
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-top:1px solid #e6e8eb;margin:0 0 24px">${zeilen}</table>`
   }
-  if ('titel' in block) return `<h3 style="margin:28px 0 12px;font-size:16px">${esc(block.titel)}</h3>`
+  if ('titel' in block) return `<h2 style="margin:28px 0 12px;font-size:16px;line-height:1.4;color:#111">${esc(block.titel)}</h2>`
   if ('punkte' in block) {
     const art = block.nummeriert ? 'ol' : 'ul'
     const punkte = block.punkte.map((p) => `<li style="margin:0 0 8px">${esc(p)}</li>`).join('')
     return `<${art} style="margin:0 0 16px;padding-left:20px">${punkte}</${art}>`
   }
-  return `<p style="margin:0 0 20px"><a href="${esc(block.link)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#016dca;color:#fff;text-decoration:none">${esc(block.label)}</a></p>`
+  // Ein Stück Text ohne Leerzeichen, damit sich der Code mit einem Tipp kopieren lässt.
+  if ('code' in block)
+    return `<p style="margin:0 0 24px;padding:20px 12px;border-radius:12px;background:#f0f6fc;color:#111;text-align:center;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:34px;line-height:1.2;font-weight:700;letter-spacing:8px">${esc(block.code)}</p>`
+  if ('klein' in block) return `<p style="margin:0 0 8px;color:#5b6470;font-size:14px">${esc(block.klein)}</p>`
+  return `<p style="margin:0 0 24px"><a href="${esc(block.link)}" style="display:inline-block;padding:13px 24px;border-radius:999px;background:#016dca;color:#fff;font-weight:600;text-decoration:none">${esc(block.label)}</a></p>`
 }
 
 function blockText(block: Block): string {
   if (typeof block === 'string') return block
   if (Array.isArray(block)) return block.map(([l, r]) => `${l}: ${r}`).join('\n')
   if ('titel' in block) return block.titel.toUpperCase()
+  if ('code' in block) return block.code
+  if ('klein' in block) return block.klein
   if ('punkte' in block) return block.punkte.map((p, i) => `${block.nummeriert ? `${i + 1}.` : '*'} ${p}`).join('\n')
   return `${block.label}: ${block.link}`
 }
 
-export function baueMail(subject: string, titel: string, bloecke: Block[]): Mail {
+/**
+ * Gemeinsamer Rahmen: Logo auf Schwarz wie auf der Website, Inhalt auf Weiß,
+ * unten Absender mit Anschrift. Tabellen, weil Outlook nichts anderes kann.
+ * Ohne Bilder bleibt der Name als Alternativtext stehen.
+ */
+function rahmen(titel: string, inhalt: string, locale: string, vorschau: string): string {
+  const en = locale === 'en'
+  const seite = `${basisUrl()}/${en ? 'en' : 'de'}`
+  const fuss = 'color:#5b6470;text-decoration:underline'
+  return `<!DOCTYPE html>
+<html lang="${en ? 'en' : 'de'}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(titel)}</title></head>
+<body style="margin:0;padding:0;background:#f3f4f6">
+<div style="display:none;max-height:0;overflow:hidden">${esc(vorschau)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:1.5;color:#111">
+<tr><td align="center" style="padding:22px;background:#000;border-radius:16px 16px 0 0"><a href="${esc(seite)}" style="color:#fff;font-size:15px;line-height:24px;font-weight:700;text-decoration:none"><img src="${esc(basisUrl())}/images/pepe-dome-logo-light.png" width="84" height="50" alt="Pepe Dome" style="display:block;border:0"></a></td></tr>
+<tr><td style="padding:32px 28px 24px;background:#fff;border-radius:0 0 16px 16px">
+<h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#111">${esc(titel)}</h1>
+${inhalt}
+</td></tr>
+<tr><td align="center" style="padding:20px 16px;color:#5b6470;font-size:13px;line-height:1.6">
+Pepe Dome, Ostpark München<br>
+${esc(TRAEGERVEREIN.name)}, ${esc(TRAEGERVEREIN.anschrift.slice(0, 2).join(', '))}<br>
+<a href="mailto:info@pepe-dome.de" style="${fuss}">info@pepe-dome.de</a> &nbsp; <a href="${esc(seite)}/impressum" style="${fuss}">${en ? 'Legal notice' : 'Impressum'}</a> &nbsp; <a href="${esc(seite)}/datenschutz" style="${fuss}">${en ? 'Privacy policy' : 'Datenschutz'}</a>
+</td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>`
+}
+
+export function baueMail(
+  subject: string,
+  titel: string,
+  bloecke: Block[],
+  o: { locale?: string; vorschau?: string } = {}
+): Mail {
+  const absatz = bloecke.find((b): b is string => typeof b === 'string' && !b.startsWith('Hallo') && !b.startsWith('Hi '))
   return {
     subject,
     text: bloecke.map(blockText).join('\n\n'),
-    html: `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#111;line-height:1.5">
-<h2 style="margin:0 0 16px;color:#016dca">${esc(titel)}</h2>
-${bloecke.map(blockHtml).join('\n')}
-</div>`,
+    html: rahmen(titel, bloecke.map(blockHtml).join('\n'), o.locale ?? 'de', o.vorschau ?? absatz ?? titel),
   }
 }
 
@@ -144,16 +188,28 @@ function rechtBloecke(p: MailPerson, stornoStunden: number): Block[] {
 
 export function codeMail(code: string, locale: string): Mail {
   return locale === 'en'
-    ? baueMail(`Your code: ${code}`, 'Your sign-in code', [
-        'Enter this code on the website to sign in:',
-        code,
-        'The code is valid for one hour. If you did not request it, you can ignore this email.',
-      ])
-    : baueMail(`Dein Code: ${code}`, 'Dein Code zum Anmelden', [
-        'Gib diesen Code auf der Website ein, um dich anzumelden:',
-        code,
-        'Der Code gilt eine Stunde. Wenn du ihn nicht angefordert hast, kannst du diese Mail ignorieren.',
-      ])
+    ? baueMail(
+        `${code} is your Pepe Dome sign-in code`,
+        'Your sign-in code',
+        [
+          'You want to sign in to the class booking at pepe-dome.de. Enter this code there:',
+          { code },
+          { klein: 'The code is valid for one hour. We never ask you for it by phone or email.' },
+          { klein: 'Not you? Then you do not need to do anything. Nobody can sign in without the code.' },
+        ],
+        { locale, vorschau: 'Valid for one hour. Enter it on the booking page.' }
+      )
+    : baueMail(
+        `${code} ist dein Anmeldecode für den Pepe Dome`,
+        'Dein Anmeldecode',
+        [
+          'Du möchtest dich bei der Kursbuchung auf pepe-dome.de anmelden. Gib dort diesen Code ein:',
+          { code },
+          { klein: 'Der Code gilt eine Stunde. Wir fragen dich nie am Telefon oder per Mail danach.' },
+          { klein: 'Du warst das nicht? Dann musst du nichts tun. Ohne den Code kann sich niemand anmelden.' },
+        ],
+        { vorschau: 'Gilt eine Stunde. Gib ihn auf der Buchungsseite ein.' }
+      )
 }
 
 export function bestaetigungsMail(
@@ -185,7 +241,8 @@ export function bestaetigungsMail(
           en
             ? 'This class takes place on a fixed date, so there is no right of withdrawal.'
             : 'Dieser Kurs findet an einem festen Termin statt. Deshalb gibt es dafür kein Widerrufsrecht.',
-        ])]
+        ])],
+    p
   )
 }
 
@@ -216,7 +273,7 @@ export function stornoMail(
     ...(o.folge ? [o.folge] : []),
     ...(absage ? [{ link: kursplanUrl(p.locale), label: en ? 'Find another class' : 'Ersatztermin suchen' }] : []),
     gruss(p),
-  ])
+  ], p)
 }
 
 export function erinnerungsMail(p: MailPerson, t: MailTermin): Mail {
@@ -233,7 +290,8 @@ export function erinnerungsMail(p: MailPerson, t: MailTermin): Mail {
         : 'Du kannst doch nicht? Sag bitte im Konto ab, dann kann jemand anderes den Platz haben.',
       zumKonto(p),
       gruss(p),
-    ]
+    ],
+    p
   )
 }
 
@@ -261,7 +319,8 @@ export function aenderungsMail(p: MailPerson, t: MailTermin, alterBeginn: Date |
         : []),
       zumKonto(p),
       gruss(p),
-    ]
+    ],
+    p
   )
 }
 
@@ -279,7 +338,8 @@ export function angebotsMail(p: MailPerson, t: MailTermin, bis: Date): Mail {
         : `Wir halten dir den Platz bis ${terminText(bis)} frei. Danach geht er an die nächste Person.`,
       { link: terminUrl(p.locale, t.id), label: en ? 'Book now' : 'Jetzt buchen' },
       gruss(p),
-    ]
+    ],
+    p
   )
 }
 
@@ -295,7 +355,8 @@ export function wartelistenMail(p: MailPerson, t: MailTermin): Mail {
         : 'wir schreiben dir, sobald ein Platz frei wird. Gebucht ist noch nichts, und es kostet dich nichts.',
       eckdaten(p, t),
       gruss(p),
-    ]
+    ],
+    p
   )
 }
 
@@ -324,7 +385,7 @@ export function kaufMail(
     { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
     gruss(p),
     ...rechtBloecke(p, o.stornoStunden),
-  ])
+  ], p)
 }
 
 export function erstattungsMail(p: MailPerson, o: { name: string; betragCent: number; zuSpaet: boolean }): Mail {
@@ -343,7 +404,7 @@ export function erstattungsMail(p: MailPerson, o: { name: string; betragCent: nu
       ? `We are sending ${betrag} back to the payment method you used. This can take a few days.`
       : `Wir überweisen dir ${betrag} auf dem Weg zurück, auf dem du bezahlt hast. Das kann ein paar Tage dauern.`,
     gruss(p),
-  ])
+  ], p)
 }
 
 export interface MailAbo {
@@ -411,7 +472,7 @@ export function aboMail(
     { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
     gruss(p),
     ...(o.art === 'START' ? rechtBloecke(p, o.stornoStunden) : []),
-  ])
+  ], p)
 }
 
 export function karteMail(p: MailPerson, o: { art: 'WENIG' | 'ABLAUF'; name: string; frei: number; gueltigBis: Date }): Mail {
@@ -427,7 +488,8 @@ export function karteMail(p: MailPerson, o: { art: 'WENIG' | 'ABLAUF'; name: str
       en ? `you have ${o.frei} free credits left. The pass is valid until ${bis}.` : `auf deiner Karte sind noch ${o.frei} Einheiten frei. Sie gilt bis ${bis}.`,
       { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
       gruss(p),
-    ]
+    ],
+    p
   )
 }
 

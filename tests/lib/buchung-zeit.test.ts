@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { berlinTag, berlinZuUtc, monatsgrenzen, plusMonate, plusTage, terminText, wochentag } from '@/lib/buchung/zeit'
 import { planeTermine } from '@/lib/buchung/termine'
 import { gueltigBis, wechselEintrag } from '@/lib/buchung/karten'
-import { aboMail, bestaetigungsMail, kaufMail, stornoMail } from '@/lib/buchung/mails'
+import { aboMail, bestaetigungsMail, codeMail, kaufMail, stornoMail } from '@/lib/buchung/mails'
 import { kuendigungsTermin, mindestlaufzeitEnde } from '@/lib/buchung/abo'
 import { buchungAktiv, stripeBereit } from '@/lib/buchung/schalter'
 
@@ -132,6 +132,20 @@ describe('Mails', () => {
     const o = { bezahlung: 'x', stornoBis: null }
     expect(bestaetigungsMail(person, termin, o).text).not.toContain('kein Widerrufsrecht')
     expect(bestaetigungsMail(person, termin, { ...o, stornoStunden: 24 }).text).toContain('kein Widerrufsrecht')
+  })
+})
+
+describe('Mail mit dem Anmeldecode', () => {
+  it('zeigt Code, Absender und Impressum in beiden Sprachen', () => {
+    for (const [locale, impressum] of [['de', 'Impressum'], ['en', 'Legal notice']]) {
+      const m = codeMail('123456', locale)
+      expect(m.subject).toMatch(/^123456 /)
+      expect(m.text).toContain('123456')
+      // Am Stück, sonst lässt er sich nicht mit einem Tipp kopieren.
+      expect(m.html).toContain('>123456</p>')
+      expect(m.html).toContain('Circus Akademie München e.V.')
+      expect(m.html).toContain(impressum)
+    }
   })
 })
 
