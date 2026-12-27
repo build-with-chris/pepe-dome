@@ -90,3 +90,17 @@ export function AgbHaken({ lang, wert, onWert }: { lang: Locale; wert: boolean; 
     </label>
   )
 }
+
+/** Pflicht bei Karten und Abos: Ohne dieses Verlangen dürften wir 14 Tage lang nicht beginnen. */
+export function SofortHaken({ lang, wert, onWert }: { lang: Locale; wert: boolean; onWert: (w: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-[var(--pepe-t80)]">
+      <input type="checkbox" required checked={wert} onChange={(e) => onWert(e.target.checked)} className={HAKEN} />
+      <span>
+        {lang === 'en'
+          ? 'I want to use this right away, before the 14-day withdrawal period ends. If I withdraw, I pay for what I have used until then. I know that my right of withdrawal ends once the contract has been fully performed.'
+          : 'Ich möchte sofort loslegen, also schon vor Ablauf der 14-tägigen Widerrufsfrist. Widerrufe ich, bezahle ich, was ich bis dahin genutzt habe. Mir ist bekannt, dass mein Widerrufsrecht erlischt, wenn der Vertrag vollständig erfüllt ist.'}
+      </span>
+    </label>
+  )
+}

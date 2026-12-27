@@ -8,9 +8,11 @@
 
 import type { Membership, Purchase } from '@prisma/client'
 import type Stripe from 'stripe'
-import { db, transaktion } from './db'
+import { db, transaktion, type Db } from './db'
 import { BuchungsFehler } from './fehler'
 import { basisUrl, kontoUrl } from './mails'
+import { protokolliere } from './protokoll'
+import { stripeBereit } from './schalter'
 import { stripeClient } from './stripe-client'
 
 /** Etwas kürzer als HALTEN_MINUTEN, damit die Seite vor dem Platz abläuft. */
@@ -73,6 +75,16 @@ export async function schliesseSeite(stripeSessionId: string): Promise<void> {
   }
 }
 
+/** Nachweis, dass AGB und sofortiger Beginn bestätigt wurden. */
+const haltBestaetigungFest = (d: Db, customerId: string, entity: 'purchase' | 'membership', entityId: string) =>
+  protokolliere(d, {
+    actor: `kunde:${customerId}`,
+    action: 'kauf.bestaetigt',
+    entity,
+    entityId,
+    details: { agb: true, sofortigerBeginn: true },
+  })
+
 export async function kaufeKarte(o: {
   customerId: string
   productId: string
@@ -90,6 +102,7 @@ export async function kaufeKarte(o: {
       termsAcceptedAt: new Date(),
     },
   })
+  await haltBestaetigungFest(db, o.customerId, 'purchase', purchase.id)
   return oeffneKaufSeite(purchase, o.locale)
 }
 
@@ -137,6 +150,7 @@ export async function schliesseAboAb(o: {
         startedAt: jetzt,
       },
     })
+    await haltBestaetigungFest(tx, o.customerId, 'membership', abo.id)
     return { abo, offen: alte.map((a) => a.id) }
   })
 
@@ -178,4 +192,32 @@ export async function oeffnePortal(customerId: string, locale: string): Promise<
     return_url: kontoUrl(locale),
   })
   return portal.url
+}
+
+/**
+ * Gelöschte Konten auch bei Stripe löschen. Was noch aussteht, steht in der
+ * Datenbank: Scheitert es, holt der Cron es nach.
+ */
+export async function loescheStripeKunden(): Promise<number> {
+  if (!stripeBereit()) return 0
+  const offen = await db.customer.findMany({
+    where: { anonymizedAt: { not: null }, stripeCustomerId: { not: null } },
+    select: { id: true, stripeCustomerId: true },
+    take: 20,
+  })
+  let anzahl = 0
+  for (const { id, stripeCustomerId } of offen) {
+    try {
+      await stripeClient().customers.del(stripeCustomerId!)
+    } catch (e) {
+      // Schon weg ist auch gut.
+      if ((e as { code?: string }).code !== 'resource_missing') {
+        console.error(`[buchung] Stripe-Kunde zu ${id} nicht gelöscht:`, e instanceof Error ? e.message : e)
+        continue
+      }
+    }
+    await db.customer.update({ where: { id }, data: { stripeCustomerId: null } })
+    anzahl += 1
+  }
+  return anzahl
 }

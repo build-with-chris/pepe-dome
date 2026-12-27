@@ -16,12 +16,12 @@ import { raeumeFristen } from './warteliste'
 import { stelleEin } from './warteschlange'
 
 /** Karte samt Startguthaben anlegen. */
-async function stelleKarteAus(
+export async function stelleKarteAus(
   tx: Tx,
   o: {
     id?: string
     customerId: string
-    product: Pick<Product, 'id' | 'name' | 'area' | 'validityMonths'>
+    product: Pick<Product, 'name' | 'area'> & { id: string | null }
     units: number
     validUntil: Date
     purchaseId?: string
@@ -130,6 +130,7 @@ export function erfuelleKauf(o: {
           betragCent: kauf.amountCent,
           einheiten: kauf.product.units,
           gueltigBis: validUntil,
+          stornoStunden: (await ladeRegeln(tx)).stornoStunden,
         }),
       })
     }

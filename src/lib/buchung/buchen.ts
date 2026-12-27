@@ -77,6 +77,8 @@ export async function meldeBuchung(
       mail: bestaetigungsMail({ ...customer, kind }, mailTermin(termin), {
         bezahlung: bezahlText(tarif, customer.locale),
         stornoBis: bis > jetzt ? bis : null,
+        stornoStunden:
+          (tarif.art === 'ONLINE' || tarif.art === 'VOR_ORT') && tarif.priceCent > 0 ? regeln.stornoStunden : undefined,
       }),
     })
   }

@@ -21,7 +21,11 @@ export async function ladeKonto(kunde: Customer, jetzt = new Date()) {
       orderBy: { session: { startsAt: 'desc' } },
       take: 100,
     }),
-    db.pass.findMany({ where: eigene, orderBy: { validUntil: 'asc' } }),
+    db.pass.findMany({
+      where: eigene,
+      include: { purchase: { include: { booking: { select: { id: true } } } } },
+      orderBy: { validUntil: 'asc' },
+    }),
     db.membership.findMany({
       where: { ...eigene, stripeSubscriptionId: { not: null } },
       include: { participant: true },
@@ -88,6 +92,8 @@ export async function ladeKonto(kunde: Customer, jetzt = new Date()) {
         area: k.area,
         gueltigBis: k.validUntil,
         abgelaufen: k.validUntil <= jetzt,
+        /** Gutschrift für einen ausgefallenen Kurs: So viel gibt es stattdessen zurück. */
+        geldZurueckCent: k.purchase?.booking && k.purchase.status === 'BEZAHLT' ? k.purchase.amountCent : null,
         ...(staende.get(k.id) ?? { guthaben: 0, zurueckgelegt: 0, frei: 0 }),
       }))
       .filter((k) => k.guthaben > 0),
@@ -174,6 +180,8 @@ export async function exportiereDaten(customerId: string, { mitNotiz = false } =
  * Konto löschen. Name, Mail, Telefon und Kinder verschwinden. Buchungen und
  * Zahlungen bleiben ohne Personenbezug stehen, weil Belege aufbewahrt werden
  * müssen. Offenes muss vorher geklärt sein, sonst verfiele Guthaben.
+ * Kündigungen und Widerrufe bleiben als Nachweis, bis der Cron sie löscht. Den
+ * Kundeneintrag bei Stripe entfernt loescheStripeKunden.
  */
 export function anonymisiere(o: { customerId: string; actor: string; jetzt?: Date }): Promise<string | null> {
   const jetzt = o.jetzt ?? new Date()

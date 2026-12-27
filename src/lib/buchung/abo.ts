@@ -10,6 +10,7 @@ import { db, transaktion } from './db'
 import { BuchungsFehler } from './fehler'
 import { aboMail } from './mails'
 import { protokolliere } from './protokoll'
+import { ladeRegeln } from './regeln'
 import { stripeClient } from './stripe-client'
 import { storniere } from './stornieren'
 import { stelleEin } from './warteschlange'
@@ -80,12 +81,13 @@ export async function gleicheAboAb(stripeSubscriptionId: string): Promise<Member
       },
     })
 
+    const { stornoStunden } = await ladeRegeln(tx)
     const melde = (art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE', key: string, endet?: Date | null) =>
       stelleEin(tx, {
         key: `abo:${neu.id}:${key}`,
         kind: 'abo',
         an: vorher.customer.email,
-        mail: aboMail({ ...vorher.customer, kind: vorher.participant?.firstName }, { art, abo: neu, endet }),
+        mail: aboMail({ ...vorher.customer, kind: vorher.participant?.firstName }, { art, abo: neu, endet, stornoStunden }),
       })
     if (status === 'AKTIV') await melde('START', 'start')
     if (status === 'ZAHLUNG_FEHLGESCHLAGEN' && jetzt.status !== status) {

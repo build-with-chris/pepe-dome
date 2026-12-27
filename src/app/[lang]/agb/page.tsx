@@ -16,7 +16,7 @@ import { pageMetadata } from '@/lib/seo'
 import { getSiteContent } from '@/lib/data'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import { AgbGutscheine, AgbWiderrufGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
-import { AgbKursbuchung } from '@/components/legal/RechtstexteBuchung'
+import { AgbKursbuchung, AgbWiderrufKurse } from '@/components/legal/RechtstexteBuchung'
 import { db } from '@/lib/buchung/db'
 import { ladeRegeln } from '@/lib/buchung/regeln'
 import { buchungAktiv } from '@/lib/buchung/schalter'
@@ -51,7 +51,7 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
     <div className="min-h-screen bg-[var(--pepe-black)]">
       {/* Hero Section */}
       <HeroSection
-        title="Allgemeine Geschäftsbedingungen (AGB)"
+        title={'Allgemeine Geschäfts\u00adbedingungen (AGB)'}
         subtitle="für Veranstaltungen, Tickets, Workshops und Kurse im &quot;Pepe Dome&quot;"
         size="sm"
       />
@@ -63,11 +63,11 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
       {/* Content */}
       <section className="py-20 md:py-32">
         <div className="stage-container">
-          <div className="max-w-4xl mx-auto space-y-12">
+          <div className="hyphens-auto break-words max-w-4xl mx-auto space-y-12">
             
             {/* Stand */}
             <div className="text-center text-[var(--pepe-t64)] text-sm mb-8">
-              Stand: {buchung ? '27.12.2026' : mitGutscheinen ? '11.12.2026' : '28.01.2026'}
+              Stand: 27.12.2026
             </div>
 
             {/* 1. Geltungsbereich */}
@@ -118,12 +118,12 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                   <li>
                     Der Vertrag kommt zustande, sobald
                     <ul className="list-disc pl-6 mt-2 space-y-2">
-                      <li>die Buchung über unsere eigene Plattform verbindlich abgeschlossen wird, oder</li>
+                      <li>wir eine Buchung über unsere eigene Plattform per E-Mail bestätigen, oder</li>
                       <li>bei Buchungen über Ticketdienstleister die dortige Buchungsbestätigung/Bestellbestätigung erfolgt.</li>
                     </ul>
                   </li>
                   <li>
-                    Bei Buchungen über Dritte können zusätzlich deren technische Abläufe und Bedingungen gelten. Der Vertrag über die Leistung (Veranstaltung/Workshop etc.) kommt – soweit so ausgewiesen – mit dem Veranstalter zustande.
+                    Bei Buchungen über Dritte können zusätzlich deren technische Abläufe und Bedingungen gelten. Der Vertrag über die Leistung (Veranstaltung/Workshop etc.) kommt, soweit so ausgewiesen, mit dem Veranstalter zustande.
                   </li>
                 </ol>
               </div>
@@ -180,13 +180,13 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                     Mehrfachkarten berechtigen zur Teilnahme an den jeweils dafür freigegebenen Terminen/Angeboten gemäß Beschreibung.
                   </li>
                   <li>
-                    Eine Auszahlung des Restwerts ist ausgeschlossen, soweit gesetzlich zulässig.
+                    Eine Auszahlung des Restwerts ist ausgeschlossen. Abschnitt 9 und ein Widerrufsrecht nach Abschnitt 10 bleiben davon unberührt.
                   </li>
                   <li>
                     Mehrfachkarten sind 3 Jahre gültig (gerechnet ab Ende des Jahres des Kaufs), sofern beim Kauf nichts Abweichendes angegeben ist.
                   </li>
                   <li>
-                    Mehrfachkarten sind übertragbar; die Weitergabe erfolgt auf eigene Verantwortung.
+                    Mehrfachkarten gelten für die Person, für die sie gekauft wurden. Aus triftigem Grund, etwa bei einem Umzug, können sie an eine andere Person weitergegeben werden. Bitte schreib uns vorher.
                   </li>
                 </ol>
               </div>
@@ -203,13 +203,10 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <ol className="list-decimal pl-6 space-y-4">
                   <li>
-                    Inhalte, Voraussetzungen und ggf. Mindestteilnehmerzahlen ergeben sich aus der jeweiligen Ausschreibung.
+                    Inhalte und Voraussetzungen ergeben sich aus der jeweiligen Ausschreibung.
                   </li>
                   <li>
-                    Workshops: Eine Mindestteilnehmerzahl kann vom jeweiligen Workshop-Leiter festgelegt und in der Ausschreibung genannt werden.
-                  </li>
-                  <li>
-                    Kurse: Mindestteilnehmerzahl ist 5 Personen, sofern in der Ausschreibung nichts Abweichendes angegeben ist.
+                    Eine Mindestteilnehmerzahl gibt es nicht.
                   </li>
                   <li>
                     Workshop-Leiter können Leistungen fachlich anleiten; Vertragspartner bleibt der Veranstalter.
@@ -227,10 +224,10 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <ol className="list-decimal pl-6 space-y-4">
                   <li>
-                    Tickets (Events, Kulturformate wie Kunstausstellungen, Open Stage, Open Kino etc.): Eine Erstattung ist grundsätzlich ausgeschlossen, soweit gesetzlich zulässig.
+                    Tickets (Events, Kulturformate wie Kunstausstellungen, Open Stage, Open Kino etc.): Eine Erstattung ist ausgeschlossen.
                   </li>
                   <li>
-                    Workshops/Kurse: Eine Erstattung ist grundsätzlich ausgeschlossen, soweit gesetzlich zulässig.
+                    Workshops/Kurse: Eine Erstattung ist ausgeschlossen.
                   </li>
                   <li>
                     Kulanzregelung (Umbuchung/Alternativen): Unabhängig davon kann im Einzelfall telefonisch oder per Kontaktaufnahme angefragt werden, ob eine Umbuchung (z.B. auf ein anderes Datum) oder eine alternative Nutzung möglich ist. Ein Anspruch hierauf besteht nicht.
@@ -240,6 +237,9 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                   </li>
                   <li>
                     Keine Umbuchungsgebühr.
+                  </li>
+                  <li>
+                    Die Nummern 1 und 2 gelten nicht, wenn der Veranstalter absagt (Abschnitt 9) oder ein Widerrufsrecht besteht (Abschnitt 10).
                   </li>
                 </ol>
               </div>
@@ -256,14 +256,10 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <ol className="list-decimal pl-6 space-y-4">
                   <li>
-                    Muss der Veranstalter einen Termin absagen, erfolgt dies – soweit möglich – mindestens 3 Stunden vor Beginn.
+                    Muss der Veranstalter einen Termin absagen, erfolgt dies, soweit möglich, mindestens 3 Stunden vor Beginn.
                   </li>
                   <li>
-                    In diesem Fall erfolgt eine vollständige Erstattung nach Wahl des Veranstalters entweder
-                    <ul className="list-disc pl-6 mt-2 space-y-2">
-                      <li>als Gutschein (inkl. Bonus: 1 Freigetränk), oder</li>
-                      <li>auf die ursprüngliche Zahlungsmethode.</li>
-                    </ul>
+                    In diesem Fall bieten wir, soweit möglich, einen Ersatztermin oder eine Gutschrift in voller Höhe an (inkl. Bonus: 1 Freigetränk). Wer das nicht möchte, erhält auf Wunsch den vollen Preis auf die ursprüngliche Zahlungsmethode zurück.
                   </li>
                   <li>
                     Der Veranstalter darf zumutbare Änderungen vornehmen (z.B. Ablauf, Uhrzeiten, Programm, Besetzung, Ort innerhalb des Veranstaltungsbereichs), sofern der Gesamtcharakter der Leistung erhalten bleibt und die Änderung für Teilnehmende zumutbar ist.
@@ -287,13 +283,14 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                     Kein Widerrufsrecht besteht insbesondere bei Verträgen zur Erbringung von Dienstleistungen im Zusammenhang mit Freizeitbetätigungen, wenn für die Leistung ein spezifischer Termin/Zeitraum vorgesehen ist (z.B. Veranstaltungstickets).
                   </li>
                   <li>
-                    Soweit ausnahmsweise doch ein Widerrufsrecht besteht (z.B. bei bestimmten Mehrfachkarten ohne Terminbezug), gelten die gesetzlichen Regeln.
+                    Bei Mehrfachkarten, Zeitkarten und Abos ohne festen Termin beträgt die Widerrufsfrist vierzehn Tage ab Vertragsschluss.{buchung && ' Einzelheiten stehen in Abschnitt 10b.'}
                   </li>
                 </ol>
               </div>
             </div>
 
             {mitGutscheinen && <AgbWiderrufGutscheine kontakt={kontakt} />}
+            {buchung && <AgbWiderrufKurse lang={lang} />}
 
             {/* 11. Teilnahmebedingungen, Sicherheit, Minderjährige */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
@@ -367,7 +364,7 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
             {/* 14. Foto/Video/Audio */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
-                14. Foto/Video/Audio – Aufnahmen und Veröffentlichung
+                14. Foto/Video/Audio: Aufnahmen und Veröffentlichung
               </h2>
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">

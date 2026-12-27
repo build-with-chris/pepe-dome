@@ -190,6 +190,25 @@ export default function KontoInhalt({
                   ))}
                 </dl>
                 <p className="text-sm">{k.abgelaufen ? t.abgelaufen(tag(k.gueltigBis)) : t.gueltig(tag(k.gueltigBis))}</p>
+                {k.geldZurueckCent !== null && k.frei > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFrage({
+                        titel: t.geldZurueckTitel,
+                        text: t.geldZurueckFrage(euro(k.geldZurueckCent!, lang)),
+                        knopf: t.geldZurueckKnopf,
+                        aktion: async () => {
+                          await anfrage(`/api/konto/gutschrift/${k.id}/auszahlen`, { method: 'POST', sprache: lang })
+                          return t.geldZurueckFertig
+                        },
+                      })
+                    }
+                    className={`${KNOPF_ZWEIT} mt-3`}
+                  >
+                    {t.geldZurueckKnopf}
+                  </button>
+                )}
               </li>
             ))}
           </ul>

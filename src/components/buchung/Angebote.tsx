@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react'
 import type { Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
 import { euro } from '@/lib/gutscheine/pakete'
-import { AgbHaken, Fehler, KASTEN, KNOPF, KNOPF_ZWEIT } from './bausteine'
+import { AgbHaken, Fehler, KASTEN, KNOPF, KNOPF_ZWEIT, SofortHaken } from './bausteine'
 import { Fenster } from './Fenster'
 import { KindWahl } from './KindWahl'
 import { BEREICHE, type Konto } from './typen'
@@ -130,6 +130,7 @@ function KaufFenster({
   const fuerKind = abo && produkt.area === 'KINDER'
   const [kind, setKind] = useState<string | null>(konto.kinder.length === 1 ? konto.kinder[0].id : null)
   const [agb, setAgb] = useState(false)
+  const [sofort, setSofort] = useState(false)
   const { sendet, fehler, sende } = useSenden()
 
   function absenden(e: FormEvent) {
@@ -137,7 +138,7 @@ function KaufFenster({
     void sende(async () => {
       const { weiter } = await anfrage<{ weiter: string }>(abo ? '/api/konto/abo' : '/api/konto/karte', {
         sprache: lang,
-        body: { productId: produkt.id, agb: true, ...(fuerKind ? { participantId: kind } : {}) },
+        body: { productId: produkt.id, agb: true, sofort: true, ...(fuerKind ? { participantId: kind } : {}) },
       })
       await leiteWeiter(weiter)
     })
@@ -162,6 +163,7 @@ function KaufFenster({
         {(!fuerKind || kind) && (
           <form onSubmit={absenden} className="grid gap-4">
             <AgbHaken lang={lang} wert={agb} onWert={setAgb} />
+            <SofortHaken lang={lang} wert={sofort} onWert={setSofort} />
             <div className="grid gap-3 border-t border-[var(--pepe-line)] pt-4">
               <p className="flex items-baseline justify-between gap-4">
                 <span>{t.summe}</span>

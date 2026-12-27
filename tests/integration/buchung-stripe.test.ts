@@ -18,13 +18,20 @@ const fake = vi.hoisted(() => ({
   erstattungen: [] as { params: Record<string, unknown>; key?: string }[],
   abos: new Map<string, Record<string, unknown>>(),
   aenderungen: [] as Record<string, unknown>[],
+  geloeschteKunden: [] as string[],
   kaputt: false,
 }))
 
 vi.mock('@/lib/buchung/stripe-client', () => ({
   stripeClient: () => ({
     webhooks: echt.webhooks,
-    customers: { create: async () => ({ id: `cus_${Math.random()}` }) },
+    customers: {
+      create: async () => ({ id: `cus_${Math.random()}` }),
+      del: async (id: string) => {
+        if (fake.kaputt) throw new Error('Stripe antwortet nicht')
+        fake.geloeschteKunden.push(id)
+      },
+    },
     checkout: {
       sessions: {
         create: async (p: Record<string, unknown>) => {
@@ -56,13 +63,13 @@ vi.mock('next/server', async (original) => ({ ...(await original<typeof import('
 
 import { POST } from '@/app/api/webhooks/stripe/route'
 import { kuendigeAbo } from '@/lib/buchung/abo'
-import { kaufeKarte, oeffneKaufSeite, schliesseAboAb } from '@/lib/buchung/bezahlen'
+import { kaufeKarte, loescheStripeKunden, oeffneKaufSeite, schliesseAboAb } from '@/lib/buchung/bezahlen'
 import { buche } from '@/lib/buchung/buchen'
 import { db } from '@/lib/buchung/db'
-import { erstatteFaellige, erstatteVonHand } from '@/lib/buchung/erstattungen'
+import { erstatteFaellige, erstatteVonHand, nimmGeldStattGutschrift } from '@/lib/buchung/erstattungen'
 import { stelleKarteFuerTeamAus } from '@/lib/buchung/kaeufe'
 import { kartenStand } from '@/lib/buchung/karten'
-import { storniere } from '@/lib/buchung/stornieren'
+import { sageAb, storniere } from '@/lib/buchung/stornieren'
 import { abo, inStunden, kundin, mails, produkt, termin } from '../buchung-helfer'
 
 let nr = 0
@@ -199,6 +206,52 @@ describe('Erstattung', () => {
     expect(fake.erstattungen[0].key).toBe(`erstattung-${purchase.id}-2000`)
     await melde('charge.refunded', { object: 'charge', payment_intent: `pi_${purchase.id}`, amount_refunded: 2000 })
     expect(await mails('erstattung')).toHaveLength(1)
+  })
+
+  it('schreibt bei einem Ausfall einen Kurs gut und zahlt nur auf Wunsch aus', async () => {
+    const { t, purchase, k } = await onlineBuchung()
+    await melde('checkout.session.completed', bezahlt(purchase.id, 2000))
+    await sageAb({ sessionId: t.id, actor: 'team' })
+    expect(await erstatteFaellige()).toEqual({ erstattet: 0, fehler: 0 })
+    const gutschrift = await db.pass.findFirstOrThrow({ where: { customerId: k.id } })
+    expect((await kartenStand(db, gutschrift.id)).frei).toBe(1)
+    expect((await mails('storno'))[0].text).toContain('einen Kurs gutgeschrieben')
+
+    const fremd = await kundin()
+    await expect(nimmGeldStattGutschrift({ passId: gutschrift.id, customerId: fremd.id })).rejects.toThrow()
+    const wunsch = () => nimmGeldStattGutschrift({ passId: gutschrift.id, customerId: k.id })
+    await wunsch()
+    await wunsch()
+    expect((await kartenStand(db, gutschrift.id)).frei).toBe(0)
+    expect(await erstatteFaellige()).toEqual({ erstattet: 1, fehler: 0 })
+    expect(await erstatteFaellige()).toEqual({ erstattet: 0, fehler: 0 })
+    expect(await kauf(purchase.id)).toMatchObject({ status: 'ERSTATTET', refundedCent: 2000 })
+    await expect(wunsch()).rejects.toMatchObject({ code: 'NICHT_MOEGLICH' })
+  })
+
+  it('zahlt eine schon benutzte Gutschrift nicht mehr aus', async () => {
+    const { t, purchase, k } = await onlineBuchung()
+    await melde('checkout.session.completed', bezahlt(purchase.id, 2000))
+    await sageAb({ sessionId: t.id, actor: 'team' })
+    const { id } = await db.pass.findFirstOrThrow({ where: { customerId: k.id } })
+    const neu = await termin()
+    await buche({ sessionId: neu.id, customerId: k.id, participantId: null, tarif: { art: 'KARTE', id }, actor: 'x', stripe: true })
+    await expect(nimmGeldStattGutschrift({ passId: id, customerId: k.id })).rejects.toMatchObject({ code: 'KARTE_LEER' })
+    expect(await erstatteFaellige()).toEqual({ erstattet: 0, fehler: 0 })
+  })
+
+  it('löscht gelöschte Konten auch bei Stripe und versucht es bei einem Ausfall wieder', async () => {
+    const [weg, da] = [await kundin(), await kundin()]
+    await db.customer.update({ where: { id: weg.id }, data: { stripeCustomerId: 'cus_weg', anonymizedAt: new Date() } })
+    await db.customer.update({ where: { id: da.id }, data: { stripeCustomerId: 'cus_da' } })
+    fake.kaputt = true
+    const stumm = vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await loescheStripeKunden()).toBe(0)
+    stumm.mockRestore()
+    fake.kaputt = false
+    expect(await loescheStripeKunden()).toBe(1)
+    expect(await loescheStripeKunden()).toBe(0)
+    expect(fake.geloeschteKunden).toEqual(['cus_weg'])
   })
 
   it('behält das Geld bei zu später Stornierung', async () => {

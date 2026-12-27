@@ -5,20 +5,24 @@
  * Daten: Buchung nicht mehr aktiv, `lateCancel` falsch, Kauf bezahlt. Die
  * Erstattung selbst macht erstattungen.ts nach der Transaktion, und der Cron
  * holt sie nach, falls Stripe gerade nicht antwortet.
+ *
+ * Fällt ein Termin aus, gibt es für online Bezahltes zuerst eine Gutschrift
+ * über eine Einheit. Das Geld geht zurück, sobald die Person das möchte.
  */
 
 import type { Booking } from '@prisma/client'
 import { kostenlosBis } from './buchen'
 import { db, transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
-import { gibFrei } from './karten'
+import { stelleKarteAus } from './kaeufe'
+import { gibFrei, gueltigBis } from './karten'
 import { aenderungsMail, baueMail, stornoMail, trainerMeldung, type StornoGrund } from './mails'
 import { sperreTermin, type TerminMitKurs } from './plaetze'
 import { protokolliere } from './protokoll'
 import { ladeRegeln, type Regeln } from './regeln'
 import { mailTermin, raeumeFristen, vergibPlaetze } from './warteliste'
 import { stelleEin } from './warteschlange'
-import { terminText } from './zeit'
+import { datumText, terminText } from './zeit'
 
 function folgeText(b: Booking, zuSpaet: boolean, en: boolean): string | null {
   if (b.tariff === 'KARTE') {
@@ -33,6 +37,41 @@ function folgeText(b: Booking, zuSpaet: boolean, en: boolean): string | null {
     return en ? 'We will refund your payment.' : 'Wir erstatten dir deine Zahlung.'
   }
   return null
+}
+
+/** Was nach einer Absage durch uns gilt: Ersatztermin oder Gutschrift, auf Wunsch Geld. */
+function absageText(b: Booking, gutschriftBis: Date | null, en: boolean): string | null {
+  const geld = en
+    ? 'If you would rather have your money back, just reply to this email.'
+    : 'Möchtest du lieber dein Geld zurück, antworte einfach auf diese Mail.'
+  if (gutschriftBis) {
+    return en
+      ? `We have credited you with one class. You can use it to book another class until ${datumText(gutschriftBis, 'en')}. If you would rather have your money back, choose “Get a refund” next to the credit in your account, or reply to this email.`
+      : `Wir haben dir dafür einen Kurs gutgeschrieben. Damit kannst du bis ${datumText(gutschriftBis)} einen anderen Termin buchen. Möchtest du lieber dein Geld zurück, wähle im Konto bei der Gutschrift „Geld zurück“ oder antworte auf diese Mail.`
+  }
+  if (b.tariff === 'KARTE') {
+    return `${en ? 'The credit on your pass is free again, so you can book another class.' : 'Die Einheit auf deiner Karte ist wieder frei, du kannst einen anderen Termin buchen.'} ${geld}`
+  }
+  if (b.tariff === 'ABO') {
+    return `${en ? 'The booking does not count towards your membership, so you can book another class.' : 'Die Buchung zählt in deinem Abo nicht mit, du kannst einen anderen Termin buchen.'} ${geld}`
+  }
+  return null
+}
+
+/** Eine Einheit für einen online bezahlten Kurs, der ausfällt. Hängt am Kauf, damit es sie nur einmal gibt. */
+async function schreibeGut(tx: Tx, termin: TerminMitKurs, b: Booking, actor: string, jetzt: Date): Promise<Date | null> {
+  if (b.tariff !== 'ONLINE' || b.paymentStatus !== 'BEZAHLT' || !b.purchaseId || !b.customerId) return null
+  const validUntil = gueltigBis(jetzt, null)
+  await stelleKarteAus(tx, {
+    customerId: b.customerId,
+    product: { id: null, name: `Gutschrift ${termin.course.title}`, area: termin.course.offer?.area ?? null },
+    units: 1,
+    validUntil,
+    purchaseId: b.purchaseId,
+    actor,
+    reason: 'Kurs ausgefallen',
+  })
+  return validUntil
 }
 
 /** Eine Buchung lösen. Termin ist gesperrt. */
@@ -66,7 +105,10 @@ async function loese(
       paymentStatus: b.tariff === 'VOR_ORT' && b.paymentStatus === 'OFFEN' ? 'NICHT_NOETIG' : b.paymentStatus,
     },
   })
+  const absage = o.grund === 'ABSAGE'
+  const gutschriftBis = absage ? await schreibeGut(tx, termin, b, o.actor, o.jetzt) : null
   if (b.customer && b.status === 'BESTAETIGT') {
+    const en = b.customer.locale === 'en'
     await stelleEin(tx, {
       key: `storno:${b.id}`,
       kind: 'storno',
@@ -74,7 +116,7 @@ async function loese(
       bookingId: b.id,
       mail: stornoMail({ ...b.customer, kind: b.participant?.firstName }, mailTermin(termin), {
         grund: o.grund,
-        folge: folgeText(b, o.zuSpaet, b.customer.locale === 'en'),
+        folge: absage ? absageText(b, gutschriftBis, en) : folgeText(b, o.zuSpaet, en),
         hinweis: o.hinweis,
       }),
     })

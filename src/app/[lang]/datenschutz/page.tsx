@@ -35,6 +35,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
   if (!isLocale(rawLang)) notFound()
   const lang: Locale = rawLang
   const dict = await getDictionary(lang)
+  const buchung = buchungAktiv()
 
   return (
     <div className="min-h-screen bg-[var(--pepe-black)]">
@@ -146,22 +147,15 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               </div>
             </div>
 
-            {/* 5. Google Fonts */}
+            {/* 5. Schriften */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
-                5. Google Fonts (Einbindung)
+                5. Schriften
               </h2>
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
-                  Auf dieser Website werden Google Fonts von Google-Servern geladen (nicht lokal eingebunden). Dabei kann u.a. deine IP-Adresse an Google übermittelt werden.
-                </p>
-                <p>
-                  <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung), sofern über das Cookie-Banner gesteuert.<br />
-                  Wenn keine Einwilligung eingeholt wird, muss die Einbindung technisch zwingend erforderlich sein – das ist bei Webfonts in der Regel nicht der Fall.
-                </p>
-                <p className="text-[var(--pepe-t64)] italic">
-                  Hinweis: Wenn ihr die Fonts künftig lokal hostet, wird dieser Abschnitt entsprechend angepasst.
+                  Die Schriften dieser Website liegen auf unserem eigenen Webspace und werden von dort geladen. Beim Aufruf der Seiten wird dafür keine Verbindung zu Google aufgebaut.
                 </p>
               </div>
             </div>
@@ -193,43 +187,47 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               </div>
             </div>
 
-            {/* 7. Newsletter (CleverReach) */}
+            {/* 7. Newsletter (Resend) */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
-                7. Newsletter (CleverReach)
+                7. Newsletter (Resend)
               </h2>
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
-                  Für den Newsletter nutzen wir CleverReach. Die Anmeldung erfolgt per Double-Opt-In. Dabei werden u.a. E-Mail-Adresse sowie Anmelde-/Bestätigungszeitpunkte verarbeitet, um die Anmeldung nachweisen zu können.
+                  Den Newsletter verschicken wir über den Dienstleister Resend (Plus Five Five, Inc., USA). Die Anmeldung erfolgt per Double-Opt-In. Dabei verarbeiten wir deine E-Mail-Adresse, Anmelde- und Bestätigungszeitpunkte als Nachweis und, wenn du sie freiwillig angibst, deinen Namen und deine Interessen. Gespeichert werden die Daten in unserer Datenbank beim Dienstleister Supabase.
                 </p>
                 <p>
-                  Außerdem werden Öffnungen und Klicks getrackt (Erfolgsmessung).
+                  Außerdem messen wir, ob eine Ausgabe geöffnet und welche Links darin angeklickt werden (Erfolgsmessung).
                 </p>
                 <p>
                   <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung).<br />
-                  Du kannst den Newsletter jederzeit über den Abmeldelink in jeder Ausgabe abbestellen.<br />
-                  Eine Segmentierung findet nicht statt.
+                  Du kannst den Newsletter jederzeit über den Abmeldelink in jeder Ausgabe abbestellen. Zur Übermittlung in die USA siehe Abschnitt 17.
                 </p>
               </div>
             </div>
 
-            {/* 8. Ticketing/Buchung über "rausgegangen" */}
+            {/* 8. Tickets über "rausgegangen", Kurse über Eversports */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
-                8. Ticketing/Buchung über „rausgegangen"
+                8. Tickets über „rausgegangen“{!buchung && ' und Kurse über Eversports'}
               </h2>
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
-                  Für Ticketkäufe/Buchungen nutzen wir aktuell den Dienstleister rausgegangen. Dabei werden die für die Buchung erforderlichen Daten (z.B. Kontaktdaten, Ticketdaten, ggf. Zahlungsabwicklung über deren Systeme) verarbeitet.
+                  Für Ticketkäufe nutzen wir den Dienstleister rausgegangen. Dabei werden die für die Buchung erforderlichen Daten (z.B. Kontaktdaten, Ticketdaten, ggf. Zahlungsabwicklung über deren Systeme) verarbeitet.
+                </p>
+                {!buchung && (
+                  <p>
+                    Unsere eigenen Kurse buchst du über den Dienstleister Eversports. Dessen Buchungskalender ist auf unserer Trainingsseite eingebunden. Beim Aufruf dieser Seite wird deshalb eine Verbindung zu Eversports aufgebaut, dabei wird u.a. deine IP-Adresse übertragen. Buchst du einen Kurs, verarbeitet Eversports die dafür nötigen Daten und gibt sie an uns weiter.
+                  </p>
+                )}
+                <p>
+                  Die Luftakrobatik-Kurse von Aircrobatic Studios buchst du direkt auf der Website des Partners. Von uns aus führt nur ein Link dorthin. Für die Buchung gilt die Datenschutzerklärung des Partners.
                 </p>
                 <p>
                   <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung).<br />
-                  <strong className="text-[var(--pepe-accent-text)]">Speicherdauer:</strong> Buchungs- und Rechnungsdaten 10 Jahre (gesetzliche Aufbewahrung).
-                </p>
-                <p className="text-[var(--pepe-t64)] italic">
-                  Wenn ihr später einen eigenen Shop ergänzt, wird die Datenschutzerklärung entsprechend erweitert.
+                  <strong className="text-[var(--pepe-accent-text)]">Speicherdauer:</strong> Rechnungen und andere Buchungsbelege 8 Jahre (gesetzliche Aufbewahrung).
                 </p>
               </div>
             </div>
@@ -245,7 +243,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                   <h3 className="text-lg font-semibold text-[var(--pepe-white)] mb-3">Online-Zahlungen (je nach Buchungsweg):</h3>
                   <ul className="list-disc pl-6 space-y-2">
                     <li>PayPal</li>
-                    <li>Stripe{buchungAktiv() ? ' (Karte, Apple Pay, Google Pay)' : ' (ohne Apple Pay/Google Pay)'}</li>
+                    <li>Stripe{buchung ? ' (Karte, Apple Pay, Google Pay)' : ' (ohne Apple Pay/Google Pay)'}</li>
                   </ul>
                   <p className="mt-3">
                     Bei einer Zahlung werden die für die Zahlungsabwicklung erforderlichen Daten an den jeweiligen Zahlungsdienstleister übermittelt.<br />
@@ -266,7 +264,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
             </div>
 
             {gutscheineAktiv() && <DatenschutzGutscheine />}
-            {buchungAktiv() && <DatenschutzKursbuchung />}
+            {buchung && <DatenschutzKursbuchung />}
 
             {/* 10. Google Workspace */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
@@ -336,12 +334,11 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                   </div>
                   <div>
                     <p className="font-semibold text-[var(--pepe-white)] mb-2">Google Maps:</p>
-                    <p>Bei Nutzung der Karte können Daten an Google übertragen werden.</p>
+                    <p>Auf den Seiten „Kontakt“ und „Über uns“ ist eine Karte von Google eingebunden. Sie wird geladen, sobald sie in den sichtbaren Bereich kommt. Dabei wird deine IP-Adresse an Google übertragen.</p>
                   </div>
                 </div>
                 <p>
-                  <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. a DSGVO (Einwilligung), sofern die Einbettung über das Consent-Tool gesteuert wird.<br />
-                  Wenn die Einbettung ohne Einwilligung direkt lädt, kann es bereits beim Seitenaufruf zu Datenübertragungen kommen.
+                  <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Videos: Art. 6 Abs. 1 lit. a DSGVO (deine Einwilligung durch den Start des Videos). Karte: Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse, dass du uns im Park leicht findest).
                 </p>
               </div>
             </div>
@@ -354,7 +351,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
-                  Im Footer verlinken wir auf unsere Social-Media-Profile. Es handelt sich um reine Links (keine automatisch ladenden Feeds/Plugins). Beim Laden unserer Website werden dadurch nicht automatisch Daten an die Plattformen übertragen – erst beim Anklicken des Links.
+                  Im Footer verlinken wir auf unsere Social-Media-Profile. Es handelt sich um reine Links (keine automatisch ladenden Feeds/Plugins). Beim Laden unserer Website werden dadurch nicht automatisch Daten an die Plattformen übertragen, sondern erst beim Anklicken des Links.
                 </p>
               </div>
             </div>
@@ -401,7 +398,10 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
-                  Einige eingesetzte Dienstleister können Daten in Drittländer (insbesondere USA) übermitteln oder dort verarbeiten (z.B. Vercel, Google/YouTube/Maps, Google Analytics, Meta, Google Workspace/Drive).
+                  Einige eingesetzte Dienstleister können Daten in Drittländer (insbesondere USA) übermitteln oder dort verarbeiten (z.B. Vercel, Supabase, Resend, Stripe, Google/YouTube/Maps, Google Analytics, Meta, Google Workspace/Drive).
+                </p>
+                <p>
+                  Supabase speichert unsere Datenbank, darin auch Newsletter-Anmeldungen und Bestellungen. Resend verschickt unsere E-Mails. Stripe wickelt Online-Zahlungen ab, unser Vertragspartner ist dort Stripe Payments Europe, Limited in Irland, eine Übermittlung in die USA ist möglich.
                 </p>
                 <p>
                   Soweit erforderlich, erfolgen Übermittlungen auf Grundlage geeigneter Garantien (z.B. EU-Standardvertragsklauseln) und ggf. zusätzlicher Schutzmaßnahmen, sofern der Anbieter diese bereitstellt.
@@ -418,7 +418,10 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <ul className="list-disc pl-6 space-y-3">
                   <li><strong className="text-[var(--pepe-accent-text)]">Kontaktanfragen:</strong> 6 Monate</li>
-                  <li><strong className="text-[var(--pepe-accent-text)]">Buchungs- und Rechnungsdaten:</strong> 10 Jahre (gesetzliche Aufbewahrung)</li>
+                  <li><strong className="text-[var(--pepe-accent-text)]">Rechnungen und andere Buchungsbelege:</strong> 8 Jahre (gesetzliche Aufbewahrung)</li>
+                  {buchung && (
+                    <li><strong className="text-[var(--pepe-accent-text)]">Kundenkonto, Kündigungen und Widerrufe:</strong> 3 Jahre ab Jahresende, siehe Abschnitt 9b</li>
+                  )}
                   <li><strong className="text-[var(--pepe-accent-text)]">Newsletterdaten:</strong> bis zum Widerruf der Einwilligung / Abmeldung (Nachweisdaten können länger gespeichert werden, soweit erforderlich)</li>
                 </ul>
               </div>

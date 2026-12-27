@@ -6,6 +6,7 @@
  * und eine Buchung meldet niemanden zum Newsletter an.
  */
 
+import { kursRegeln, widerrufKartenUndAbos } from './rechtstexte'
 import { datumText, terminText } from './zeit'
 import { euro } from '@/lib/gutscheine/pakete'
 
@@ -15,8 +16,13 @@ export interface Mail {
   html: string
 }
 
-/** Absatz, Tabelle aus Paaren oder ein Knopf. */
-type Block = string | [string, string][] | { link: string; label: string }
+/** Absatz, Tabelle aus Paaren, Knopf, Zwischentitel oder Liste. */
+type Block =
+  | string
+  | [string, string][]
+  | { link: string; label: string }
+  | { titel: string }
+  | { punkte: string[]; nummeriert?: boolean }
 
 export function basisUrl(env: Record<string, string | undefined> = process.env): string {
   return (env.NEXT_PUBLIC_APP_URL || env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3004').replace(/\/$/, '')
@@ -25,6 +31,9 @@ export function basisUrl(env: Record<string, string | undefined> = process.env):
 export const kontoUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/konto`
 /** Kündigen und widerrufen ohne Anmeldung. */
 export const vertragUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/vertrag`
+export const widerrufUrl = (locale: string) => `${vertragUrl(locale)}?art=widerruf`
+const agbUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/agb`
+const kursplanUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/kursplan`
 export const terminUrl = (locale: string, sessionId: string) =>
   `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/kursplan?termin=${sessionId}`
 
@@ -42,12 +51,20 @@ function blockHtml(block: Block): string {
       .join('')
     return `<table style="border-collapse:collapse;margin:0 0 16px">${zeilen}</table>`
   }
+  if ('titel' in block) return `<h3 style="margin:28px 0 12px;font-size:16px">${esc(block.titel)}</h3>`
+  if ('punkte' in block) {
+    const art = block.nummeriert ? 'ol' : 'ul'
+    const punkte = block.punkte.map((p) => `<li style="margin:0 0 8px">${esc(p)}</li>`).join('')
+    return `<${art} style="margin:0 0 16px;padding-left:20px">${punkte}</${art}>`
+  }
   return `<p style="margin:0 0 20px"><a href="${esc(block.link)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#016dca;color:#fff;text-decoration:none">${esc(block.label)}</a></p>`
 }
 
 function blockText(block: Block): string {
   if (typeof block === 'string') return block
   if (Array.isArray(block)) return block.map(([l, r]) => `${l}: ${r}`).join('\n')
+  if ('titel' in block) return block.titel.toUpperCase()
+  if ('punkte' in block) return block.punkte.map((p, i) => `${block.nummeriert ? `${i + 1}.` : '*'} ${p}`).join('\n')
   return `${block.label}: ${block.link}`
 }
 
@@ -97,6 +114,34 @@ const zumKonto = (p: MailPerson): Block => ({
   label: p.locale === 'en' ? 'Manage booking' : 'Buchung verwalten',
 })
 
+/** Kursregeln im Wortlaut, damit sie dauerhaft im Postfach liegen. */
+function regelBloecke(p: MailPerson, stornoStunden: number): Block[] {
+  const en = p.locale === 'en'
+  return [
+    { titel: en ? 'Our class rules (terms, section 8a)' : 'Unsere Kursregeln (AGB, Abschnitt 8a)' },
+    ...(en ? ['The binding version of our terms is in German.'] : []),
+    { punkte: kursRegeln(stornoStunden), nummeriert: true },
+    en ? `Full terms and conditions: ${agbUrl(p.locale)}` : `Die vollständigen AGB: ${agbUrl(p.locale)}`,
+  ]
+}
+
+/** Dazu die Widerrufsbelehrung, für Karten und Abos ohne festen Termin. */
+function rechtBloecke(p: MailPerson, stornoStunden: number): Block[] {
+  const en = p.locale === 'en'
+  return [
+    ...regelBloecke(p, stornoStunden),
+    { titel: en ? 'Right of withdrawal' : 'Widerrufsbelehrung' },
+    en
+      ? 'You asked us when ordering to start before the 14-day withdrawal period ends.'
+      : 'Du hast beim Bestellen verlangt, dass wir schon vor Ablauf der 14-tägigen Widerrufsfrist beginnen.',
+    ...widerrufKartenUndAbos(widerrufUrl(p.locale)).flatMap((a): Block[] => [
+      { titel: a.titel },
+      ...a.absaetze,
+      ...(a.liste ? [{ punkte: a.liste }] : []),
+    ]),
+  ]
+}
+
 export function codeMail(code: string, locale: string): Mail {
   return locale === 'en'
     ? baueMail(`Your code: ${code}`, 'Your sign-in code', [
@@ -114,7 +159,12 @@ export function codeMail(code: string, locale: string): Mail {
 export function bestaetigungsMail(
   p: MailPerson,
   t: MailTermin,
-  o: { bezahlung: string; stornoBis: Date | null }
+  o: {
+    bezahlung: string
+    stornoBis: Date | null
+    /** Gesetzt, wenn der einzelne Kurs etwas kostet. Dann stehen die Regeln mit in der Mail. */
+    stornoStunden?: number
+  }
 ): Mail {
   const en = p.locale === 'en'
   const tabelle = [...eckdaten(p, t), [en ? 'Payment' : 'Bezahlung', o.bezahlung] as [string, string]]
@@ -128,7 +178,14 @@ export function bestaetigungsMail(
   return baueMail(
     en ? `Booked: ${t.kurs}, ${terminText(t.startsAt, 'en')}` : `Gebucht: ${t.kurs}, ${terminText(t.startsAt)}`,
     en ? 'Your spot is booked' : 'Dein Platz ist gebucht',
-    [anrede(p), en ? 'we have booked this class for you:' : 'wir haben diesen Termin für dich gebucht:', tabelle, frist, zumKonto(p), gruss(p)]
+    [anrede(p), en ? 'we have booked this class for you:' : 'wir haben diesen Termin für dich gebucht:', tabelle, frist, zumKonto(p), gruss(p), ...(o.stornoStunden === undefined
+      ? []
+      : [
+          ...regelBloecke(p, o.stornoStunden),
+          en
+            ? 'This class takes place on a fixed date, so there is no right of withdrawal.'
+            : 'Dieser Kurs findet an einem festen Termin statt. Deshalb gibt es dafür kein Widerrufsrecht.',
+        ])]
   )
 }
 
@@ -157,6 +214,7 @@ export function stornoMail(
     eckdaten(p, t),
     ...(o.hinweis ? [o.hinweis] : []),
     ...(o.folge ? [o.folge] : []),
+    ...(absage ? [{ link: kursplanUrl(p.locale), label: en ? 'Find another class' : 'Ersatztermin suchen' }] : []),
     gruss(p),
   ])
 }
@@ -243,7 +301,7 @@ export function wartelistenMail(p: MailPerson, t: MailTermin): Mail {
 
 export function kaufMail(
   p: MailPerson,
-  o: { name: string; betragCent: number; einheiten?: number | null; gueltigBis?: Date | null }
+  o: { name: string; betragCent: number; einheiten?: number | null; gueltigBis?: Date | null; stornoStunden: number }
 ): Mail {
   const en = p.locale === 'en'
   const zeilen: [string, string][] = [
@@ -265,6 +323,7 @@ export function kaufMail(
       : []),
     { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
     gruss(p),
+    ...rechtBloecke(p, o.stornoStunden),
   ])
 }
 
@@ -326,7 +385,7 @@ function aboBedingungen(p: MailPerson, abo: MailAbo): Block[] {
 
 export function aboMail(
   p: MailPerson,
-  o: { art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE'; abo: MailAbo; endet?: Date | null }
+  o: { art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE'; abo: MailAbo; endet?: Date | null; stornoStunden: number }
 ): Mail {
   const en = p.locale === 'en'
   const { name } = o.abo
@@ -351,6 +410,7 @@ export function aboMail(
     ...(o.art === 'START' ? aboBedingungen(p, o.abo) : []),
     { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
     gruss(p),
+    ...(o.art === 'START' ? rechtBloecke(p, o.stornoStunden) : []),
   ])
 }
 
@@ -395,7 +455,18 @@ export function trainerMeldung(name: string, t: MailTermin, satz: string): Mail 
 }
 
 export function vertragsMail(
-  o: { art: string; name: string; email: string; vertrag: string; zum: string; grund: string; eingang: Date }
+  o: {
+    art: string
+    name: string
+    email: string
+    vertrag: string
+    zum: string
+    grund: string
+    eingang: Date
+    /** Wann welches Abo endet. Leer, wenn es keins zu dieser Adresse gibt. */
+    enden?: { abo: string; am: Date }[]
+    hinweis?: string | null
+  }
 ): Mail {
   return baueMail(`Eingang bestätigt: ${o.art}`, `${o.art} eingegangen`, [
     `Hallo ${o.name},`,
@@ -409,6 +480,8 @@ export function vertragsMail(
       ...(o.grund ? ([['Grund', o.grund]] as [string, string][]) : []),
       ['Eingegangen', terminText(o.eingang)],
     ],
+    ...(o.enden ?? []).map((e) => `Dein Abo „${e.abo}“ endet am ${datumText(e.am)}. Danach wird nichts mehr abgebucht.`),
+    ...(o.hinweis ? [o.hinweis] : []),
     'Wir melden uns, sobald wir sie bearbeitet haben. Bitte hebe diese Mail als Nachweis auf.',
     'Dein Pepe Dome Team',
   ])

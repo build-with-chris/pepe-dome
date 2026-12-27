@@ -44,7 +44,8 @@ export const buchenSchema = z.object({
 })
 
 export const wartelisteSchema = z.object({ sessionId: id, participantId: id.nullish() })
-export const kaufSchema = z.object({ productId: id, agb: bestaetigt })
+/** `sofort`: ausdrückliches Verlangen, vor Ablauf der Widerrufsfrist zu beginnen. */
+export const kaufSchema = z.object({ productId: id, agb: bestaetigt, sofort: bestaetigt })
 export const aboSchema = kaufSchema.extend({ participantId: id.nullish() })
 
 export const vertragSchema = z.object({

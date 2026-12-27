@@ -9,6 +9,8 @@
  */
 
 import Link from 'next/link'
+import { widerrufUrl } from '@/lib/buchung/mails'
+import { kursRegeln, widerrufKartenUndAbos } from '@/lib/buchung/rechtstexte'
 
 const karte =
   'bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl scroll-mt-24'
@@ -24,60 +26,57 @@ export function AgbKursbuchung({ stornoStunden, lang }: { stornoStunden: number;
       <div className={fliesstext}>
         <p>
           Für Kurse, die du über den Kursplan auf dieser Website buchst, gelten die folgenden Regeln.
-          Soweit sie von den Abschnitten 6 und 8 abweichen, gehen sie vor.
+          Soweit sie von den Abschnitten 6, 8 und 9 abweichen, gehen sie vor.
         </p>
         <ol className="list-decimal pl-6 space-y-4">
-          <li>
-            Der Vertrag kommt zustande, wenn wir die Buchung per E-Mail bestätigen. Bei
-            Online-Zahlung halten wir den Platz für die Dauer des Bezahlvorgangs frei. Kommt die
-            Zahlung erst danach an und ist der Kurs voll, erhältst du den Betrag zurück.
-          </li>
-          <li>
-            Du kannst eine Buchung bis {stornoStunden} Stunden vor Kursbeginn in deinem Konto
-            kostenlos stornieren. Eine online bezahlte Einzelbuchung erstatten wir dann auf dem Weg,
-            auf dem du bezahlt hast. Danach ist eine Erstattung ausgeschlossen, soweit gesetzlich
-            zulässig.
-          </li>
-          <li>
-            Eine Einheit deiner Mehrfachkarte wird bei der Buchung zurückgelegt und erst entwertet,
-            wenn du am Kurs teilgenommen hast. Stornierst du oder kommst du nicht, bleibt sie
-            erhalten.
-          </li>
-          <li>
-            Die Gültigkeit einer Mehrfachkarte und die Kurse, für die sie gilt, stehen beim Kauf
-            dabei. Möchtest du eine Karte weitergeben, schreib uns, dann übertragen wir sie.
-          </li>
-          <li>
-            Verlegen wir einen Termin, kannst du bis zum Beginn kostenlos stornieren. Sagen wir ihn
-            ab, erstatten wir eine online bezahlte Einzelbuchung und geben zurückgelegte Einheiten frei.
-          </li>
-          <li>
-            Ein Abo läuft auf unbestimmte Zeit und wird monatlich im Voraus bezahlt. Preis,
-            enthaltene Kurse und eine etwaige Mindestlaufzeit stehen beim Abschluss dabei. Du kannst
-            jederzeit zum Ende des bezahlten Monats kündigen, bei einer Mindestlaufzeit frühestens zu
-            deren Ende. Das geht im Konto oder ohne Anmeldung{' '}
-            <Link href={`/${lang}/vertrag`} className={verweis}>
-              über dieses Formular
-            </Link>
-            .
-          </li>
-          <li>
-            Kinder bucht ein Elternteil oder eine andere sorgeberechtigte Person über das eigene
-            Konto.
-          </li>
-          <li>
-            Für Gäste mit Urban Sports Club oder Wellpass gelten zusätzlich die Bedingungen des
-            jeweiligen Anbieters, auch für den Check-in.
-          </li>
+          {kursRegeln(stornoStunden).map((regel) => (
+            <li key={regel}>{regel}</li>
+          ))}
         </ol>
         <p>
-          Kurse mit festem Termin sind vom Widerrufsrecht ausgenommen (Abschnitt 10). Bei
-          Mehrfachkarten und Abos kann ein Widerrufsrecht von vierzehn Tagen bestehen. Den Widerruf
-          kannst du ebenfalls{' '}
-          <Link href={`/${lang}/vertrag?art=widerruf`} className={verweis}>
-            online erklären
+          <Link href={`/${lang}/vertrag`} className={verweis}>
+            Zum Formular für Kündigung und Widerruf
           </Link>
-          .
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/** AGB Abschnitt 10b: Widerrufsbelehrung für Mehrfachkarten und Abos. */
+export function AgbWiderrufKurse({ lang }: { lang: string }) {
+  return (
+    <div id="widerruf-kurse" className={karte}>
+      <h2 className={titel}>10b. Widerrufsbelehrung für Mehrfachkarten und Abos</h2>
+      <div className={fliesstext}>
+        <p>
+          Eine Mehrfachkarte oder ein Abo ist an keinen Termin gebunden. Verbraucher:innen steht
+          deshalb beim Kauf über die Website ein Widerrufsrecht zu. Für einzelne Kurse mit festem
+          Termin gilt es nicht (Abschnitt 10).
+        </p>
+        {widerrufKartenUndAbos(widerrufUrl(lang)).map((a) => (
+          <div key={a.titel}>
+            <h3 className="text-lg font-semibold text-[var(--pepe-white)] mb-3">{a.titel}</h3>
+            <div className="space-y-4">
+              {a.absaetze.map((text) => (
+                <p key={text} className="break-words">
+                  {text}
+                </p>
+              ))}
+              {a.liste && (
+                <ul className="list-disc pl-6 space-y-2">
+                  {a.liste.map((text) => (
+                    <li key={text}>{text}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        ))}
+        <p>
+          <Link href={`/${lang}/vertrag?art=widerruf`} className={verweis}>
+            Vertrag widerrufen
+          </Link>
         </p>
       </div>
     </div>
@@ -109,23 +108,49 @@ export function DatenschutzKursbuchung() {
           lit. b DSGVO.
         </p>
         <p>
-          Wer den Kurs leitet, sieht die Teilnehmerliste mit Namen, bei Kindern auch Alter und
-          Notfallnummer. Zum Anmelden schicken wir dir einen Code per E-Mail und setzen ein technisch
-          nötiges Cookie. Zum Schutz vor Missbrauch speichern wir zu Anmeldeversuchen für einen Tag
-          einen nicht lesbaren Prüfwert.
+          Die Kurse leiten selbstständige Trainer:innen. Wer deinen Kurs leitet, bekommt vorher eine
+          Teilnehmerliste mit Namen, bei Kindern mit Vornamen, Alter und Notfallnummer, und darf sie
+          nur für diesen Kurs verwenden.
         </p>
         <p>
-          Die Daten liegen beim Dienstleister Supabase, E-Mails verschicken wir über Resend. Zahlst du
-          online, gibst du deine Zahlungsdaten direkt bei Stripe ein. Zur Übermittlung in Drittländer
-          siehe Abschnitt 17.
-        </p>
-        <p>
-          Du kannst deine Daten im Konto herunterladen und das Konto löschen. Dann entfernen wir Name,
-          Kontaktdaten und die Angaben zu Kindern. Angaben zu Zahlungen bewahren wir ohne deinen Namen
-          so lange auf, wie es steuer- und handelsrechtlich nötig ist.
+          Zum Anmelden schicken wir dir einen Code per E-Mail und setzen ein technisch nötiges Cookie.
+          Zum Schutz vor Missbrauch speichern wir zu Anmeldeversuchen für einen Tag einen nicht
+          lesbaren Prüfwert.
           <br />
           <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1
-          lit. c DSGVO.
+          lit. f DSGVO, § 25 Abs. 2 TDDDG.
+        </p>
+        <div>
+          <p className="mb-3">Dabei helfen uns diese Dienstleister:</p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>Supabase speichert Konto, Buchungen, Karten und Abos und prüft die Anmeldung.</li>
+            <li>Resend verschickt unsere E-Mails zu Buchungen und Verträgen.</li>
+            <li>
+              Stripe wickelt Online-Zahlungen und den Einzug der Abos ab. Deine Zahlungsdaten gibst du
+              direkt bei Stripe ein, wir sehen sie nicht. Stripe erhält von uns Name, E-Mail-Adresse,
+              Betrag und Bezeichnung des Kaufs. Einen Teil der Daten verarbeitet Stripe in eigener
+              Verantwortung, etwa um Betrug zu verhindern. Mehr dazu:{' '}
+              <a href="https://stripe.com/de/privacy" target="_blank" rel="noopener noreferrer" className={verweis}>
+                stripe.com/de/privacy
+              </a>
+            </li>
+          </ul>
+          <p className="mt-3">Zur Übermittlung in Drittländer siehe Abschnitt 17.</p>
+        </div>
+        <p>
+          Du kannst deine Daten im Konto herunterladen und das Konto jederzeit löschen. Dann entfernen
+          wir Name, Kontaktdaten und die Angaben zu Kindern und löschen auch deinen Kundeneintrag bei
+          Stripe. Nutzt du dein Konto nicht mehr, löschen wir es nach drei Jahren, gerechnet ab dem
+          Ende des Jahres, in dem du zuletzt etwas gebucht, gekauft oder geändert hast.
+        </p>
+        <p>
+          Kündigungen und Widerrufe bewahren wir mit Name und E-Mail-Adresse als Nachweis bis zum Ende
+          des dritten Jahres nach dem Eingang auf, auch wenn du dein Konto vorher löschst. Belege über
+          Zahlungen bewahren wir acht Jahre auf, wie es das Steuer- und Handelsrecht verlangt. Nach
+          dem Löschen des Kontos steht dein Name dort nicht mehr.
+          <br />
+          <strong className="text-[var(--pepe-accent-text)]">Rechtsgrundlage:</strong> Art. 6 Abs. 1
+          lit. c und f DSGVO.
         </p>
       </div>
     </div>

@@ -1,9 +1,10 @@
+import { loescheStripeKunden } from '@/lib/buchung/bezahlen'
 import { db } from '@/lib/buchung/db'
 import { profilSchema } from '@/lib/buchung/eingaben'
 import { BuchungsFehler } from '@/lib/buchung/fehler'
 import { anonymisiere, ladeKonto } from '@/lib/buchung/konto'
 import { brauchtKunde, leseSitzung, loescheZugang, meldeAb } from '@/lib/buchung/kunden-auth'
-import { lies, route, spracheVon } from '@/lib/buchung/route'
+import { lies, route, spracheVon, verschickeGleich } from '@/lib/buchung/route'
 
 export const dynamic = 'force-dynamic'
 
@@ -36,4 +37,5 @@ export const DELETE = route(async () => {
   const authUserId = await anonymisiere({ customerId: kunde.id, actor: `kunde:${kunde.id}` })
   await meldeAb()
   if (authUserId) await loescheZugang(authUserId)
+  verschickeGleich(loescheStripeKunden)
 })

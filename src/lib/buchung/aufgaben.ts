@@ -7,7 +7,9 @@
  */
 
 import { gleicheAboAb } from './abo'
+import { loescheStripeKunden } from './bezahlen'
 import { db, transaktion } from './db'
+import { BuchungsFehler } from './fehler'
 import { erstatteFaellige } from './erstattungen'
 import { kartenStaende, lasseAblaufen } from './karten'
 import { erinnerungsMail, karteMail, trainerMail, trainerMeldung } from './mails'
@@ -15,7 +17,9 @@ import { ladeRegeln } from './regeln'
 import { stripeBereit } from './schalter'
 import { raeumeAlleFristen } from './stornieren'
 import { gleicheTermineAb } from './termine'
+import { loescheKonto } from './verwaltung'
 import { stelleEin, versende } from './warteschlange'
+import { berlinTag, berlinZuUtc } from './zeit'
 
 const STUNDE = 3_600_000
 const TAG = 24 * STUNDE
@@ -155,6 +159,40 @@ export async function pruefeAbos(jetzt: Date): Promise<number> {
   return alte.length
 }
 
+/** Drei volle Jahre ab dem Ende des Jahres: Alles vor diesem Augenblick darf weg. */
+export function dreiJahresGrenze(jetzt: Date): Date {
+  return berlinZuUtc(`${Number(berlinTag(jetzt).slice(0, 4)) - 3}-01-01`, '00:00')
+}
+
+/** Konten, in denen seit drei Jahren nichts gebucht, gekauft oder geändert wurde. */
+export async function loescheAlteKonten(jetzt: Date): Promise<number> {
+  const vor = dreiJahresGrenze(jetzt)
+  const seitdem = { updatedAt: { gte: vor } }
+  const alte = await db.customer.findMany({
+    where: {
+      anonymizedAt: null,
+      updatedAt: { lt: vor },
+      bookings: { none: { OR: [seitdem, { session: { startsAt: { gte: vor } } }] } },
+      purchases: { none: seitdem },
+      memberships: { none: { OR: [seitdem, { status: { not: 'BEENDET' } }] } },
+      passes: { none: { validUntil: { gt: jetzt } } },
+      waitlist: { none: { createdAt: { gte: vor } } },
+    },
+    select: { id: true },
+    take: 20,
+  })
+  let anzahl = 0
+  for (const { id } of alte) {
+    try {
+      await loescheKonto(id, 'system')
+      anzahl += 1
+    } catch (e) {
+      if (!(e instanceof BuchungsFehler)) throw e
+    }
+  }
+  return anzahl
+}
+
 /** Was nicht mehr gebraucht wird, verschwindet. */
 export async function raeumeAuf(jetzt: Date): Promise<number> {
   const vor = (tage: number) => new Date(jetzt.getTime() - tage * TAG)
@@ -163,7 +201,8 @@ export async function raeumeAuf(jetzt: Date): Promise<number> {
   const ereignisse = await db.stripeEvent.deleteMany({
     where: { processedAt: { not: null }, receivedAt: { lt: vor(90) } },
   })
-  return versuche.count + post.count + ereignisse.count
+  const erklaerungen = await db.contractRequest.deleteMany({ where: { createdAt: { lt: dreiJahresGrenze(jetzt) } } })
+  return versuche.count + post.count + ereignisse.count + erklaerungen.count
 }
 
 export async function erledigeAlles(jetzt = new Date()): Promise<{ ok: boolean; bericht: Record<string, unknown> }> {
@@ -177,6 +216,8 @@ export async function erledigeAlles(jetzt = new Date()): Promise<{ ok: boolean; 
     ['trainer', () => informiereTrainer(jetzt)],
     ['mails', () => versende({ jetzt })],
     ['aufgeraeumt', () => raeumeAuf(jetzt)],
+    ['alteKonten', () => loescheAlteKonten(jetzt)],
+    ['stripeKunden', () => loescheStripeKunden()],
   ]
   const bericht: Record<string, unknown> = {}
   let ok = true

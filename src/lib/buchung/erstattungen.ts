@@ -13,12 +13,22 @@ import { stripeBereit } from './schalter'
 import { stripeClient } from './stripe-client'
 import { stelleEin } from './warteschlange'
 
-/** Online bezahlt, aber der Platz ist weg oder rechtzeitig storniert. */
+/** Schlüssel im Karten-Journal: Statt der Gutschrift soll das Geld zurück. */
+const geldStattGutschrift = (purchaseId: string) => `${purchaseId}:geld-zurueck`
+
+/**
+ * Online bezahlt, aber der Platz ist weg oder rechtzeitig storniert. Gibt es
+ * dafür eine Gutschrift, geht das Geld erst auf Wunsch zurück.
+ */
 export const FAELLIG = {
   method: 'STRIPE',
   status: 'BEZAHLT',
   stripePaymentIntentId: { not: null },
   booking: { is: { status: { in: ['STORNIERT', 'ABGELAUFEN'] }, lateCancel: false } },
+  OR: [
+    { pass: { is: null } },
+    { pass: { is: { entries: { some: { type: 'ERSTATTUNG', key: { endsWith: ':geld-zurueck' } } } } } },
+  ],
 } satisfies Prisma.PurchaseWhereInput
 
 /** Neuen Erstattungsstand übernehmen. Zählt nur hoch, nie herunter. */
@@ -82,6 +92,30 @@ export async function erstatteFaellige(): Promise<{ erstattet: number; fehler: n
     }
   }
   return ergebnis
+}
+
+/**
+ * Kurs ist ausgefallen und die Person möchte ihr Geld statt der Gutschrift.
+ * Die Einheit verfällt, damit ist die Erstattung fällig.
+ */
+export async function nimmGeldStattGutschrift(o: { passId: string; customerId: string }): Promise<void> {
+  await transaktion(async (tx) => {
+    const karte = await tx.pass.findFirst({
+      where: { id: o.passId, customerId: o.customerId },
+      include: { purchase: { include: { booking: true } } },
+    })
+    const kauf = karte?.purchase
+    if (!karte || !kauf?.booking) throw new BuchungsFehler('NICHT_GEFUNDEN')
+    if (kauf.status !== 'BEZAHLT') throw new BuchungsFehler('NICHT_MOEGLICH')
+    await bucheEintrag(tx, {
+      passId: karte.id,
+      type: 'ERSTATTUNG',
+      units: -1,
+      reserved: 0,
+      key: geldStattGutschrift(kauf.id),
+      actor: `kunde:${o.customerId}`,
+    })
+  })
 }
 
 /**

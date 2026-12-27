@@ -26,14 +26,14 @@ import { GET as cron } from '@/app/api/cron/buchung/route'
 import { DELETE as kindWeg } from '@/app/api/konto/kinder/[id]/route'
 import { POST as vertrag } from '@/app/api/vertrag/route'
 import { POST as resendWebhook } from '@/app/api/webhooks/resend/route'
-import { erinnereTeilnehmende, informiereTrainer, pflegeKarten, raeumeAuf } from '@/lib/buchung/aufgaben'
+import { erinnereTeilnehmende, informiereTrainer, loescheAlteKonten, pflegeKarten, raeumeAuf } from '@/lib/buchung/aufgaben'
 import { buche } from '@/lib/buchung/buchen'
 import { db } from '@/lib/buchung/db'
 import { anonymisiere, exportiereDaten, ladeKonto } from '@/lib/buchung/konto'
 import { ladeKursplan, ladeTermin } from '@/lib/buchung/kursplan'
 import { speichereRegeln } from '@/lib/buchung/regeln'
 import { aendereTermin, storniere } from '@/lib/buchung/stornieren'
-import { inStunden, JETZT, karte, kundin, mails, produkt, termin } from '../buchung-helfer'
+import { abo, inStunden, JETZT, karte, kundin, mails, produkt, termin } from '../buchung-helfer'
 
 const seite = 'http://localhost:3004'
 function anfrage(pfad: string, o: { body?: unknown; herkunft?: string | null; kopf?: Record<string, string> } = {}) {
@@ -149,6 +149,18 @@ describe('Routen', () => {
     expect(await db.contractRequest.findFirstOrThrow()).toMatchObject({ email: 'kim@example.org', handledAt: null })
     expect((await mails('erklaerung'))[0]).toMatchObject({ recipient: 'kim@example.org' })
     expect(await mails('team')).toHaveLength(1)
+    expect((await mails('erklaerung'))[0].text).toContain('kein laufendes Abo gefunden')
+  })
+
+  it('nennen in der Kündigungsbestätigung das Enddatum, aber nicht auf der Seite', async () => {
+    const k = await kundin()
+    const a = await abo(k.id)
+    await db.membership.update({ where: { id: a.id }, data: { paidUntil: new Date('2099-03-31T10:00:00Z') } })
+    const body = { type: 'KUENDIGUNG', name: 'Kim', email: k.email, contract: 'Abo' }
+    const antwort = await vertrag(anfrage('/api/vertrag', { body }), mit())
+    expect(await antwort.text()).not.toContain('2099')
+    expect((await mails('erklaerung'))[0].text).toContain('endet am 31. März 2099')
+    expect((await mails('team'))[0].text).toContain('31. März 2099')
   })
 })
 
@@ -271,6 +283,36 @@ describe('Pflege', () => {
     })
     await raeumeAuf(JETZT)
     expect((await mails()).map((m) => m.key)).toEqual(['offen'])
+  })
+})
+
+describe('Löschfristen', () => {
+  const in2031 = new Date('2031-01-02T09:00:00Z')
+
+  it('löscht Erklärungen drei Jahre nach Jahresende', async () => {
+    const e = { type: 'WIDERRUF' as const, name: 'Kim', email: 'kim@example.org', contract: 'x' }
+    await db.contractRequest.createMany({
+      data: [
+        { ...e, createdAt: new Date('2027-12-31T12:00:00Z') },
+        { ...e, createdAt: new Date('2028-01-01T12:00:00Z') },
+      ],
+    })
+    await raeumeAuf(new Date('2030-12-31T12:00:00Z'))
+    expect(await db.contractRequest.count()).toBe(2)
+    await raeumeAuf(in2031)
+    expect(await db.contractRequest.count()).toBe(1)
+  })
+
+  it('löscht nur Konten, die drei Jahre lang niemand genutzt hat', async () => {
+    const [alt, neu, mitAbo] = [await kundin(), await kundin(), await kundin()]
+    await abo(mitAbo.id)
+    await db.membership.updateMany({ data: { updatedAt: new Date('2027-05-01T12:00:00Z') } })
+    for (const [id, jahr] of [[alt.id, 2027], [neu.id, 2028], [mitAbo.id, 2027]] as const) {
+      await db.customer.update({ where: { id }, data: { updatedAt: new Date(`${jahr}-05-01T12:00:00Z`) } })
+    }
+    expect(await loescheAlteKonten(in2031)).toBe(1)
+    const weg = await db.customer.findMany({ where: { anonymizedAt: { not: null } } })
+    expect(weg.map((w) => w.id)).toEqual([alt.id])
   })
 })
 

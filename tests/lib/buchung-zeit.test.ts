@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { berlinTag, berlinZuUtc, monatsgrenzen, plusMonate, plusTage, terminText, wochentag } from '@/lib/buchung/zeit'
 import { planeTermine } from '@/lib/buchung/termine'
 import { gueltigBis, wechselEintrag } from '@/lib/buchung/karten'
-import { aboMail, bestaetigungsMail, stornoMail } from '@/lib/buchung/mails'
+import { aboMail, bestaetigungsMail, kaufMail, stornoMail } from '@/lib/buchung/mails'
 import { kuendigungsTermin, mindestlaufzeitEnde } from '@/lib/buchung/abo'
 import { buchungAktiv, stripeBereit } from '@/lib/buchung/schalter'
 
@@ -104,17 +104,34 @@ describe('Mails', () => {
       startedAt: new Date('2027-01-12T12:00:00Z'),
       minTermEnd: mindestlaufzeitEnde(new Date('2027-01-12T12:00:00Z'), 3),
     }
-    const mit = aboMail({ ...person, kind: 'Mia' }, { art: 'START', abo }).text
+    const mit = aboMail({ ...person, kind: 'Mia' }, { art: 'START', abo, stornoStunden: 24 }).text
     for (const teil of ['Für: Mia', '40,00 € im Monat', '4 im Monat', 'Mindestlaufzeit: bis 12. April 2027', 'frühestens zum 12. April 2027', '/de/vertrag']) {
       expect(mit.replace(/\u00a0/g, ' ')).toContain(teil)
     }
-    const ohne = aboMail({ ...person, locale: 'en' }, { art: 'START', abo: { ...abo, bookingsPerMonth: null, minTermEnd: null } }).text
+    const ohne = aboMail({ ...person, locale: 'en' }, { art: 'START', abo: { ...abo, bookingsPerMonth: null, minTermEnd: null }, stornoStunden: 24 }).text
     expect(ohne).toContain('Minimum term: none')
     expect(ohne).toContain('Bookings: unlimited')
     expect(ohne).not.toContain('at the earliest')
     expect(ohne).toContain('/en/vertrag')
     expect(`${mit}${ohne}`).not.toMatch(/[–—]/)
-    expect(aboMail(person, { art: 'ENDE', abo }).text).not.toContain('Mindestlaufzeit')
+    expect(aboMail(person, { art: 'ENDE', abo, stornoStunden: 24 }).text).not.toContain('Mindestlaufzeit')
+  })
+
+  it('schickt Kursregeln und Widerrufsbelehrung als Text mit', () => {
+    const m = kaufMail(person, { name: '5er Karte', betragCent: 9000, einheiten: 5, stornoStunden: 12 })
+    for (const teil of ['bis 12 Stunden vor Kursbeginn', 'binnen vierzehn Tagen', 'Muster-Widerrufsformular', '/de/vertrag?art=widerruf', '/de/agb']) {
+      expect(m.text.toLowerCase()).toContain(teil.toLowerCase())
+    }
+    expect(m.html).toContain('<ol')
+    expect(m.text).not.toMatch(/[–—]/)
+    const en = kaufMail({ ...person, locale: 'en' }, { name: 'x', betragCent: 100, stornoStunden: 24 })
+    expect(en.text).toContain('binding version of our terms is in German')
+  })
+
+  it('belehrt beim einzelnen Kurs nur, wenn er etwas kostet', () => {
+    const o = { bezahlung: 'x', stornoBis: null }
+    expect(bestaetigungsMail(person, termin, o).text).not.toContain('kein Widerrufsrecht')
+    expect(bestaetigungsMail(person, termin, { ...o, stornoStunden: 24 }).text).toContain('kein Widerrufsrecht')
   })
 })
 
