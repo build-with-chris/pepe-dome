@@ -17,7 +17,7 @@ Eigene Buchung statt Eversports. Warum sie so gebaut ist, steht in [specs/kursbu
 In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
 
 1. **Datenbank sichern** und dann die Migration `20261227180000_add_kursbuchung` mit `npx prisma migrate deploy` einspielen. Nie `migrate dev` gegen die Produktion. Die Migration legt nur neue Tabellen an.
-2. **Rechtstexte prüfen lassen:** AGB Abschnitt 8a und Datenschutz Abschnitt 9b (`src/components/legal/RechtstexteBuchung.tsx`). Sie sind Entwürfe. Die alten AGB schließen Erstattungen bei Kursen aus, Abschnitt 8a hebt das für eigene Buchungen auf.
+2. **Rechtstexte prüfen lassen:** AGB Abschnitt 8a und 10b, Datenschutz Abschnitt 9b (`src/components/legal/RechtstexteBuchung.tsx`). Sie sind Entwürfe. Kursregeln und Widerrufsbelehrung stehen nur einmal, in `src/lib/buchung/rechtstexte.ts`. Website und Mails lesen beide von dort.
 3. **Stripe** (kann später kommen, bis dahin gibt es nur "vor Ort bezahlen"):
    - Eigenes Konto für den Trägerverein anlegen und zuerst im Testmodus arbeiten.
    - In Vercel `STRIPE_SECRET_KEY` eintragen.
@@ -26,7 +26,7 @@ In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
    - Das Kundenportal in Stripe einschalten, damit man die Zahlungsart ändern kann. Kündigen dort abschalten, das läuft über unser Konto mit Mindestlaufzeit.
    - Mit Stripes Testkarten einmal kaufen, abbrechen, erstatten, ein Abo abschließen und kündigen.
 4. **Schalter:** `BUCHUNG_AKTIV=true` in Vercel eintragen und neu ausliefern. Zurück geht es genauso.
-5. **Im Admin einrichten:** Trainer:innen anlegen, je Kurs Plätze und Bereich festlegen und "buchbar" setzen, Preise anlegen, Regeln ansehen.
+5. **Daten übernehmen:** `scripts/eversports-uebernahme.ts` legt Trainer:innen, Kursangebote und Preise an. Ohne `--schreiben` zeigt es nur, was es täte. Preise bleiben unsichtbar, bis sie jemand im Admin prüft und aktiv schaltet. Offenes meldet es, etwa Kurse ohne Platzzahl. Den Rest im Admin ergänzen und die Regeln ansehen.
 6. **Zwei Fünferkarten** aus Eversports unter Kunden von Hand ausstellen, Art "Übernahme".
 7. **Probelauf** mit einem Kurs und einer Trainerin oder einem Trainer, erst danach alle Kurse.
 
@@ -107,12 +107,16 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:54329/pepe_buchung_test DI
 ```
 
 - Beispieldaten: `scripts/buchung-demo.ts`, bricht bei nicht lokaler Datenbank ab.
+- **Trainingsseite:** Mit Schalter ersetzt der eigene Kursplan (`KursplanAufSeite.tsx`) das Widget von Eversports. Ohne Schalter bleibt das Widget. `EversportsWidget.tsx` kann nach der Kündigung weg.
+- **Luftakrobatik beim Partner:** `src/lib/partner-kurse.ts` leitet je Wochentag zur richtigen Anmeldung von Aircrobatic Studios. Ändert der Partner die Nummern in seinem Buchungssystem, nur dort anpassen.
+- **Ausfall:** Wer online bezahlt hat, bekommt eine Gutschrift für einen Ersatztermin und kann sie im Konto gegen Geld tauschen.
+- **Löschfristen:** Der Cron löscht ungenutzte Konten nach drei Jahren zum Jahresende (`loescheAlteKonten`).
 - Ohne Mailversand steht der Anmeldecode im lokalen Testzugang im Terminal. Dafür muss Supabase Auth lokal laufen (`NEXT_PUBLIC_SUPABASE_URL` auf localhost), sonst bricht die Anmeldung mit Absicht ab.
 
 ## Offen
 
-- **Von Chris:** Stripe-Konto, Plätze je Kurs, Preise und Laufzeit der drei Abos, Bestätigung der übrigen Preise, Mailadressen der Trainer:innen.
+- **Von Chris:** Plätze für Cyr Wheel, Urban Acrobatics und Kinder-Capoeira, Mindestlaufzeit der Abos, Bestätigung der Preise.
 - **Prüfen lassen:** Rechtstexte, Mehrwertsteuer (vor allem Kinderkurse), ob die Belege von Stripe reichen, Aufzeichnung der Barzahlungen.
 - **Urban Sports Club:** QR-Code für den Standort, Zugang zum Partnerportal, Provider-ID und Location-ID. Für eine Schnittstelle: connect@urbansportsclub.com.
 - **Wellpass:** Partnervertrag und die Frage, ob sie eine eigene Software anbinden.
-- **Bewusst nicht gebaut:** Rechnungen mit eigener Nummer, Import aus Eversports, SEPA-Lastschrift, Partnerkontingente, Familienrabatte.
+- **Bewusst nicht gebaut:** Rechnungen mit eigener Nummer, Import der Kundendaten aus Eversports, SEPA-Lastschrift, Partnerkontingente, Familienrabatte.
