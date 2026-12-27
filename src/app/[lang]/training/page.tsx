@@ -38,6 +38,7 @@ import { db } from '@/lib/buchung/db'
 import { ladeRegeln } from '@/lib/buchung/regeln'
 import { buchungAktiv } from '@/lib/buchung/schalter'
 import { getKursprogramm } from '@/lib/db-courses'
+import { programmInSprache } from '@/lib/kurse-en'
 import { AIRCROBATIC, partnerTermine } from '@/lib/partner-kurse'
 import { CoursesJsonLd } from '@/components/seo/JsonLd'
 
@@ -74,7 +75,7 @@ export default async function TrainingPage({
   const lang: Locale = rawLang
   const dict = await getDictionary(lang)
   const t = dict.training
-  const programm = await getKursprogramm()
+  const programm = programmInSprache(await getKursprogramm(), lang)
   // Mit eigener Buchung ersetzt der Kursplan das Widget von Eversports.
   const regeln = buchungAktiv() ? await ladeRegeln(db) : null
 

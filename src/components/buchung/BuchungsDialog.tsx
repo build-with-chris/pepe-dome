@@ -15,6 +15,7 @@ import { anfrage } from '@/lib/buchung/anfrage'
 import type { Tarif } from '@/lib/buchung/tarife'
 import { berlinUhrzeit, datumText, terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
+import { kursText } from '@/lib/kurse-en'
 import Anmeldung from './Anmeldung'
 import { Erfolg, Fehler, KNOPF, KNOPF_ZWEIT } from './bausteine'
 import BuchenFormular from './BuchenFormular'
@@ -260,7 +261,7 @@ export default function BuchungsDialog({
 
   const beginn = new Date(termin.beginn)
   return (
-    <Fenster lang={lang} titel={termin.kurs} onClose={onClose}>
+    <Fenster lang={lang} titel={kursText(termin.kurs, lang)} onClose={onClose}>
       <div className="grid gap-5">
         <div className="grid gap-1">
           <p className="font-semibold text-[var(--pepe-white)]">
@@ -268,7 +269,7 @@ export default function BuchungsDialog({
           </p>
           <p>
             {t.mit} {termin.trainer}
-            {termin.alter && `, ${termin.alter}`}
+            {termin.alter && `, ${kursText(termin.alter, lang)}`}
           </p>
           {!ergebnis && !angebotBis && (
             <p className={`font-semibold ${LAGE_FARBE[termin.lage]}`}>
@@ -280,7 +281,7 @@ export default function BuchungsDialog({
 
         {!angemeldet && (
           <>
-            <p className="text-sm whitespace-pre-line">{termin.beschreibung}</p>
+            <p className="text-sm whitespace-pre-line">{kursText(termin.beschreibung, lang)}</p>
             {!vorbei && <Preise lang={lang} titel={t.preise} tarife={termin.tarife} />}
           </>
         )}

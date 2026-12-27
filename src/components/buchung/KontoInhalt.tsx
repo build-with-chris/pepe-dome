@@ -8,6 +8,7 @@ import { localizedHref, type Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
 import { datumText, terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
+import { kursText } from '@/lib/kurse-en'
 import Angebote from './Angebote'
 import { Fehler, KASTEN, KNOPF, KNOPF_TEXT, KNOPF_ZWEIT, LINK } from './bausteine'
 import { Rueckfrage } from './Fenster'
@@ -72,7 +73,7 @@ export default function KontoInhalt({
       b.tarif === 'KARTE' ? t.einheitFrei : online ? (kostenlos ? t.geldZurueck : t.keinGeld) : ''
     setFrage({
       titel: t.stornoTitel,
-      text: `${b.kurs}, ${wann(b.beginn)}${fuer(b.kind)}. ${
+      text: `${kursText(b.kurs, lang)}, ${wann(b.beginn)}${fuer(b.kind)}. ${
         kostenlos ? t.nochKostenlos(terminText(frist, lang)) : t.fristVorbei(terminText(frist, lang))
       } ${folge}`,
       knopf: t.stornoKnopf,
@@ -94,7 +95,7 @@ export default function KontoInhalt({
           {konto.kommend.map((b) => (
             <li key={b.id} className={`${KASTEN} grid gap-3`}>
               <div className="grid gap-0.5">
-                <h3 className="text-lg font-bold break-words text-[var(--pepe-white)]">{b.kurs}</h3>
+                <h3 className="text-lg font-bold break-words text-[var(--pepe-white)]">{kursText(b.kurs, lang)}</h3>
                 <p className="text-[var(--pepe-white)]">
                   {wann(b.beginn)}
                   {fuer(b.kind)}
@@ -130,7 +131,7 @@ export default function KontoInhalt({
               return (
                 <li key={w.id} className={`${KASTEN} grid gap-3`}>
                   <div className="grid gap-0.5">
-                    <h3 className="text-lg font-bold break-words text-[var(--pepe-white)]">{w.kurs}</h3>
+                    <h3 className="text-lg font-bold break-words text-[var(--pepe-white)]">{kursText(w.kurs, lang)}</h3>
                     <p className="text-[var(--pepe-white)]">
                       {wann(w.beginn)}
                       {fuer(w.kind)}
@@ -148,7 +149,7 @@ export default function KontoInhalt({
                       onClick={() =>
                         setFrage({
                           titel: t.vonListe,
-                          text: `${w.kurs}, ${wann(w.beginn)}. ${t.vonListeText}`,
+                          text: `${kursText(w.kurs, lang)}, ${wann(w.beginn)}. ${t.vonListeText}`,
                           knopf: t.vonListe,
                           aktion: async () => {
                             await anfrage(`/api/buchung/warteliste/${w.id}`, { method: 'DELETE', sprache: lang })
@@ -291,7 +292,7 @@ export default function KontoInhalt({
             {konto.vergangen.map((b) => (
               <li key={b.id} className="py-3">
                 <p className="font-medium text-[var(--pepe-white)]">
-                  {b.kurs}
+                  {kursText(b.kurs, lang)}
                   {fuer(b.kind)}
                 </p>
                 <p className="text-sm">

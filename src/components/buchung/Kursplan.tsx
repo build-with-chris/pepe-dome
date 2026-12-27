@@ -12,6 +12,7 @@ import type { CourseArea } from '@prisma/client'
 import type { Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
 import { berlinTag, berlinUhrzeit, plusTage, wochentag, type Tag } from '@/lib/buchung/zeit'
+import { kursText } from '@/lib/kurse-en'
 import type { PartnerTermin } from '@/lib/partner-kurse'
 import { istSchulfrei } from '@/lib/schulferien'
 import { BESCHRIFTUNG, EINGABE, Fehler, KNOPF_ZWEIT } from './bausteine'
@@ -133,7 +134,7 @@ export default function Kursplan({
     ...new Set(
       sichtbarePartner
         .filter((x) => x.nurSchultage && tage.some((tag) => x.weekday === wochentag(tag) && istSchulfrei(tag)))
-        .map((x) => `${x.kurs} (${x.anbieter})`)
+        .map((x) => `${kursText(x.kurs, lang)} (${x.anbieter})`)
     ),
   ]
   const alleTrainer = [
@@ -288,9 +289,9 @@ function PartnerKarte({ lang, termin }: { lang: Locale; termin: PartnerTermin })
       className="grid w-full gap-1 rounded-xl border border-dashed border-[var(--pepe-line-light)] p-4 text-left text-sm break-words hyphens-auto text-[var(--pepe-t80)] transition-colors hover:border-[var(--pepe-accent-text)] lg:p-3"
     >
       <span className="font-medium text-[var(--pepe-white)]">{t.zeit(termin.von, termin.bis)}</span>
-      <span className="text-base font-bold text-[var(--pepe-white)]">{termin.kurs}</span>
+      <span className="text-base font-bold text-[var(--pepe-white)]">{kursText(termin.kurs, lang)}</span>
       <span>{termin.anbieter}</span>
-      {termin.alter && <span>{termin.alter}</span>}
+      {termin.alter && <span>{kursText(termin.alter, lang)}</span>}
       <span className="font-semibold text-[var(--pepe-accent-text)]">
         {t.partner} <span aria-hidden="true">↗</span>
         <span className="sr-only">, {t.neuesFenster}</span>
@@ -312,11 +313,11 @@ function TerminKarte({ lang, termin, onKlick }: { lang: Locale; termin: Termin; 
       <span className="font-medium text-[var(--pepe-white)]">
         {t.zeit(berlinUhrzeit(new Date(termin.beginn)), berlinUhrzeit(new Date(termin.ende)))}
       </span>
-      <span className="text-base font-bold text-[var(--pepe-white)]">{termin.kurs}</span>
+      <span className="text-base font-bold text-[var(--pepe-white)]">{kursText(termin.kurs, lang)}</span>
       <span>
         {t.mit} {termin.trainer}
       </span>
-      {termin.alter && <span>{termin.alter}</span>}
+      {termin.alter && <span>{kursText(termin.alter, lang)}</span>}
       <span className={`font-semibold ${LAGE_FARBE[termin.lage]}`}>
         {lageText(lang, termin.lage, termin.freiePlaetze)}
       </span>

@@ -52,8 +52,7 @@ type View = 'kurse' | 'woche'
 type Filter = Target | 'alle'
 
 // ── Labels ───────────────────────────────────────────────────────────────
-// Die Kursinhalte selbst sind nur auf Deutsch gepflegt, die Oberfläche
-// dieser Komponente lässt sich aber billig zweisprachig halten.
+// Nur die Oberfläche. Die Kursinhalte übersetzt src/lib/kurse-en.ts.
 
 type Labels = {
   viewKurse: string
@@ -297,7 +296,7 @@ function KursKachel({
     <button
       type="button"
       onClick={onClick}
-      aria-label={`Details zu ${kurs.title} anzeigen`}
+      aria-label={LABELS[lang].detailsZu(kurs.title)}
       className="group relative flex items-center gap-4 w-full text-left rounded-2xl p-3 pr-4 border transition-all duration-200 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] cursor-pointer"
       style={{ backgroundColor: c.bg, borderColor: c.border }}
     >
