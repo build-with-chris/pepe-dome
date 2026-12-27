@@ -212,7 +212,7 @@ const COURSES: SeedCourse[] = [
     title: 'Cyr Wheel',
     sub: 'Jugendliche & Erwachsene · an showfreien Freitagen',
     description:
-      'Das Cyr Wheel, auch Deutsches Rad genannt, gehört zu den spektakulärsten Disziplinen des zeitgenössischen Zirkus. In diesem Kurs lernst du Grundtechniken wie Wave, Pirouette und Coin, baust Körpergefühl auf und entwickelst eigene Bewegungsabläufe im Rad. Findet an Freitagen ohne Show statt, aktuelle Termine immer auf der Startseite.',
+      'Das Cyr Wheel gehört zu den spektakulärsten Disziplinen des zeitgenössischen Zirkus. In diesem Kurs lernst du Grundtechniken wie Wave, Pirouette und Coin, baust Körpergefühl auf und entwickelst eigene Bewegungsabläufe im Rad. Findet an Freitagen ohne Show statt, aktuelle Termine immer auf der Startseite.',
     inhalte: [
       'Cyr Wheel Grundtechniken (Wave, Pirouette, Coin)',
       'Körperspannung & Balance im Rad',

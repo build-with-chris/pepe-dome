@@ -87,10 +87,10 @@ const EN: Record<string, string> = {
   'Breaking-Battle in einer vollen Halle': 'Breaking battle in a packed hall',
   'Breaker im Kopfstand, Schwarzweißaufnahme': 'Breaker in a headstand, black and white photo',
 
-  // Cyr Wheel. „Deutsches Rad" fehlt mit Absicht: German wheel ist das Rhönrad.
+  // Cyr Wheel
   'Jugendliche & Erwachsene · an showfreien Freitagen': 'Teens & adults · on Fridays without a show',
   'Jugendliche & Erwachsene · Einsteiger:innen willkommen': 'Teens & adults · beginners welcome',
-  'Das Cyr Wheel, auch Deutsches Rad genannt, gehört zu den spektakulärsten Disziplinen des zeitgenössischen Zirkus. In diesem Kurs lernst du Grundtechniken wie Wave, Pirouette und Coin, baust Körpergefühl auf und entwickelst eigene Bewegungsabläufe im Rad. Findet an Freitagen ohne Show statt, aktuelle Termine immer auf der Startseite.':
+  'Das Cyr Wheel gehört zu den spektakulärsten Disziplinen des zeitgenössischen Zirkus. In diesem Kurs lernst du Grundtechniken wie Wave, Pirouette und Coin, baust Körpergefühl auf und entwickelst eigene Bewegungsabläufe im Rad. Findet an Freitagen ohne Show statt, aktuelle Termine immer auf der Startseite.':
     'The Cyr wheel is one of the most spectacular disciplines in contemporary circus. In this class you learn basic techniques such as wave, pirouette and coin, build body awareness and develop your own movement sequences in the wheel. Takes place on Fridays without a show. You will always find the current dates on the home page.',
   'Cyr Wheel Grundtechniken (Wave, Pirouette, Coin)': 'Basic Cyr wheel techniques (wave, pirouette, coin)',
   'Körperspannung & Balance im Rad': 'Body tension & balance in the wheel',
