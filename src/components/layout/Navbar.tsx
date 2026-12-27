@@ -25,9 +25,17 @@ function localeFromPathname(pathname: string | null): Locale | null {
  *
  * Gutscheine stehen dort oben, aber nur bei eingeschaltetem Verkauf. Ohne den
  * Schalter antwortet /gutscheine mit 404, ein Link dorthin waere eine Sackgasse.
+ * Dasselbe gilt fuer Kursplan und Konto mit dem Schalter der Kursbuchung.
  */
-function useNavigation(lang: Locale, mitGutscheinen: boolean) {
+function useNavigation(lang: Locale, mitGutscheinen: boolean, mitBuchung: boolean) {
   const t = usePageT(lang)
+  const en = lang === 'en'
+  const kursplan = mitBuchung
+    ? [{ label: en ? 'Schedule' : 'Kursplan', href: localizedHref(lang, '/kursplan') }]
+    : []
+  const konto = mitBuchung
+    ? [{ label: en ? 'My account' : 'Mein Konto', href: localizedHref(lang, '/konto') }]
+    : []
   const gutscheine = mitGutscheinen
     ? [{ label: t('navigation.vouchers', 'Gutscheine'), href: localizedHref(lang, '/gutscheine') }]
     : []
@@ -35,11 +43,13 @@ function useNavigation(lang: Locale, mitGutscheinen: boolean) {
     main: [
       { label: t('navigation.events', 'Events'),     href: localizedHref(lang, '/events') },
       { label: t('navigation.training', 'Training'), href: localizedHref(lang, '/training') },
+      ...kursplan,
       { label: t('navigation.cafe', 'Café'),         href: localizedHref(lang, '/cafe') },
       { label: t('navigation.about', 'Über uns'),    href: localizedHref(lang, '/about') },
       { label: t('navigation.contact', 'Kontakt'),   href: localizedHref(lang, '/contact') },
     ],
     more: [
+      ...konto,
       ...gutscheine,
       { label: t('navigation.gallery', 'Galerie'),   href: localizedHref(lang, '/galerie') },
       { label: t('navigation.news', 'News'),         href: localizedHref(lang, '/news') },
@@ -98,8 +108,15 @@ function useAdminSessionHint(): boolean {
 /**
  * `mitGutscheinen` kommt vom Server-Geruest (SiteDocument.tsx). Der Schalter
  * GUTSCHEINE_AKTIV ist eine Server-Variable und im Browser nicht lesbar.
+ * `mitBuchung` ebenso, fuer BUCHUNG_AKTIV.
  */
-export default function Navbar({ mitGutscheinen = false }: { mitGutscheinen?: boolean }) {
+export default function Navbar({
+  mitGutscheinen = false,
+  mitBuchung = false,
+}: {
+  mitGutscheinen?: boolean
+  mitBuchung?: boolean
+}) {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
@@ -117,7 +134,7 @@ export default function Navbar({ mitGutscheinen = false }: { mitGutscheinen?: bo
 
   const lang: Locale = localeFromPathname(pathname) ?? 'de'
   const t = usePageT(lang)
-  const navigation = useNavigation(lang, mitGutscheinen)
+  const navigation = useNavigation(lang, mitGutscheinen, mitBuchung)
   const homeHref = localizedHref(lang, '/')
 
   // "Mehr"-Dropdown: state-basiert (Klick/Touch) + CSS-Hover für Maus.
@@ -221,7 +238,11 @@ export default function Navbar({ mitGutscheinen = false }: { mitGutscheinen?: bo
               </>
             ) : (
               <>
-                <NewsletterInline />
+                {/* Mit dem Kursplan ist die Zeile voll. Auf schmalen Bildschirmen weicht
+                    das Newsletterfeld, es steht auf jeder Seite auch im Fuß. */}
+                <div className={mitBuchung ? 'hidden xl:contents' : 'contents'}>
+                  <NewsletterInline />
+                </div>
                 <LanguageSwitcher variant="compact" />
               </>
             )}

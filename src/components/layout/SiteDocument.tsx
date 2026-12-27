@@ -36,6 +36,7 @@ import Footer from '@/components/layout/Footer'
 import ConsentBanner from '@/components/consent/ConsentBanner'
 import ConsentScripts from '@/components/consent/ConsentScripts'
 import { OrganizationJsonLd, WebSiteJsonLd } from '@/components/seo/JsonLd'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import type { Locale } from '@/i18n/config'
 
@@ -54,9 +55,9 @@ export function PublicDocument({
         <WebSiteJsonLd />
         <I18nProvider>
           <ParticleBackground />
-          <Navbar mitGutscheinen={gutscheineAktiv()} />
+          <Navbar mitGutscheinen={gutscheineAktiv()} mitBuchung={buchungAktiv()} />
           <main className="min-h-screen pt-20">{children}</main>
-          <Footer />
+          <Footer mitBuchung={buchungAktiv()} />
         </I18nProvider>
         {/* Analytics und Pixel laden erst nach Einwilligung, siehe src/lib/consent.ts */}
         <ConsentScripts />

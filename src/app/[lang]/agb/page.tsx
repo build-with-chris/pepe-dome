@@ -16,6 +16,13 @@ import { pageMetadata } from '@/lib/seo'
 import { getSiteContent } from '@/lib/data'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import { AgbGutscheine, AgbWiderrufGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
+import { AgbKursbuchung } from '@/components/legal/RechtstexteBuchung'
+import { db } from '@/lib/buchung/db'
+import { ladeRegeln } from '@/lib/buchung/regeln'
+import { buchungAktiv } from '@/lib/buchung/schalter'
+
+// Die Stornofrist kommt aus den Buchungsregeln und kann sich im Admin ändern.
+export const revalidate = 3600
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: rawLang } = await params
@@ -36,6 +43,7 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
   const dict = await getDictionary(lang)
   // Die Abschnitte zu Gutscheinen erscheinen erst mit dem Verkauf selbst.
   const mitGutscheinen = gutscheineAktiv()
+  const buchung = buchungAktiv() ? await ladeRegeln(db) : null
   const site = getSiteContent()
   const kontakt = { email: site.email || 'info@pepe-dome.de', phone: site.phone || undefined }
 
@@ -59,7 +67,7 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
             
             {/* Stand */}
             <div className="text-center text-[var(--pepe-t64)] text-sm mb-8">
-              Stand: {mitGutscheinen ? '11.12.2026' : '28.01.2026'}
+              Stand: {buchung ? '27.12.2026' : mitGutscheinen ? '11.12.2026' : '28.01.2026'}
             </div>
 
             {/* 1. Geltungsbereich */}
@@ -236,6 +244,8 @@ export default async function AGBPage({ params }: { params: Promise<{ lang: stri
                 </ol>
               </div>
             </div>
+
+            {buchung && <AgbKursbuchung stornoStunden={buchung.stornoStunden} lang={lang} />}
 
             {/* 9. Absage/Änderungen durch den Veranstalter */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">

@@ -15,6 +15,8 @@ import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import { DatenschutzGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
+import { DatenschutzKursbuchung } from '@/components/legal/RechtstexteBuchung'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: rawLang } = await params
@@ -243,7 +245,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                   <h3 className="text-lg font-semibold text-[var(--pepe-white)] mb-3">Online-Zahlungen (je nach Buchungsweg):</h3>
                   <ul className="list-disc pl-6 space-y-2">
                     <li>PayPal</li>
-                    <li>Stripe (ohne Apple Pay/Google Pay)</li>
+                    <li>Stripe{buchungAktiv() ? ' (Karte, Apple Pay, Google Pay)' : ' (ohne Apple Pay/Google Pay)'}</li>
                   </ul>
                   <p className="mt-3">
                     Bei einer Zahlung werden die für die Zahlungsabwicklung erforderlichen Daten an den jeweiligen Zahlungsdienstleister übermittelt.<br />
@@ -264,6 +266,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
             </div>
 
             {gutscheineAktiv() && <DatenschutzGutscheine />}
+            {buchungAktiv() && <DatenschutzKursbuchung />}
 
             {/* 10. Google Workspace */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">

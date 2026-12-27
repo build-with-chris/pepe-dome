@@ -17,6 +17,7 @@ import { MetadataRoute } from 'next'
 import { getAllEvents, getAllArticles } from '@/lib/db-data'
 import { LOCALES, LOCALIZED_PATHS, DEFAULT_LOCALE } from '@/i18n/config'
 import { absoluteUrl } from '@/lib/seo'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 
 /** Priorität pro Seite — was am meisten Besucher bringt, steht oben. */
@@ -26,6 +27,7 @@ const PRIORITY: Record<string, number> = {
   '/galerie': 0.8,
   '/news': 0.8,
   '/training': 0.8,
+  '/kursplan': 0.8,
   '/cafe': 0.7,
   '/about': 0.7,
   '/contact': 0.6,
@@ -42,6 +44,7 @@ type ChangeFrequency = MetadataRoute.Sitemap[number]['changeFrequency']
 const CHANGE_FREQUENCY: Record<string, ChangeFrequency> = {
   '/': 'weekly',
   '/events': 'daily',
+  '/kursplan': 'daily',
   '/galerie': 'monthly',
   '/news': 'weekly',
   '/datenschutz': 'yearly',
@@ -79,10 +82,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
 
   // Solange der Gutscheinverkauf aus ist, antwortet /gutscheine mit 404 und
-  // gehört nicht in die Sitemap.
-  const staticPages = LOCALIZED_PATHS.filter(
-    (path) => path !== '/gutscheine' || gutscheineAktiv()
-  ).flatMap((path) => entriesForPath(path, now))
+  // gehört nicht in die Sitemap. Für den Kursplan gilt dasselbe. Konto und
+  // Vertragsformular stehen auf noindex und werden nie gemeldet.
+  const gelistet: Partial<Record<(typeof LOCALIZED_PATHS)[number], boolean>> = {
+    '/gutscheine': gutscheineAktiv(),
+    '/kursplan': buchungAktiv(),
+    '/konto': false,
+    '/vertrag': false,
+  }
+  const staticPages = LOCALIZED_PATHS.filter((path) => gelistet[path] ?? true).flatMap((path) =>
+    entriesForPath(path, now)
+  )
 
   // Events liegen pro Sprache unter demselben Slug (Slugs sind global unique,
   // die Übersetzung steckt im translations-Feld). Aus einer Liste lassen sich
