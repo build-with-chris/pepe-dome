@@ -27,7 +27,7 @@ In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
    - Mit Stripes Testkarten einmal kaufen, abbrechen, erstatten, ein Abo abschließen und kündigen.
 4. **Schalter:** `BUCHUNG_AKTIV=true` in Vercel eintragen und neu ausliefern. Zurück geht es genauso.
 5. **Daten übernehmen:** `scripts/eversports-uebernahme.ts` legt Trainer:innen, Kursangebote und Preise an. Ohne `--schreiben` zeigt es nur, was es täte. Preise bleiben unsichtbar, bis sie jemand im Admin prüft und aktiv schaltet. Offenes meldet es, etwa Kurse ohne Platzzahl. Den Rest im Admin ergänzen und die Regeln ansehen.
-6. **Zwei Fünferkarten** aus Eversports unter Kunden von Hand ausstellen, Art "Übernahme".
+6. **Offene Karten** aus Eversports (dort unter Produkte, Analyse) unter Kunden von Hand ausstellen, Art "Übernahme".
 7. **Probelauf** mit einem Kurs und einer Trainerin oder einem Trainer, erst danach alle Kurse.
 
 ### Umgebungsvariablen
