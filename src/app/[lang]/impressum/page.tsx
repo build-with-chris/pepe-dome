@@ -109,7 +109,7 @@ export default async function ImpressumPage({ params }: { params: Promise<{ lang
                     Der Verein wird durch den Vorstand vertreten; jedes Vorstandsmitglied ist einzelvertretungsberechtigt.
                   </p>
                   <p className="leading-relaxed">
-                    <strong className="text-[var(--pepe-white)]">Vorstand (laut Register):</strong> Doro Auer, Mathias Eder, Marius Eichhöfer, Michael Heiduk, Johannes Thumser, Karl Trautmann.
+                    <strong className="text-[var(--pepe-white)]">Vorstand (laut Register):</strong> Michael Heiduk, Christoph Hermann.
                   </p>
                 </div>
 
