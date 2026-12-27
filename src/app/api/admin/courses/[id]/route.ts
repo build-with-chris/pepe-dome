@@ -14,6 +14,8 @@ import prisma from '@/lib/prisma'
 import type { PrismaClient } from '@prisma/client'
 import { courseUpdateSchema, isValidBookingUrl } from '@/lib/course-validation'
 import { revalidateTraining } from '@/lib/revalidate-training'
+import { buchungAktiv } from '@/lib/buchung/schalter'
+import { gleicheTermineAb } from '@/lib/buchung/termine'
 
 /**
  * Siehe src/lib/db-courses.ts: der exportierte prisma-Client ist als `any`
@@ -104,6 +106,7 @@ export async function PATCH(
     })
   })
 
+  if (buchungAktiv()) await gleicheTermineAb()
   await revalidateTraining()
 
   return NextResponse.json({ course })
@@ -121,6 +124,18 @@ export async function DELETE(
   const existing = await prisma.course.findUnique({ where: { id } })
   if (!existing) {
     return NextResponse.json({ error: 'Kurs nicht gefunden' }, { status: 404 })
+  }
+
+  if (buchungAktiv()) {
+    // Termine mit Buchungen sind Belege und halten den Kurs fest.
+    if ((await prisma.booking.count({ where: { session: { courseId: id } } })) > 0) {
+      return NextResponse.json(
+        { error: 'Für diesen Kurs gibt es Buchungen. Bitte pausieren statt löschen.' },
+        { status: 409 }
+      )
+    }
+    await prisma.waitlistEntry.deleteMany({ where: { session: { courseId: id } } })
+    await prisma.courseSession.deleteMany({ where: { courseId: id } })
   }
 
   // Slots gehen per onDelete: Cascade mit.

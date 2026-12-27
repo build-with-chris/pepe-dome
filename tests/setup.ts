@@ -31,6 +31,25 @@ async function cleanDatabase() {
 
   // Clean in correct order to respect foreign key constraints
   try {
+    // Buchung: Karten-Journal und Protokoll verweigern DELETE per Trigger,
+    // deshalb TRUNCATE. Ein CASCADE bleibt innerhalb dieser Tabellen. Das ist
+    // langsam, also nur, wenn der Test dort etwas angelegt hat.
+    await prisma.$executeRawUnsafe(
+      `DO $$ BEGIN
+        IF EXISTS (SELECT 1 FROM trainers) OR EXISTS (SELECT 1 FROM course_offers)
+          OR EXISTS (SELECT 1 FROM course_sessions) OR EXISTS (SELECT 1 FROM customers)
+          OR EXISTS (SELECT 1 FROM products) OR EXISTS (SELECT 1 FROM contract_requests)
+          OR EXISTS (SELECT 1 FROM mail_jobs) OR EXISTS (SELECT 1 FROM stripe_events)
+          OR EXISTS (SELECT 1 FROM audit_entries) OR EXISTS (SELECT 1 FROM booking_settings)
+          OR EXISTS (SELECT 1 FROM login_attempts)
+        THEN
+          TRUNCATE trainers, course_offers, course_sessions, customers, participants, bookings,
+            products, purchases, passes, pass_entries, memberships, contract_requests, waitlist_entries,
+            mail_jobs, stripe_events, audit_entries, booking_settings, login_attempts CASCADE;
+        END IF;
+      END $$`
+    )
+    await prisma.course.deleteMany({ where: { slug: { startsWith: 'testkurs-' } } })
     await prisma.newsletterEvent.deleteMany({})
     await prisma.newsletterStats.deleteMany({})
     await prisma.newsletterContent.deleteMany({})

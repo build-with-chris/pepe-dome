@@ -1,0 +1,99 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest'
+import { berlinTag, berlinZuUtc, monatsgrenzen, plusMonate, plusTage, terminText, wochentag } from '@/lib/buchung/zeit'
+import { planeTermine } from '@/lib/buchung/termine'
+import { gueltigBis, wechselEintrag } from '@/lib/buchung/karten'
+import { bestaetigungsMail, stornoMail } from '@/lib/buchung/mails'
+import { kuendigungsTermin, mindestlaufzeitEnde } from '@/lib/buchung/abo'
+import { buchungAktiv, stripeBereit } from '@/lib/buchung/schalter'
+
+describe('Zeit in Berlin', () => {
+  it('rechnet Winter- und Sommerzeit richtig um', () => {
+    expect(berlinZuUtc('2027-01-12', '18:00').toISOString()).toBe('2027-01-12T17:00:00.000Z')
+    expect(berlinZuUtc('2027-07-13', '18:00').toISOString()).toBe('2027-07-13T16:00:00.000Z')
+    expect(berlinZuUtc('2027-03-28', '03:30').toISOString()).toBe('2027-03-28T01:30:00.000Z')
+    expect(berlinZuUtc('2027-10-31', '18:00').toISOString()).toBe('2027-10-31T17:00:00.000Z')
+  })
+
+  it('kennt Tag, Wochentag und Monatsgrenzen', () => {
+    expect(berlinTag(new Date('2027-01-11T23:30:00Z'))).toBe('2027-01-12')
+    expect(wochentag('2027-01-11')).toBe(1)
+    expect(wochentag('2027-01-17')).toBe(7)
+    expect(plusTage('2027-02-28', 1)).toBe('2027-03-01')
+    expect(plusMonate('2027-01-31', 1)).toBe('2027-02-28')
+    const { von, bis } = monatsgrenzen(new Date('2027-03-15T12:00:00Z'))
+    expect([von.toISOString(), bis.toISOString()]).toEqual(['2027-02-28T23:00:00.000Z', '2027-03-31T22:00:00.000Z'])
+  })
+
+  it('schreibt Termine auf Deutsch und Englisch', () => {
+    const d = new Date('2027-01-12T17:00:00Z')
+    expect(terminText(d)).toBe('Di., 12. Januar 2027, 18:00 Uhr')
+    expect(terminText(d, 'en')).toMatch(/12 January 2027, 18:00$/)
+  })
+})
+
+describe('Wochenplan zu Terminen', () => {
+  it('hält die Uhrzeit über die Zeitumstellung', () => {
+    const termine = planeTermine([{ weekday: 2, startTime: '18:00', endTime: '19:30' }], '2027-03-22', 14)
+    expect(termine.map((t) => t.plannedStart.toISOString())).toEqual([
+      '2027-03-23T17:00:00.000Z',
+      '2027-03-30T16:00:00.000Z',
+    ])
+  })
+})
+
+describe('Karten', () => {
+  it('gilt ohne Angabe bis Ende des dritten Jahres nach dem Kauf', () => {
+    expect(berlinTag(gueltigBis(new Date('2027-01-11T12:00:00Z'), null))).toBe('2030-12-31')
+    expect(berlinTag(gueltigBis(new Date('2027-01-11T12:00:00Z'), 6))).toBe('2027-07-11')
+  })
+
+  it('hebt sich bei jedem Hin und Her der Anwesenheit auf', () => {
+    const wege = ['OFFEN', 'ANWESEND', 'NICHT_ERSCHIENEN', 'ANWESEND', 'OFFEN', 'NICHT_ERSCHIENEN', 'OFFEN'] as const
+    let units = 0
+    let reserved = 0
+    for (let i = 1; i < wege.length; i += 1) {
+      const e = wechselEintrag(wege[i - 1], wege[i])
+      units += e.units
+      reserved += e.reserved
+    }
+    expect([units, reserved]).toEqual([0, 0])
+    expect(wechselEintrag('OFFEN', 'ANWESEND')).toEqual({ type: 'ENTWERTUNG', units: -1, reserved: -1 })
+  })
+})
+
+describe('Kündigungstermin', () => {
+  it('nimmt das spätere von bezahltem Monat und Mindestlaufzeit', () => {
+    const paidUntil = new Date('2027-02-01T00:00:00Z')
+    expect(kuendigungsTermin({ paidUntil, minTermEnd: null })).toEqual(paidUntil)
+    const minTermEnd = mindestlaufzeitEnde(new Date('2027-01-01T12:00:00Z'), 3)
+    expect(kuendigungsTermin({ paidUntil, minTermEnd })).toEqual(minTermEnd)
+  })
+})
+
+describe('Mails', () => {
+  const termin = { id: 's1', startsAt: new Date('2027-01-12T17:00:00Z'), kurs: 'Capoeira <b>', trainer: null }
+  const person = { name: 'Kim & Co', locale: 'de' }
+
+  it('maskiert fremden Text und kommt ohne Gedankenstriche aus', () => {
+    const m = bestaetigungsMail(person, termin, { bezahlung: 'Vor Ort, 15,00 €', stornoBis: null })
+    expect(m.html).toContain('Capoeira &lt;b&gt;')
+    expect(m.html).toContain('Kim &amp; Co')
+    expect(m.text).toContain('Vor Ort, 15,00 €')
+    expect(`${m.subject}${m.text}`).not.toMatch(/[–—]/)
+  })
+
+  it('nennt bei einer Absage den Grund', () => {
+    const m = stornoMail(person, termin, { grund: 'ABSAGE', folge: null, hinweis: 'Trainer krank' })
+    expect(m.subject).toContain('Kurs fällt aus')
+    expect(m.text).toContain('Trainer krank')
+  })
+})
+
+describe('Schalter', () => {
+  it('ist ohne Angabe aus und braucht beide Stripe-Schlüssel', () => {
+    expect(buchungAktiv({})).toBe(false)
+    expect(buchungAktiv({ BUCHUNG_AKTIV: 'true' })).toBe(true)
+    expect(stripeBereit({ STRIPE_SECRET_KEY: 'x' })).toBe(false)
+  })
+})

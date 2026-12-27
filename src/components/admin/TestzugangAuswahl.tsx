@@ -4,6 +4,7 @@ const ROLLEN = [
   { rolle: ROLES.SUPER_ADMIN, hinweis: 'Darf alles, auch senden und löschen.' },
   { rolle: ROLES.EDITOR, hinweis: 'Inhalte anlegen und bearbeiten.' },
   { rolle: ROLES.VIEWER, hinweis: 'Nur lesen.' },
+  { rolle: ROLES.TRAINER, hinweis: 'Nur der Trainerbereich mit eigenen Kursen.' },
 ] as const
 
 /**

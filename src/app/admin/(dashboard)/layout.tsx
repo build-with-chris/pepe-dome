@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import AdminShell from '@/components/admin/AdminShell'
 import { getCurrentAdmin } from '@/lib/roles.server'
-import { hasAdminAccess } from '@/lib/roles'
+import { hasAdminAccess, ROLES } from '@/lib/roles'
 
 /**
  * Rollen-Gate für das Admin-Panel.
@@ -27,6 +27,11 @@ export default async function AdminDashboardLayout({
 
   if (!admin) {
     redirect('/admin/sign-in')
+  }
+
+  // Trainer:innen haben ihren eigenen Bereich und brauchen keine Freigabe.
+  if (admin.role === ROLES.TRAINER) {
+    redirect('/trainer')
   }
 
   if (!hasAdminAccess(admin.role)) {

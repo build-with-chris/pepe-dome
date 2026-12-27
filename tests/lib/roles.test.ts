@@ -58,7 +58,7 @@ describe('getRoleFromMetadata', () => {
 })
 
 describe('isAssignableRole', () => {
-  it('erkennt die drei vergebbaren Rollen', () => {
+  it('erkennt die vergebbaren Rollen', () => {
     for (const role of ASSIGNABLE_ROLES) {
       expect(isAssignableRole(role)).toBe(true)
     }
@@ -80,7 +80,13 @@ describe('hasAdminAccess', () => {
     expect(hasAdminAccess(ROLES.NONE)).toBe(false)
   })
 
-  it('lässt jede vergebene Rolle ins Panel', () => {
+  it('lässt Trainer:innen nicht ins Panel', () => {
+    expect(hasAdminAccess(ROLES.TRAINER)).toBe(false)
+    expect(hasMinimumRoleLevel(ROLES.TRAINER, ROLES.VIEWER)).toBe(false)
+    expect(canRoleEdit(ROLES.TRAINER)).toBe(false)
+  })
+
+  it('lässt alle Redaktionsrollen ins Panel', () => {
     expect(hasAdminAccess(ROLES.VIEWER)).toBe(true)
     expect(hasAdminAccess(ROLES.EDITOR)).toBe(true)
     expect(hasAdminAccess(ROLES.SUPER_ADMIN)).toBe(true)
@@ -88,10 +94,11 @@ describe('hasAdminAccess', () => {
 })
 
 describe('hasMinimumRoleLevel', () => {
-  it('ordnet die Hierarchie super_admin > editor > viewer > none', () => {
+  it('ordnet die Hierarchie super_admin > editor > viewer > trainer > none', () => {
     expect(hasMinimumRoleLevel(ROLES.SUPER_ADMIN, ROLES.EDITOR)).toBe(true)
     expect(hasMinimumRoleLevel(ROLES.EDITOR, ROLES.VIEWER)).toBe(true)
-    expect(hasMinimumRoleLevel(ROLES.VIEWER, ROLES.NONE)).toBe(true)
+    expect(hasMinimumRoleLevel(ROLES.VIEWER, ROLES.TRAINER)).toBe(true)
+    expect(hasMinimumRoleLevel(ROLES.TRAINER, ROLES.NONE)).toBe(true)
   })
 
   it('lässt niemanden über seine Stufe hinaus', () => {

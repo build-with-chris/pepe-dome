@@ -74,7 +74,7 @@ afterEach(() => {
 })
 
 describe('Login-Seite ohne Clerk', () => {
-  it('bietet mit lokaler Datenbank die drei Rollen an', async () => {
+  it('bietet mit lokaler Datenbank alle Rollen an', async () => {
     render(await seite('postgresql://postgres:postgres@localhost:54329/pepe_test'))
 
     const knoepfe = screen.getAllByRole('button')
@@ -82,6 +82,7 @@ describe('Login-Seite ohne Clerk', () => {
       'super_admin',
       'editor',
       'viewer',
+      'trainer',
     ])
     expect(knoepfe[0].closest('form')).toHaveAttribute('action', '/admin/testzugang')
     expect(knoepfe[0].closest('form')).toHaveAttribute('method', 'post')

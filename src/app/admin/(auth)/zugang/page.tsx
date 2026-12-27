@@ -3,7 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { SignOutButton } from '@clerk/nextjs'
 import { getCurrentAdmin } from '@/lib/roles.server'
-import { hasAdminAccess } from '@/lib/roles'
+import { hasAdminAccess, ROLES } from '@/lib/roles'
 import {
   upsertAccessRequest,
   notifyApprover,
@@ -31,6 +31,10 @@ export default async function ZugangPage() {
 
   if (!admin) {
     redirect('/admin/sign-in')
+  }
+
+  if (admin.role === ROLES.TRAINER) {
+    redirect('/trainer')
   }
 
   if (hasAdminAccess(admin.role)) {
