@@ -15,6 +15,10 @@ type AssignableRole = Exclude<UserRole, 'none'>
 
 const ROLE_OPTIONS: Array<{ role: AssignableRole; description: string }> = [
   {
+    role: ROLES.TRAINER,
+    description: 'Sieht nur die eigenen Kurslisten und trägt die Anwesenheit ein. Kommt nicht in dieses Panel.',
+  },
+  {
     role: ROLES.VIEWER,
     description: 'Darf Dashboard und Inhalte ansehen, aber nichts ändern.',
   },
@@ -59,7 +63,9 @@ export default function FreigabeActions({ token, requesterEmail }: FreigabeActio
 
       setDone(
         decision === 'approve'
-          ? `${requesterEmail} ist jetzt ${getRoleDisplayName(role as UserRole)} und kommt ab sofort ins Panel.`
+          ? `${requesterEmail} ist jetzt ${getRoleDisplayName(role as UserRole)} und kommt ab sofort ${
+              role === ROLES.TRAINER ? 'in den Trainerbereich' : 'ins Panel'
+            }.`
           : `${requesterEmail} wurde abgelehnt und bleibt ohne Rechte.`
       )
       router.refresh()
