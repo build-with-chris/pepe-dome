@@ -1,7 +1,8 @@
 import { redirect } from 'next/navigation'
 import AdminShell from '@/components/admin/AdminShell'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 import { getCurrentAdmin } from '@/lib/roles.server'
-import { hasAdminAccess } from '@/lib/roles'
+import { hasAdminAccess, ROLES } from '@/lib/roles'
 
 /**
  * Rollen-Gate für das Admin-Panel.
@@ -29,6 +30,11 @@ export default async function AdminDashboardLayout({
     redirect('/admin/sign-in')
   }
 
+  // Trainer:innen haben ihren eigenen Bereich und brauchen keine Freigabe.
+  if (admin.role === ROLES.TRAINER) {
+    redirect('/trainer')
+  }
+
   if (!hasAdminAccess(admin.role)) {
     redirect('/admin/zugang')
   }
@@ -36,7 +42,7 @@ export default async function AdminDashboardLayout({
   const userName = admin.fullName || admin.email?.split('@')[0] || 'Unbekannt'
 
   return (
-    <AdminShell role={admin.role} userName={userName}>
+    <AdminShell role={admin.role} userName={userName} buchung={buchungAktiv()}>
       {children}
     </AdminShell>
   )

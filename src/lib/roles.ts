@@ -8,6 +8,7 @@
  * - super_admin: Full access to all admin features
  * - editor: Can create/edit content but cannot manage subscribers or settings
  * - viewer: Read-only access to admin dashboard and reports
+ * - trainer: Nur der Trainerbereich unter /trainer, kein Admin-Panel
  * - none: Angemeldet, aber ohne jede Freigabe. Default für jeden neuen Account.
  *
  * WICHTIG: 'none' ist der Default. Ein Clerk-Account allein (z. B. via Google)
@@ -17,17 +18,23 @@
  * Schreibrechte auf Events, Artikel und Newsletter verschaffen.
  */
 
-export type UserRole = 'super_admin' | 'editor' | 'viewer' | 'none'
+export type UserRole = 'super_admin' | 'editor' | 'viewer' | 'trainer' | 'none'
 
 export const ROLES = {
   SUPER_ADMIN: 'super_admin' as const,
   EDITOR: 'editor' as const,
   VIEWER: 'viewer' as const,
+  TRAINER: 'trainer' as const,
   NONE: 'none' as const,
 }
 
 /** Rollen, die per Freigabe vergeben werden dürfen (ohne 'none') */
-export const ASSIGNABLE_ROLES = [ROLES.VIEWER, ROLES.EDITOR, ROLES.SUPER_ADMIN] as const
+export const ASSIGNABLE_ROLES = [
+  ROLES.TRAINER,
+  ROLES.VIEWER,
+  ROLES.EDITOR,
+  ROLES.SUPER_ADMIN,
+] as const
 
 /** Type-Guard: Ist der String eine gültige, vergebbare Rolle? */
 export function isAssignableRole(value: unknown): value is Exclude<UserRole, 'none'> {
@@ -38,9 +45,10 @@ export function isAssignableRole(value: unknown): value is Exclude<UserRole, 'no
  * Role hierarchy levels
  */
 export const roleHierarchy: Record<UserRole, number> = {
-  super_admin: 3,
-  editor: 2,
-  viewer: 1,
+  super_admin: 4,
+  editor: 3,
+  viewer: 2,
+  trainer: 1,
   none: 0,
 }
 
@@ -55,6 +63,8 @@ export function getRoleDisplayName(role: UserRole): string {
       return 'Editor'
     case ROLES.VIEWER:
       return 'Viewer'
+    case ROLES.TRAINER:
+      return 'Trainer:in'
     case ROLES.NONE:
       return 'Kein Zugriff'
     default:
@@ -105,9 +115,11 @@ export function hasMinimumRoleLevel(userRole: UserRole, minimumRole: UserRole): 
 
 /**
  * Darf die Rolle das Admin-Panel überhaupt betreten? (client-safe)
+ *
+ * Trainer:innen dürfen das nicht, sie haben ihren eigenen Bereich.
  */
 export function hasAdminAccess(role: UserRole): boolean {
-  return role !== ROLES.NONE
+  return hasMinimumRoleLevel(role, ROLES.VIEWER)
 }
 
 /**

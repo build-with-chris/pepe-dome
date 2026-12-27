@@ -24,6 +24,10 @@ export const isProtectedRoute = createRouteMatcher([
   '/admin/(.*)',
   '/api/admin',
   '/api/admin/(.*)',
+  '/trainer',
+  '/trainer/(.*)',
+  '/api/trainer',
+  '/api/trainer/(.*)',
 ])
 
 /** Ausnahmen: Ohne diese käme man nie zum Login. */

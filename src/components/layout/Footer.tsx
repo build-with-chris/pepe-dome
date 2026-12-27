@@ -19,7 +19,8 @@ function localeFromPathname(pathname: string | null): Locale {
   return (LOCALES as readonly string[]).includes(seg) ? (seg as Locale) : 'de'
 }
 
-export default function Footer() {
+/** `mitBuchung` kommt vom Server-Geruest, siehe Navbar.tsx. */
+export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean }) {
   const { i18n } = useTranslation()
   const pathname = usePathname()
   const lang = localeFromPathname(pathname)
@@ -151,6 +152,17 @@ export default function Footer() {
             <Link href={href('/impressum')} className="footer-legal-link">{t('footer.legal.imprint', 'Impressum')}</Link>
             <Link href={href('/datenschutz')} className="footer-legal-link">{t('footer.legal.privacy', 'Datenschutz')}</Link>
             <Link href={href('/agb')} className="footer-legal-link">{t('footer.legal.terms', 'AGB')}</Link>
+            {/* Kuendigen muss ohne Anmeldung von jeder Seite aus erreichbar sein. */}
+            {mitBuchung && (
+              <>
+                <Link href={href('/vertrag')} className="footer-legal-link">
+                  {lang === 'en' ? 'Cancel contracts here' : 'Verträge hier kündigen'}
+                </Link>
+                <Link href={`${href('/vertrag')}?art=widerruf`} className="footer-legal-link">
+                  {lang === 'en' ? 'Withdrawal' : 'Widerruf'}
+                </Link>
+              </>
+            )}
             {/* Widerruf muss so leicht erreichbar sein wie die Einwilligung selbst. */}
             <button
               type="button"

@@ -564,6 +564,11 @@ model Course {
   createdAt    DateTime      @default(now()) @map("created_at")
   updatedAt    DateTime      @default(now()) @updatedAt @map("updated_at")
   slots        CourseSlot[]
+  /// Buchung (src/lib/buchung/). Beides liegt in eigenen Tabellen, damit
+  /// `courses` unverändert bleibt und der Code schon vor der Migration auf
+  /// Produktion laufen darf.
+  offer        CourseOffer?
+  sessions     CourseSession[]
 
   @@index([slug])
   @@index([status])
@@ -723,4 +728,578 @@ enum VoucherOrderStatus {
   EINGELOEST
   /// Nie bezahlt oder nach der Zahlung widerrufen. Gilt nicht mehr.
   STORNIERT
+}
+
+// ── Kursbuchung ─────────────────────────────────────────────────────────────
+// Eigene Buchung statt Eversports. Spec: docs/specs/kursbuchung.md, Logik:
+// src/lib/buchung/. Alle Tabellen haben Row Level Security ohne Regel, Zugriff
+// gibt es nur über den Server. Zeitpunkte sind UTC, gerechnet wird in
+// Europe/Berlin.
+//
+// Zwei Indizes stehen nur in der Migration, weil Prisma sie nicht ausdrücken
+// kann: bookings_active_person_key und waitlist_active_person_key verhindern,
+// dass dieselbe Person zweimal im selben Termin steht.
+
+model Trainer {
+  id        String          @id @default(uuid())
+  name      String
+  /// Klein geschrieben. Verbindet den Clerk-Login mit den Terminen.
+  email     String          @unique
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @default(now()) @updatedAt @map("updated_at")
+  offers    CourseOffer[]
+  sessions  CourseSession[]
+
+  @@map("trainers")
+}
+
+/// Macht einen Kurs buchbar. Ohne Zeile oder mit bookable=false bleibt der
+/// Kurs reine Darstellung, so wie die Kurse von Aircrobatic Studios.
+model CourseOffer {
+  courseId    String     @id @map("course_id")
+  bookable    Boolean    @default(false)
+  area        CourseArea
+  capacity    Int
+  /// Gebucht wird für ein Kind, nicht für die angemeldete Person.
+  forChildren Boolean    @default(false) @map("for_children")
+  urbanSports Boolean    @default(false) @map("urban_sports")
+  wellpass    Boolean    @default(false)
+  trainerId   String?    @map("trainer_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @default(now()) @updatedAt @map("updated_at")
+  course      Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  trainer     Trainer?   @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+
+  @@map("course_offers")
+}
+
+enum CourseArea {
+  KINDER
+  AKROBATIK
+  CAPOEIRA
+
+  @@map("course_area")
+}
+
+/// Ein einzelner Termin. Entsteht aus den Wochenzeiten des Kurses oder von
+/// Hand. Absage, Verlegung und Vertretung ändern nur diese Zeile.
+model CourseSession {
+  id           String          @id @default(uuid())
+  courseId     String          @map("course_id")
+  /// Beginn laut Wochenplan. Bleibt beim Verlegen stehen, sonst würde der
+  /// nächste Lauf den alten Termin ein zweites Mal anlegen.
+  plannedStart DateTime        @map("planned_start")
+  startsAt     DateTime        @map("starts_at")
+  endsAt       DateTime        @map("ends_at")
+  capacity     Int
+  trainerId    String?         @map("trainer_id")
+  status       SessionStatus   @default(GEPLANT)
+  /// Öffentlicher Hinweis zum Termin, etwa „Heute mit Vertretung“.
+  note         String?
+  /// Von Hand angelegt oder geändert: der Abgleich mit dem Wochenplan lässt
+  /// die Zeile in Ruhe.
+  manual       Boolean         @default(false)
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @default(now()) @updatedAt @map("updated_at")
+  course       Course          @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  trainer      Trainer?        @relation(fields: [trainerId], references: [id], onDelete: SetNull)
+  bookings     Booking[]
+  waitlist     WaitlistEntry[]
+
+  @@unique([courseId, plannedStart])
+  @@index([startsAt])
+  @@index([trainerId, startsAt])
+  @@map("course_sessions")
+}
+
+enum SessionStatus {
+  GEPLANT
+  ABGESAGT
+
+  @@map("session_status")
+}
+
+model Customer {
+  id               String            @id @default(uuid())
+  /// Nutzer in Supabase Auth. Leer bei Personen, die das Team angelegt hat und
+  /// die sich noch nie angemeldet haben.
+  authUserId       String?           @unique @map("auth_user_id")
+  /// Klein geschrieben.
+  email            String            @unique
+  name             String
+  phone            String?
+  /// Nur bei Kinderbuchungen gefragt.
+  emergencyPhone   String?           @map("emergency_phone")
+  locale           String            @default("de")
+  reminders        Boolean           @default(true)
+  stripeCustomerId String?           @unique @map("stripe_customer_id")
+  internalNote     String?           @map("internal_note")
+  /// Gesetzt nach einer Löschanfrage. Name und Mail sind dann ersetzt, die
+  /// Zahlungen bleiben wegen der Aufbewahrungspflicht stehen.
+  anonymizedAt     DateTime?         @map("anonymized_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at")
+  participants     Participant[]
+  bookings         Booking[]
+  purchases        Purchase[]
+  passes           Pass[]
+  memberships      Membership[]
+  waitlist         WaitlistEntry[]
+  requests         ContractRequest[]
+
+  @@map("customers")
+}
+
+/// Kind, für das ein Elternteil bucht. Bewusst nur Vorname und Geburtsjahr.
+model Participant {
+  id          String          @id @default(uuid())
+  customerId  String          @map("customer_id")
+  firstName   String          @map("first_name")
+  birthYear   Int             @map("birth_year")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  customer    Customer        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  bookings    Booking[]
+  memberships Membership[]
+  waitlist    WaitlistEntry[]
+
+  @@index([customerId])
+  @@map("participants")
+}
+
+model Booking {
+  id              String         @id @default(uuid())
+  sessionId       String         @map("session_id")
+  /// Leer bei Partnergästen und Personen, die das Team nur mit Namen einträgt.
+  customerId      String?        @map("customer_id")
+  /// Leer heißt: Die angemeldete Person nimmt selbst teil.
+  participantId   String?        @map("participant_id")
+  guestName       String?        @map("guest_name")
+  source          BookingSource  @default(WEBSITE)
+  status          BookingStatus
+  /// Bis wann ein RESERVIERT den Platz hält, solange die Zahlung läuft.
+  heldUntil       DateTime?      @map("held_until")
+  tariff          BookingTariff
+  paymentStatus   PaymentStatus  @default(OFFEN) @map("payment_status")
+  /// Preis bei Zahlung vor Ort, Abschrift vom Zeitpunkt der Buchung.
+  priceCent       Int?           @map("price_cent")
+  /// Schnupperstunde. Preis und Name des Angebots können sich später ändern.
+  trial           Boolean        @default(false)
+  attendance      Attendance     @default(OFFEN)
+  /// Zählt jede Änderung der Anwesenheit. Teil des eindeutigen Schlüssels im
+  /// Karten-Journal: Eine Korrektur ist möglich, eine doppelte Entwertung nicht.
+  attendanceSeq   Int            @default(0) @map("attendance_seq")
+  attendanceAt    DateTime?      @map("attendance_at")
+  attendanceBy    String?        @map("attendance_by")
+  partnerStatus   PartnerStatus? @map("partner_status")
+  /// Buchungsnummer beim Partner.
+  partnerRef      String?        @map("partner_ref")
+  passId          String?        @map("pass_id")
+  membershipId    String?        @map("membership_id")
+  purchaseId      String?        @unique @map("purchase_id")
+  termsAcceptedAt DateTime?      @map("terms_accepted_at")
+  cancelledAt     DateTime?      @map("cancelled_at")
+  cancelledBy     String?        @map("cancelled_by")
+  lateCancel      Boolean        @default(false) @map("late_cancel")
+  createdBy       String?        @map("created_by")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @default(now()) @updatedAt @map("updated_at")
+  session         CourseSession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  customer        Customer?      @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  participant     Participant?   @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  pass            Pass?          @relation(fields: [passId], references: [id], onDelete: Restrict)
+  membership      Membership?    @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+  purchase        Purchase?      @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+
+  @@unique([source, partnerRef])
+  @@index([sessionId, status])
+  @@index([customerId, createdAt])
+  @@index([membershipId])
+  @@map("bookings")
+}
+
+enum BookingSource {
+  WEBSITE
+  TEAM
+  URBAN_SPORTS
+  WELLPASS
+
+  @@map("booking_source")
+}
+
+enum BookingStatus {
+  RESERVIERT
+  BESTAETIGT
+  STORNIERT
+  ABGELAUFEN
+
+  @@map("booking_status")
+}
+
+/// Womit der Platz gedeckt ist.
+enum BookingTariff {
+  VOR_ORT
+  ONLINE
+  KARTE
+  ABO
+  KOSTENLOS
+  PARTNER
+
+  @@map("booking_tariff")
+}
+
+enum PaymentStatus {
+  OFFEN
+  BEZAHLT
+  ERSTATTET
+  /// Karte, Abo, kostenlos oder Partner: Für diese Buchung fließt kein Geld.
+  NICHT_NOETIG
+
+  @@map("payment_status")
+}
+
+enum Attendance {
+  OFFEN
+  ANWESEND
+  NICHT_ERSCHIENEN
+
+  @@map("attendance")
+}
+
+/// Check-in beim Partner. Bewusst getrennt von der eigenen Anwesenheit: Nur
+/// das Mitglied selbst kann ihn in der App auslösen.
+enum PartnerStatus {
+  AUSSTEHEND
+  /// Das Team hat den Bestätigungsbildschirm in der App des Gastes gesehen.
+  BILDSCHIRM_GESEHEN
+  /// Der Partner hat den Check-in über die Schnittstelle gemeldet.
+  VOM_PARTNER_BESTAETIGT
+  FEHLGESCHLAGEN
+
+  @@map("partner_status")
+}
+
+model Product {
+  id               String       @id @default(uuid())
+  type             ProductType
+  name             String
+  description      String?
+  priceCent        Int          @map("price_cent")
+  /// Leer heißt: gilt für alle eigenen Kurse.
+  area             CourseArea?
+  /// Nur bei KARTE.
+  units            Int?
+  /// Nur bei KARTE. Leer heißt: drei Jahre ab Ende des Kaufjahres.
+  validityMonths   Int?         @map("validity_months")
+  /// Nur bei ABO. Leer heißt unbegrenzt.
+  bookingsPerMonth Int?         @map("bookings_per_month")
+  /// Nur bei ABO, 0 heißt monatlich kündbar.
+  minMonths        Int          @default(0) @map("min_months")
+  active           Boolean      @default(false)
+  sortOrder        Int          @default(0) @map("sort_order")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @default(now()) @updatedAt @map("updated_at")
+  purchases        Purchase[]
+  passes           Pass[]
+  memberships      Membership[]
+
+  @@map("products")
+}
+
+enum ProductType {
+  SCHNUPPER
+  EINZEL
+  KARTE
+  ABO
+
+  @@map("product_type")
+}
+
+/// Eine Zahlung. Name und Preis sind Abschriften vom Kaufzeitpunkt, spätere
+/// Preisänderungen wirken nicht zurück.
+model Purchase {
+  id                    String         @id @default(uuid())
+  customerId            String         @map("customer_id")
+  productId             String?        @map("product_id")
+  productName           String         @map("product_name")
+  amountCent            Int            @map("amount_cent")
+  refundedCent          Int            @default(0) @map("refunded_cent")
+  status                PurchaseStatus @default(OFFEN)
+  method                PurchaseMethod
+  stripeSessionId       String?        @unique @map("stripe_session_id")
+  stripePaymentIntentId String?        @unique @map("stripe_payment_intent_id")
+  stripeInvoiceId       String?        @unique @map("stripe_invoice_id")
+  termsAcceptedAt       DateTime?      @map("terms_accepted_at")
+  paidAt                DateTime?      @map("paid_at")
+  createdBy             String?        @map("created_by")
+  createdAt             DateTime       @default(now()) @map("created_at")
+  updatedAt             DateTime       @default(now()) @updatedAt @map("updated_at")
+  customer              Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  product               Product?       @relation(fields: [productId], references: [id], onDelete: SetNull)
+  booking               Booking?
+  pass                  Pass?
+
+  @@index([customerId, createdAt])
+  @@index([status, paidAt])
+  @@map("purchases")
+}
+
+enum PurchaseStatus {
+  OFFEN
+  BEZAHLT
+  ABGEBROCHEN
+  FEHLGESCHLAGEN
+  TEILERSTATTET
+  ERSTATTET
+
+  @@map("purchase_status")
+}
+
+enum PurchaseMethod {
+  STRIPE
+  BAR
+  UEBERWEISUNG
+
+  @@map("purchase_method")
+}
+
+/// Mehrfachkarte. Der Stand steht nicht hier, er ist die Summe der Einträge.
+model Pass {
+  id         String      @id @default(uuid())
+  customerId String      @map("customer_id")
+  productId  String?     @map("product_id")
+  purchaseId String?     @unique @map("purchase_id")
+  name       String
+  area       CourseArea?
+  validUntil DateTime    @map("valid_until")
+  createdBy  String?     @map("created_by")
+  createdAt  DateTime    @default(now()) @map("created_at")
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  product    Product?    @relation(fields: [productId], references: [id], onDelete: SetNull)
+  purchase   Purchase?   @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  entries    PassEntry[]
+  bookings   Booking[]
+
+  @@index([customerId])
+  @@map("passes")
+}
+
+/// Journal der Karten. Zeilen werden nie geändert oder gelöscht, ein Trigger
+/// in der Migration verhindert es. Korrekturen sind neue Zeilen.
+model PassEntry {
+  id        String        @id @default(uuid())
+  passId    String        @map("pass_id")
+  type      PassEntryType
+  /// Änderung des Guthabens.
+  units     Int
+  /// Änderung der für Buchungen zurückgelegten Einheiten.
+  reserved  Int
+  bookingId String?       @map("booking_id")
+  /// Verhindert, dass derselbe Vorgang zweimal gebucht wird.
+  key       String        @unique
+  actor     String
+  reason    String?
+  createdAt DateTime      @default(now()) @map("created_at")
+  pass      Pass          @relation(fields: [passId], references: [id], onDelete: Restrict)
+
+  @@index([passId, createdAt])
+  @@map("pass_entries")
+}
+
+enum PassEntryType {
+  KAUF
+  RESERVIERUNG
+  FREIGABE
+  ENTWERTUNG
+  RUECKNAHME
+  KORREKTUR
+  ERSTATTUNG
+  ABLAUF
+
+  @@map("pass_entry_type")
+}
+
+model Membership {
+  id                   String           @id @default(uuid())
+  customerId           String           @map("customer_id")
+  /// Für welches Kind das Abo gilt. Leer heißt: für die Person selbst.
+  participantId        String?          @map("participant_id")
+  productId            String?          @map("product_id")
+  name                 String
+  area                 CourseArea?
+  priceCent            Int              @map("price_cent")
+  bookingsPerMonth     Int?             @map("bookings_per_month")
+  status               MembershipStatus
+  stripeSubscriptionId String?          @unique @map("stripe_subscription_id")
+  startedAt            DateTime         @map("started_at")
+  minTermEnd           DateTime?        @map("min_term_end")
+  /// Bis hierhin ist bezahlt.
+  paidUntil            DateTime?        @map("paid_until")
+  /// Gekündigt zu diesem Zeitpunkt.
+  cancelAt             DateTime?        @map("cancel_at")
+  endedAt              DateTime?        @map("ended_at")
+  createdAt            DateTime         @default(now()) @map("created_at")
+  updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at")
+  customer             Customer         @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  participant          Participant?     @relation(fields: [participantId], references: [id], onDelete: Restrict)
+  product              Product?         @relation(fields: [productId], references: [id], onDelete: SetNull)
+  bookings             Booking[]
+
+  @@index([customerId])
+  @@index([status])
+  @@map("memberships")
+}
+
+enum MembershipStatus {
+  ZAHLUNG_AUSSTEHEND
+  AKTIV
+  ZAHLUNG_FEHLGESCHLAGEN
+  PAUSIERT
+  BEENDET
+
+  @@map("membership_status")
+}
+
+/// Kündigung oder Widerruf über das öffentliche Formular, ohne Anmeldung.
+model ContractRequest {
+  id         String              @id @default(uuid())
+  type       ContractRequestType
+  name       String
+  email      String
+  /// Bezeichnung des Vertrags, so wie die Person sie eingetragen hat.
+  contract   String
+  reason     String?
+  wantedDate String?             @map("wanted_date")
+  customerId String?             @map("customer_id")
+  handledAt  DateTime?           @map("handled_at")
+  handledBy  String?             @map("handled_by")
+  createdAt  DateTime            @default(now()) @map("created_at")
+  customer   Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@index([handledAt, createdAt])
+  @@map("contract_requests")
+}
+
+enum ContractRequestType {
+  KUENDIGUNG
+  KUENDIGUNG_WICHTIGER_GRUND
+  WIDERRUF
+
+  @@map("contract_request_type")
+}
+
+model WaitlistEntry {
+  id            String         @id @default(uuid())
+  sessionId     String         @map("session_id")
+  customerId    String         @map("customer_id")
+  participantId String?        @map("participant_id")
+  status        WaitlistStatus @default(WARTET)
+  /// Ein Angebot hält den Platz bis zu diesem Zeitpunkt frei.
+  offerUntil    DateTime?      @map("offer_until")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @default(now()) @updatedAt @map("updated_at")
+  session       CourseSession  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  customer      Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  participant   Participant?   @relation(fields: [participantId], references: [id], onDelete: Restrict)
+
+  @@index([sessionId, status, createdAt])
+  @@index([customerId])
+  @@map("waitlist_entries")
+}
+
+enum WaitlistStatus {
+  WARTET
+  ANGEBOTEN
+  ANGENOMMEN
+  ABGELAUFEN
+  ZURUECKGEZOGEN
+
+  @@map("waitlist_status")
+}
+
+/// Versandwarteschlange. Der Cron unter /api/cron/buchung arbeitet sie ab.
+model MailJob {
+  id          String     @id @default(uuid())
+  /// Etwa „bestaetigung:<Buchung>“. Eindeutig, damit ein zweiter Lauf keine
+  /// zweite Mail anlegt.
+  key         String     @unique
+  kind        String
+  recipient   String
+  subject     String
+  text        String
+  html        String
+  /// Vor einer Erinnerung wird geprüft, ob Buchung und Termin noch gelten.
+  bookingId   String?    @map("booking_id")
+  sessionId   String?    @map("session_id")
+  status      MailStatus @default(OFFEN)
+  sendAfter   DateTime   @default(now()) @map("send_after")
+  attempts    Int        @default(0)
+  lockedUntil DateTime?  @map("locked_until")
+  lastError   String?    @map("last_error")
+  resendId    String?    @unique @map("resend_id")
+  sentAt      DateTime?  @map("sent_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+
+  @@index([status, sendAfter])
+  @@index([createdAt])
+  @@map("mail_jobs")
+}
+
+enum MailStatus {
+  OFFEN
+  GESENDET
+  /// Nicht mehr nötig, etwa eine Erinnerung nach einer Stornierung.
+  VERWORFEN
+  FEHLGESCHLAGEN
+  UNZUSTELLBAR
+
+  @@map("mail_status")
+}
+
+/// Verarbeitete Ereignisse von Stripe. Die Id kommt von Stripe.
+model StripeEvent {
+  id          String    @id
+  type        String
+  processedAt DateTime? @map("processed_at")
+  error       String?
+  receivedAt  DateTime  @default(now()) @map("received_at")
+
+  @@index([processedAt])
+  @@map("stripe_events")
+}
+
+/// Protokoll geschäftskritischer Änderungen. Nur anfügen.
+model AuditEntry {
+  id        String   @id @default(uuid())
+  actor     String
+  action    String
+  entity    String
+  entityId  String   @map("entity_id")
+  details   Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_entries")
+}
+
+/// Regeln wie die Stornofrist, eine Zeile je Schlüssel. Vorgaben im Code
+/// (src/lib/buchung/regeln.ts).
+model BookingSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("booking_settings")
+}
+
+/// Zähler gegen Missbrauch der Anmeldung. Gespeichert werden nur Hashes.
+model LoginAttempt {
+  id        String   @id @default(uuid())
+  kind      String
+  hash      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([kind, hash, createdAt])
+  @@map("login_attempts")
 }

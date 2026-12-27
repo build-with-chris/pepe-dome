@@ -1,0 +1,375 @@
+/**
+ * Texte aller Buchungsmails. Reine Funktionen, eingestellt und verschickt wird
+ * in warteschlange.ts.
+ *
+ * Das sind Mails zum Vertrag, kein Newsletter: kein Abmeldelink, keine Werbung,
+ * und eine Buchung meldet niemanden zum Newsletter an.
+ */
+
+import { datumText, terminText } from './zeit'
+import { euro } from '@/lib/gutscheine/pakete'
+
+export interface Mail {
+  subject: string
+  text: string
+  html: string
+}
+
+/** Absatz, Tabelle aus Paaren oder ein Knopf. */
+type Block = string | [string, string][] | { link: string; label: string }
+
+export function basisUrl(env: Record<string, string | undefined> = process.env): string {
+  return (env.NEXT_PUBLIC_APP_URL || env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3004').replace(/\/$/, '')
+}
+
+export const kontoUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/konto`
+export const terminUrl = (locale: string, sessionId: string) =>
+  `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/kursplan?termin=${sessionId}`
+
+const ZEICHEN: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
+const esc = (s: string) => s.replace(/[&<>"']/g, (z) => ZEICHEN[z])
+
+function blockHtml(block: Block): string {
+  if (typeof block === 'string') return `<p style="margin:0 0 16px">${esc(block)}</p>`
+  if (Array.isArray(block)) {
+    const zeilen = block
+      .map(
+        ([links, rechts]) =>
+          `<tr><td style="padding:4px 16px 4px 0;color:#666;vertical-align:top">${esc(links)}</td><td style="padding:4px 0"><strong>${esc(rechts)}</strong></td></tr>`
+      )
+      .join('')
+    return `<table style="border-collapse:collapse;margin:0 0 16px">${zeilen}</table>`
+  }
+  return `<p style="margin:0 0 20px"><a href="${esc(block.link)}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#016dca;color:#fff;text-decoration:none">${esc(block.label)}</a></p>`
+}
+
+function blockText(block: Block): string {
+  if (typeof block === 'string') return block
+  if (Array.isArray(block)) return block.map(([l, r]) => `${l}: ${r}`).join('\n')
+  return `${block.label}: ${block.link}`
+}
+
+export function baueMail(subject: string, titel: string, bloecke: Block[]): Mail {
+  return {
+    subject,
+    text: bloecke.map(blockText).join('\n\n'),
+    html: `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:560px;margin:0 auto;color:#111;line-height:1.5">
+<h2 style="margin:0 0 16px;color:#016dca">${esc(titel)}</h2>
+${bloecke.map(blockHtml).join('\n')}
+</div>`,
+  }
+}
+
+export interface MailTermin {
+  id: string
+  startsAt: Date
+  kurs: string
+  trainer?: string | null
+}
+
+export interface MailPerson {
+  name: string
+  locale: string
+  /** Vorname des Kindes, wenn für ein Kind gebucht wurde. */
+  kind?: string | null
+}
+
+const ORT = 'Pepe Dome, Ostpark München'
+
+function eckdaten(p: MailPerson, t: MailTermin): [string, string][] {
+  const en = p.locale === 'en'
+  const zeilen: [string, string][] = [
+    [en ? 'Class' : 'Kurs', t.kurs],
+    [en ? 'When' : 'Wann', terminText(t.startsAt, p.locale)],
+    [en ? 'Where' : 'Wo', ORT],
+  ]
+  if (t.trainer) zeilen.push([en ? 'Coach' : 'Trainer:in', t.trainer])
+  if (p.kind) zeilen.push([en ? 'For' : 'Für', p.kind])
+  return zeilen
+}
+
+const anrede = (p: MailPerson) => (p.locale === 'en' ? `Hi ${p.name},` : `Hallo ${p.name},`)
+const gruss = (p: MailPerson) => (p.locale === 'en' ? 'Your Pepe Dome team' : 'Dein Pepe Dome Team')
+const zumKonto = (p: MailPerson): Block => ({
+  link: kontoUrl(p.locale),
+  label: p.locale === 'en' ? 'Manage booking' : 'Buchung verwalten',
+})
+
+export function codeMail(code: string, locale: string): Mail {
+  return locale === 'en'
+    ? baueMail(`Your code: ${code}`, 'Your sign-in code', [
+        'Enter this code on the website to sign in:',
+        code,
+        'The code is valid for one hour. If you did not request it, you can ignore this email.',
+      ])
+    : baueMail(`Dein Code: ${code}`, 'Dein Code zum Anmelden', [
+        'Gib diesen Code auf der Website ein, um dich anzumelden:',
+        code,
+        'Der Code gilt eine Stunde. Wenn du ihn nicht angefordert hast, kannst du diese Mail ignorieren.',
+      ])
+}
+
+export function bestaetigungsMail(
+  p: MailPerson,
+  t: MailTermin,
+  o: { bezahlung: string; stornoBis: Date | null }
+): Mail {
+  const en = p.locale === 'en'
+  const tabelle = [...eckdaten(p, t), [en ? 'Payment' : 'Bezahlung', o.bezahlung] as [string, string]]
+  const frist = o.stornoBis
+    ? en
+      ? `You can cancel free of charge until ${terminText(o.stornoBis, 'en')}.`
+      : `Kostenlos stornieren kannst du bis ${terminText(o.stornoBis)}.`
+    : en
+      ? 'The free cancellation period for this class has already passed.'
+      : 'Die Frist für eine kostenlose Stornierung ist bei diesem Termin schon vorbei.'
+  return baueMail(
+    en ? `Booked: ${t.kurs}, ${terminText(t.startsAt, 'en')}` : `Gebucht: ${t.kurs}, ${terminText(t.startsAt)}`,
+    en ? 'Your spot is booked' : 'Dein Platz ist gebucht',
+    [anrede(p), en ? 'we have booked this class for you:' : 'wir haben diesen Termin für dich gebucht:', tabelle, frist, zumKonto(p), gruss(p)]
+  )
+}
+
+export type StornoGrund = 'KUNDE' | 'TEAM' | 'ABSAGE' | 'ABO_ENDE'
+
+export function stornoMail(
+  p: MailPerson,
+  t: MailTermin,
+  o: { grund: StornoGrund; folge: string | null; hinweis?: string | null }
+): Mail {
+  const en = p.locale === 'en'
+  const satz: Record<StornoGrund, [string, string]> = {
+    KUNDE: ['du hast diesen Termin storniert:', 'you cancelled this class:'],
+    TEAM: ['wir haben diese Buchung storniert:', 'we cancelled this booking:'],
+    ABSAGE: ['dieser Termin fällt leider aus:', 'unfortunately this class will not take place:'],
+    ABO_ENDE: [
+      'dein Abo endet vor diesem Termin, deshalb haben wir die Buchung gelöst:',
+      'your membership ends before this class, so we released the booking:',
+    ],
+  }
+  const absage = o.grund === 'ABSAGE'
+  const titel = absage ? (en ? 'Class cancelled' : 'Kurs fällt aus') : en ? 'Booking cancelled' : 'Buchung storniert'
+  return baueMail(`${titel}: ${t.kurs}, ${terminText(t.startsAt, p.locale)}`, titel, [
+    anrede(p),
+    satz[o.grund][en ? 1 : 0],
+    eckdaten(p, t),
+    ...(o.hinweis ? [o.hinweis] : []),
+    ...(o.folge ? [o.folge] : []),
+    gruss(p),
+  ])
+}
+
+export function erinnerungsMail(p: MailPerson, t: MailTermin): Mail {
+  const en = p.locale === 'en'
+  return baueMail(
+    en ? `Reminder: ${t.kurs}, ${terminText(t.startsAt, 'en')}` : `Erinnerung: ${t.kurs}, ${terminText(t.startsAt)}`,
+    en ? 'See you soon' : 'Bis bald im Dome',
+    [
+      anrede(p),
+      en ? 'a short reminder of your class:' : 'kurze Erinnerung an deinen Kurs:',
+      eckdaten(p, t),
+      en
+        ? 'Can’t make it? Please cancel in your account so someone else can have the spot.'
+        : 'Du kannst doch nicht? Sag bitte im Konto ab, dann kann jemand anderes den Platz haben.',
+      zumKonto(p),
+      gruss(p),
+    ]
+  )
+}
+
+export function aenderungsMail(p: MailPerson, t: MailTermin, alterBeginn: Date | null): Mail {
+  const en = p.locale === 'en'
+  return baueMail(
+    en ? `Changed: ${t.kurs}, ${terminText(t.startsAt, 'en')}` : `Geändert: ${t.kurs}, ${terminText(t.startsAt)}`,
+    en ? 'Your class has changed' : 'Dein Termin hat sich geändert',
+    [
+      anrede(p),
+      alterBeginn
+        ? en
+          ? `your class has moved. It was planned for ${terminText(alterBeginn, 'en')}.`
+          : `dein Kurs wurde verlegt. Geplant war ${terminText(alterBeginn)}.`
+        : en
+          ? 'someone else is taking over this class:'
+          : 'diesen Termin übernimmt eine Vertretung:',
+      eckdaten(p, t),
+      ...(alterBeginn
+        ? [
+            en
+              ? 'If the new time does not suit you, you can cancel free of charge until the class starts.'
+              : 'Passt dir die neue Zeit nicht, kannst du bis Kursbeginn kostenlos stornieren.',
+          ]
+        : []),
+      zumKonto(p),
+      gruss(p),
+    ]
+  )
+}
+
+export function angebotsMail(p: MailPerson, t: MailTermin, bis: Date): Mail {
+  const en = p.locale === 'en'
+  return baueMail(
+    en ? `A spot is free: ${t.kurs}` : `Ein Platz ist frei: ${t.kurs}`,
+    en ? 'A spot is free for you' : 'Ein Platz ist frei für dich',
+    [
+      anrede(p),
+      en ? 'you are on the waiting list for this class:' : 'du stehst für diesen Termin auf der Warteliste:',
+      eckdaten(p, t),
+      en
+        ? `We are holding the spot for you until ${terminText(bis, 'en')}. After that it goes to the next person.`
+        : `Wir halten dir den Platz bis ${terminText(bis)} frei. Danach geht er an die nächste Person.`,
+      { link: terminUrl(p.locale, t.id), label: en ? 'Book now' : 'Jetzt buchen' },
+      gruss(p),
+    ]
+  )
+}
+
+export function wartelistenMail(p: MailPerson, t: MailTermin): Mail {
+  const en = p.locale === 'en'
+  return baueMail(
+    en ? `Waiting list: ${t.kurs}` : `Warteliste: ${t.kurs}`,
+    en ? 'You are on the waiting list' : 'Du stehst auf der Warteliste',
+    [
+      anrede(p),
+      en
+        ? 'we will email you as soon as a spot becomes free. Nothing is booked yet and you pay nothing.'
+        : 'wir schreiben dir, sobald ein Platz frei wird. Gebucht ist noch nichts, und es kostet dich nichts.',
+      eckdaten(p, t),
+      gruss(p),
+    ]
+  )
+}
+
+export function kaufMail(
+  p: MailPerson,
+  o: { name: string; betragCent: number; einheiten?: number | null; gueltigBis?: Date | null }
+): Mail {
+  const en = p.locale === 'en'
+  const zeilen: [string, string][] = [
+    [en ? 'Item' : 'Gekauft', o.name],
+    [en ? 'Price' : 'Preis', euro(o.betragCent, en ? 'en' : 'de')],
+  ]
+  if (o.einheiten) zeilen.push([en ? 'Credits' : 'Einheiten', String(o.einheiten)])
+  if (o.gueltigBis) zeilen.push([en ? 'Valid until' : 'Gültig bis', datumText(o.gueltigBis, p.locale)])
+  return baueMail(en ? `Your purchase: ${o.name}` : `Dein Kauf: ${o.name}`, en ? 'Thank you' : 'Danke für deinen Kauf', [
+    anrede(p),
+    en ? 'your payment has arrived.' : 'deine Zahlung ist angekommen.',
+    zeilen,
+    ...(o.einheiten
+      ? [
+          en
+            ? 'One credit is used per class, and only once you have actually been there.'
+            : 'Pro Kurs wird eine Einheit entwertet, und zwar erst, wenn du wirklich da warst.',
+        ]
+      : []),
+    { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
+    gruss(p),
+  ])
+}
+
+export function erstattungsMail(p: MailPerson, o: { name: string; betragCent: number; zuSpaet: boolean }): Mail {
+  const en = p.locale === 'en'
+  const betrag = euro(o.betragCent, en ? 'en' : 'de')
+  return baueMail(en ? `Refund: ${o.name}` : `Erstattung: ${o.name}`, en ? 'Your refund' : 'Deine Erstattung', [
+    anrede(p),
+    ...(o.zuSpaet
+      ? [
+          en
+            ? 'your payment arrived after the reserved spot had expired, and the class is now full.'
+            : 'deine Zahlung kam an, als die Reservierung schon abgelaufen war, und der Kurs ist inzwischen voll.',
+        ]
+      : []),
+    en
+      ? `We are sending ${betrag} back to the payment method you used. This can take a few days.`
+      : `Wir überweisen dir ${betrag} auf dem Weg zurück, auf dem du bezahlt hast. Das kann ein paar Tage dauern.`,
+    gruss(p),
+  ])
+}
+
+export function aboMail(
+  p: MailPerson,
+  o: { art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE'; name: string; priceCent: number; endet?: Date | null }
+): Mail {
+  const en = p.locale === 'en'
+  const preis = `${euro(o.priceCent, en ? 'en' : 'de')} ${en ? 'per month' : 'im Monat'}`
+  const ende = o.endet ? datumText(o.endet, p.locale) : ''
+  const texte = {
+    START: en
+      ? [`Your membership: ${o.name}`, `your membership is active. It costs ${preis}.`]
+      : [`Dein Abo: ${o.name}`, `dein Abo läuft. Es kostet ${preis}.`],
+    ZAHLUNG_FEHLT: en
+      ? [`Payment failed: ${o.name}`, 'we could not collect the payment for your membership. Please check your payment method in your account. Until then you cannot book new classes with it.']
+      : [`Zahlung fehlgeschlagen: ${o.name}`, 'wir konnten den Beitrag für dein Abo nicht einziehen. Bitte prüfe deine Zahlungsart im Konto. Bis dahin kannst du damit keine neuen Kurse buchen.'],
+    KUENDIGUNG: en
+      ? [`Cancellation confirmed: ${o.name}`, `we have received your cancellation. Your membership ends on ${ende}.`]
+      : [`Kündigung bestätigt: ${o.name}`, `wir haben deine Kündigung erhalten. Dein Abo endet am ${ende}.`],
+    ENDE: en
+      ? [`Membership ended: ${o.name}`, 'your membership has ended. No further payments will be collected.']
+      : [`Abo beendet: ${o.name}`, 'dein Abo ist beendet. Es wird nichts mehr abgebucht.'],
+  }[o.art]
+  return baueMail(texte[0], texte[0], [
+    anrede(p),
+    texte[1],
+    { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
+    gruss(p),
+  ])
+}
+
+export function karteMail(p: MailPerson, o: { art: 'WENIG' | 'ABLAUF'; name: string; frei: number; gueltigBis: Date }): Mail {
+  const en = p.locale === 'en'
+  const bis = datumText(o.gueltigBis, p.locale)
+  return baueMail(
+    o.art === 'WENIG'
+      ? en ? `Your pass is running low: ${o.name}` : `Deine Karte geht zu Ende: ${o.name}`
+      : en ? `Your pass expires soon: ${o.name}` : `Deine Karte läuft bald ab: ${o.name}`,
+    o.name,
+    [
+      anrede(p),
+      en ? `you have ${o.frei} free credits left. The pass is valid until ${bis}.` : `auf deiner Karte sind noch ${o.frei} Einheiten frei. Sie gilt bis ${bis}.`,
+      { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
+      gruss(p),
+    ]
+  )
+}
+
+/** Übersicht für Trainer:innen. Nur Namen, keine Kontaktdaten. */
+export function trainerMail(name: string, t: MailTermin, teilnehmende: string[], plaetze: number): Mail {
+  return baueMail(`${t.kurs}, ${terminText(t.startsAt)}: ${teilnehmende.length} von ${plaetze}`, 'Dein nächster Kurs', [
+    `Hallo ${name},`,
+    [
+      ['Kurs', t.kurs],
+      ['Wann', terminText(t.startsAt)],
+      ['Angemeldet', `${teilnehmende.length} von ${plaetze}`],
+    ],
+    teilnehmende.length > 0 ? teilnehmende.join(', ') : 'Bisher ist niemand angemeldet.',
+    { link: `${basisUrl()}/trainer/${t.id}`, label: 'Teilnehmerliste öffnen' },
+  ])
+}
+
+export function trainerMeldung(name: string, t: MailTermin, satz: string): Mail {
+  return baueMail(`${t.kurs}, ${terminText(t.startsAt)}`, t.kurs, [
+    `Hallo ${name},`,
+    satz,
+    [['Wann', terminText(t.startsAt)]],
+    { link: `${basisUrl()}/trainer/${t.id}`, label: 'Teilnehmerliste öffnen' },
+  ])
+}
+
+export function vertragsMail(
+  o: { art: string; name: string; email: string; vertrag: string; zum: string; grund: string; eingang: Date }
+): Mail {
+  return baueMail(`Eingang bestätigt: ${o.art}`, `${o.art} eingegangen`, [
+    `Hallo ${o.name},`,
+    'wir haben deine Erklärung erhalten:',
+    [
+      ['Art', o.art],
+      ['Vertrag', o.vertrag],
+      ['Name', o.name],
+      ['E-Mail', o.email],
+      ['Zum', o.zum],
+      ...(o.grund ? ([['Grund', o.grund]] as [string, string][]) : []),
+      ['Eingegangen', terminText(o.eingang)],
+    ],
+    'Wir melden uns, sobald wir sie bearbeitet haben. Bitte hebe diese Mail als Nachweis auf.',
+    'Dein Pepe Dome Team',
+  ])
+}

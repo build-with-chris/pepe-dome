@@ -40,6 +40,7 @@ export const LOCALIZED_PATHS = [
   '/galerie',
   '/news',
   '/training',
+  '/kursplan',
   '/cafe',
   '/about',
   '/contact',
@@ -49,6 +50,8 @@ export const LOCALIZED_PATHS = [
   '/datenschutz',
   '/impressum',
   '/agb',
+  '/konto',
+  '/vertrag',
 ] as const
 
 export type LocalizedPath = (typeof LOCALIZED_PATHS)[number]

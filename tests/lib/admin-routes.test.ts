@@ -60,6 +60,13 @@ describe('requiresAuth', () => {
     }
   })
 
+  it('schützt den Trainerbereich, aber keine Seite, die nur ähnlich heißt', () => {
+    for (const path of ['/trainer', '/trainer/abc-123', '/api/trainer', '/api/trainer/buchungen/abc-123']) {
+      expect(requiresAuth(req(path)), `${path} muss geschützt sein`).toBe(true)
+    }
+    expect(requiresAuth(req('/trainerinnen'))).toBe(false)
+  })
+
   it('lässt die Login-Seiten offen, sonst käme niemand hinein', () => {
     expect(requiresAuth(req('/admin/sign-in'))).toBe(false)
     expect(requiresAuth(req('/admin/sign-in/factor-one'))).toBe(false)
