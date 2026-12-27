@@ -30,10 +30,15 @@ import { Button } from '@/components/ui/Button'
 import CourseScheduleGrid from '@/components/custom/CourseScheduleGrid'
 import StickyBookingButton from '@/components/custom/StickyBookingButton'
 import EversportsWidget from '@/components/custom/EversportsWidget'
+import KursplanAufSeite from '@/components/buchung/KursplanAufSeite'
 import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
+import { db } from '@/lib/buchung/db'
+import { ladeRegeln } from '@/lib/buchung/regeln'
+import { buchungAktiv } from '@/lib/buchung/schalter'
 import { getKursprogramm } from '@/lib/db-courses'
+import { AIRCROBATIC, partnerTermine } from '@/lib/partner-kurse'
 import { CoursesJsonLd } from '@/components/seo/JsonLd'
 
 /**
@@ -70,6 +75,8 @@ export default async function TrainingPage({
   const dict = await getDictionary(lang)
   const t = dict.training
   const programm = await getKursprogramm()
+  // Mit eigener Buchung ersetzt der Kursplan das Widget von Eversports.
+  const regeln = buchungAktiv() ? await ladeRegeln(db) : null
 
   return (
     <div className="min-h-screen bg-[var(--pepe-black)]">
@@ -164,7 +171,7 @@ export default async function TrainingPage({
 
           {/* Zielgruppen dienen als Filter und leben deshalb in der Komponente,
               nicht mehr als eigene Legende darüber. */}
-          <CourseScheduleGrid programm={programm} lang={lang} />
+          <CourseScheduleGrid programm={programm} lang={lang} eigeneBuchung={regeln !== null} />
 
           {/* Hinweis-Box.
               Achtung: max-w-3xl greift hier nicht, tokens.css setzt
@@ -178,14 +185,14 @@ export default async function TrainingPage({
                     <span className="font-bold text-[var(--pepe-white)]">{t.schedule.aircrobaticsNoteA}</span>{' '}
                     {t.schedule.aircrobaticsNoteB}{' '}
                     <a
-                      href="https://aircrobaticstudios.de/"
+                      href={AIRCROBATIC.uebersicht}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-[var(--pepe-accent-text)] font-semibold hover:underline"
                     >
                       aircrobaticstudios.de ↗
                     </a>{' '}
-                    {t.schedule.aircrobaticsNoteD}
+                    {!regeln && t.schedule.aircrobaticsNoteD}
                   </p>
                   <p className="text-[var(--pepe-t80)]">
                     <span className="font-bold text-[var(--pepe-white)]">{t.schedule.trickingNoteA}</span>{' '}
@@ -193,7 +200,7 @@ export default async function TrainingPage({
                   </p>
                   <p className="text-[var(--pepe-t80)]">
                     <span className="font-bold text-[var(--pepe-accent-text)]">{t.schedule.dropInNoteA}</span>{' '}
-                    {t.schedule.dropInNoteB}
+                    {regeln ? t.schedule.dropInNoteEigen : t.schedule.dropInNoteB}
                   </p>
                 </div>
               </div>
@@ -213,7 +220,7 @@ export default async function TrainingPage({
               {t.booking.title}
             </h2>
             <p className="text-[var(--pepe-t80)] text-sm md:text-base max-w-xl mx-auto">
-              {t.booking.text}
+              {regeln ? t.booking.eigenIntro : t.booking.text}
             </p>
           </div>
 
@@ -224,10 +231,10 @@ export default async function TrainingPage({
                 {t.booking.eversportsTitle}
               </h3>
               <p className="text-[var(--pepe-t80)] text-sm leading-relaxed flex-1">
-                {t.booking.eversportsText}
+                {regeln ? t.booking.eigenText : t.booking.eversportsText}
               </p>
               <p className="mt-5 text-xs font-bold uppercase tracking-widest text-[var(--pepe-accent-text)]">
-                ↓ {t.booking.widgetLabel}
+                ↓ {regeln ? t.booking.eigenLabel : t.booking.widgetLabel}
               </p>
             </div>
 
@@ -236,23 +243,27 @@ export default async function TrainingPage({
                 {t.booking.aircroTitle}
               </h3>
               <p className="text-[var(--pepe-t80)] text-sm leading-relaxed flex-1">
-                {t.booking.aircroText}
+                {regeln ? t.booking.aircroTextEigen : t.booking.aircroText}
               </p>
               <div className="mt-5">
                 <a
-                  href="https://aircrobaticstudios.de/"
+                  href={AIRCROBATIC.uebersicht}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <Button variant="secondary" size="md">{t.booking.aircroCta}</Button>
+                  <Button variant="secondary" size="md" className="h-auto min-h-11 !whitespace-normal">{t.booking.aircroCta}</Button>
                 </a>
               </div>
             </div>
           </div>
 
-          {/* Eversports-Widget */}
+          {/* Eigener Kursplan, ohne Schalter weiter das Eversports-Widget */}
           <div className="max-w-5xl mx-auto rounded-2xl border border-[var(--pepe-gold)]/40 bg-[var(--pepe-ink)] p-3 md:p-5 shadow-[0_8px_40px_rgba(0,0,0,0.5),0_0_24px_var(--pepe-gold-glow)]">
-            <EversportsWidget widgetId="02edab2c-44b5-47ec-9bbe-d915ce46a864" />
+            {regeln ? (
+              <KursplanAufSeite lang={lang} wochenVoraus={regeln.wochenVoraus} partner={partnerTermine(programm)} />
+            ) : (
+              <EversportsWidget widgetId="02edab2c-44b5-47ec-9bbe-d915ce46a864" />
+            )}
           </div>
 
           {/* Wellpass / USC in Vorbereitung */}

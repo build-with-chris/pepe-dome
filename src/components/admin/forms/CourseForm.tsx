@@ -690,7 +690,7 @@ export default function CourseForm({
             Buchung
           </h2>
           <p className="text-[11px] leading-relaxed text-white/45 mt-2">
-            Leer lassen, wenn der Kurs wie üblich über Eversports gebucht wird. Nur
+            Leer lassen, wenn der Kurs wie üblich bei uns gebucht wird. Nur
             ausfüllen, wenn die Buchung woanders läuft, wie bei Aircrobatics.
           </p>
         </div>
@@ -728,7 +728,7 @@ export default function CourseForm({
               id="bookingNote"
               value={data.bookingNote}
               onChange={(e) => update('bookingNote', e.target.value)}
-              placeholder="z.B. Läuft nicht über Eversports"
+              placeholder="z.B. Diesen Kurs veranstaltet unser Partner"
               inputSize="lg"
             />
           </div>

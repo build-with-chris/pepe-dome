@@ -79,7 +79,7 @@ Oben rechts **Neuer Kurs**. Die Felder von oben nach unten:
 
 **Inhalte** — Drei bis sechs Stichpunkte fürs Detail-Fenster. Leere Zeilen werden beim Speichern verworfen, man muss sie nicht wegräumen.
 
-**Buchung** — Leer lassen. Nur ausfüllen, wenn der Kurs *nicht* über Eversports läuft. Beispiel Luftakrobatik: Buchung geht über Aircrobatic Studios, deshalb steht dort ein Link.
+**Buchung** — Leer lassen. Nur ausfüllen, wenn ein Partner den Kurs selbst verkauft. Beispiel Luftakrobatik: Dort steht `https://aircrobaticstudios.de/`, und die Website leitet je Wochentag gleich zur richtigen Anmeldung weiter. Eine genauere Adresse geht vor.
 
 **Reihenfolge** — Kleinere Zahl steht weiter vorn in der Kursübersicht. Die vorhandenen Kurse sind in Zehnerschritten nummeriert (10, 20, 30…), damit man etwas dazwischenschieben kann, ohne alles umzunummerieren.
 

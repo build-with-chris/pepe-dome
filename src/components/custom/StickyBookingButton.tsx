@@ -5,7 +5,7 @@
  *
  * - Erscheint, sobald der User aus dem Buchungsbereich (#buchung) gescrollt ist
  * - Versteckt sich wieder, wenn der Buchungsbereich im Viewport ist
- * - Scrollt smooth zurück zum Eversports-Widget
+ * - Scrollt smooth zurück zum Buchungsbereich
  * - Mobile- und Desktop-tauglich (bottom-right, mit safe-area-Padding)
  */
 

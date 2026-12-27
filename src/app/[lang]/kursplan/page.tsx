@@ -14,6 +14,8 @@ import { ladeKursplan } from '@/lib/buchung/kursplan'
 import { ladeRegeln } from '@/lib/buchung/regeln'
 import { buchungAktiv } from '@/lib/buchung/schalter'
 import { berlinTag, berlinZuUtc, plusTage } from '@/lib/buchung/zeit'
+import { getKursprogramm } from '@/lib/db-courses'
+import { partnerTermine } from '@/lib/partner-kurse'
 import { pageMetadata } from '@/lib/seo'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +26,7 @@ const content: Record<Locale, Record<'title' | 'metaTitle' | 'description' | 'su
     metaTitle: 'Kursplan und Buchung',
     description: 'Kurse im Pepe Dome im Ostpark München: Termine, freie Plätze und Buchung für Akrobatik, Capoeira und Kinderkurse.',
     subtitle: 'Such dir einen Termin aus und buch deinen Platz direkt hier.',
-    partner: 'Die Luftakrobatik-Kurse von Aircrobatic Studios stehen nicht in diesem Plan. Du buchst sie direkt beim Partner.',
+    partner: 'Die Luftakrobatik-Kurse von Aircrobatic Studios sind mit einem gestrichelten Rand markiert. Ein Klick führt dich direkt zur Anmeldung beim Partner.',
     partnerLink: 'Mehr dazu auf der Trainingsseite',
   },
   en: {
@@ -32,7 +34,7 @@ const content: Record<Locale, Record<'title' | 'metaTitle' | 'description' | 'su
     metaTitle: 'Class schedule and booking',
     description: 'Classes at the Pepe Dome in Ostpark, Munich: dates, available places and booking for acrobatics, capoeira and children’s classes.',
     subtitle: 'Choose a class and book your place right here.',
-    partner: 'The aerial classes by Aircrobatic Studios are not part of this schedule. You book them directly with our partner.',
+    partner: 'The aerial classes by Aircrobatic Studios have a dashed border. A click takes you straight to our partner’s booking page.',
     partnerLink: 'More on the training page',
   },
 }
@@ -56,9 +58,10 @@ export default async function KursplanSeite({ params, searchParams }: Props) {
   const { termin } = await searchParams
 
   const heute = berlinTag(new Date())
-  const [termine, regeln] = await Promise.all([
+  const [termine, regeln, programm] = await Promise.all([
     ladeKursplan(berlinZuUtc(heute, '00:00'), berlinZuUtc(plusTage(heute, 7), '00:00')),
     ladeRegeln(db),
+    getKursprogramm(),
   ])
   // Gleiche Form wie aus der Route, mit der die weiteren Wochen kommen.
   const ersteWoche = JSON.parse(JSON.stringify(termine)) as Termin[]
@@ -74,6 +77,7 @@ export default async function KursplanSeite({ params, searchParams }: Props) {
             ersteWoche={ersteWoche}
             wochenVoraus={regeln.wochenVoraus}
             startTermin={typeof termin === 'string' ? termin : null}
+            partner={partnerTermine(programm)}
           />
           <p className="mt-10 max-w-[44rem] text-[var(--pepe-t80)]">
             {c.partner}{' '}

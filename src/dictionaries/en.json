@@ -607,6 +607,10 @@
       "text": "Our classes run on two platforms, depending on which class you want to join.",
       "eversportsTitle": "Pepe Dome classes",
       "eversportsText": "Capoeira, kids' acrobatics and Urban Acrobatics are booked via Eversports. Trial class, single session or pass: you'll see live availability in the calendar below. Dropping in works too, just pay cash on site.",
+      "eigenIntro": "You book our own classes right here, and the aerial classes with our partner.",
+      "eigenText": "Capoeira, kids' acrobatics and Urban Acrobatics can be booked right here. The schedule below shows the next dates and available places. Dropping in works too, just pay cash on site.",
+      "eigenLabel": "Class schedule with booking",
+      "aircroTextEigen": "The aerial classes on Mondays and Wednesdays are run by our partner Aircrobatic Studios. You book directly with them. In the schedule, one click takes you to the right booking page.",
       "aircroTitle": "Aerial acrobatics (Aircrobatics)",
       "aircroText": "The aerial classes on Mondays and Wednesdays are run by our partner Aircrobatic Studios. Book directly with them, not via Eversports.",
       "aircroCta": "Book at Aircrobatic Studios ↗",
@@ -645,6 +649,7 @@
       "trickingNoteA": "Thursday:",
       "trickingNoteB": "Tricking & breaking planned, dates to follow.",
       "dropInNoteA": "Drop-in welcome:",
+      "dropInNoteEigen": "You can currently join any class spontaneously and pay in cash on site. We prefer that you book online first though, so we know who's coming.",
       "dropInNoteB": "You can currently join any class spontaneously and pay in cash on site. We prefer bookings via Eversports though, so we know in advance who's coming."
     },
     "specials": {

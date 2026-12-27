@@ -70,6 +70,7 @@ type Labels = {
   leerReset: string
   hinweisA: string
   hinweisLink: string
+  hinweisLinkEigen: string
   hinweisB: string
   detailsZu: (titel: string) => string
   gruppeFilter: string
@@ -94,6 +95,7 @@ const LABELS: Record<'de' | 'en', Labels> = {
     leerReset: 'Alle Kurse zeigen',
     hinweisA: 'Klick auf einen Kurs, dann siehst du alles dazu. Gebucht wird weiter unten über das',
     hinweisLink: 'Eversports-Widget',
+    hinweisLinkEigen: 'Buchungsformular',
     hinweisB: 'Schnuppern geht jederzeit.',
     detailsZu: (t: string) => `Details zu ${t} anzeigen`,
     gruppeFilter: 'Nach Zielgruppe filtern',
@@ -114,6 +116,7 @@ const LABELS: Record<'de' | 'en', Labels> = {
     leerReset: 'Show all classes',
     hinweisA: 'Click a class to see everything about it. Booking happens below through the',
     hinweisLink: 'Eversports widget',
+    hinweisLinkEigen: 'booking calendar',
     hinweisB: 'You can always come try a session first.',
     detailsZu: (t: string) => `Show details for ${t}`,
     gruppeFilter: 'Filter by age group',
@@ -424,9 +427,12 @@ function Wochenplan({
 export default function CourseScheduleGrid({
   programm,
   lang = 'de',
+  eigeneBuchung = false,
 }: {
   programm: Kursprogramm
   lang?: 'de' | 'en'
+  /** Gebucht wird über den eigenen Kursplan statt über Eversports. */
+  eigeneBuchung?: boolean
 }) {
   const t = LABELS[lang]
   const [view, setView] = useState<View>('kurse')
@@ -588,7 +594,7 @@ export default function CourseScheduleGrid({
           onClick={scrollToBuchung}
           className="text-[var(--pepe-accent-text)] font-semibold underline-offset-2 hover:underline cursor-pointer"
         >
-          {t.hinweisLink}
+          {eigeneBuchung ? t.hinweisLinkEigen : t.hinweisLink}
         </button>
         . {t.hinweisB}
       </p>
@@ -627,7 +633,7 @@ export default function CourseScheduleGrid({
         />
       )}
 
-      <CourseDetailModal kurs={selectedKurs} lang={lang} onClose={closeKurs} />
+      <CourseDetailModal kurs={selectedKurs} lang={lang} eigeneBuchung={eigeneBuchung} onClose={closeKurs} />
     </>
   )
 }

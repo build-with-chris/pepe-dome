@@ -2,24 +2,28 @@
 
 /**
  * CourseDetailModal
- * Zeigt die Details eines Kurses. Buchung läuft über das Eversports-Widget
- * im Buchungsbereich (#buchung) der Trainings-Seite.
+ * Zeigt die Details eines Kurses. Gebucht wird im Buchungsbereich (#buchung)
+ * der Trainings-Seite: über den eigenen Kursplan, wenn BUCHUNG_AKTIV gesetzt
+ * ist, sonst über Eversports. Kurse von Partnern führen direkt zu deren Anmeldung.
  */
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import { weekdayName, zeitspanne, type Kurs } from '@/lib/course-types'
+import { partnerLink } from '@/lib/partner-kurse'
 
 type CopyState = 'idle' | 'copied'
 
 export default function CourseDetailModal({
   kurs,
   lang = 'de',
+  eigeneBuchung = false,
   onClose,
 }: {
   /** Trägt seine Wochentermine selbst, siehe src/lib/course-types.ts. */
   kurs: Kurs | null
   lang?: 'de' | 'en'
+  eigeneBuchung?: boolean
   onClose: () => void
 }) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
@@ -74,7 +78,24 @@ export default function CourseDetailModal({
     }
   }
 
-  // Modal schließen + zum Eversports-Widget scrollen
+  // Läuft der Kurs an mehreren Tagen und hat der Partner je Tag eine eigene
+  // Anmeldeseite, bekommt jeder Tag seinen Knopf.
+  const mail = kurs.bookingUrl?.startsWith('mailto:') ?? false
+  const tagesLinks = kurs.bookingUrl
+    ? [...new Set(kurs.slots.map((s) => s.weekday))].map((weekday) => ({
+        weekday,
+        url: partnerLink(kurs.bookingUrl!, weekday),
+      }))
+    : []
+  const jeTag = new Set(tagesLinks.map((l) => l.url)).size > 1
+  const partnerKnoepfe = jeTag
+    ? tagesLinks.map(({ weekday, url }) => ({
+        url,
+        text: lang === 'en' ? `Book for ${weekdayName(weekday, lang)}` : `Für ${weekdayName(weekday, lang)} anmelden`,
+      }))
+    : [{ url: tagesLinks[0]?.url ?? kurs.bookingUrl ?? '', text: kurs.bookingLabel ?? 'Direkt buchen' }]
+
+  // Modal schließen und zum Buchungsbereich scrollen
   function handleBookingClick() {
     onClose()
     // Kurzer Timeout, damit das Modal erst sauber zu ist bevor wir scrollen
@@ -243,7 +264,7 @@ export default function CourseDetailModal({
         </div>
 
         {/* Buchungs-CTA — entweder externer Buchungs-Link (mailto/https)
-            oder Standard: zum Eversports-Widget oben scrollen. */}
+            oder Standard: zum Buchungsbereich der Seite scrollen. */}
         <div className="p-6 md:p-8 bg-gradient-to-br from-[var(--pepe-gold)]/10 to-transparent">
           {kurs.bookingUrl ? (
             // ─── Externer Buchungs-Flow (z.B. Aircrobatics, Holi Poldini) ───
@@ -253,31 +274,38 @@ export default function CourseDetailModal({
                   {kurs.bookingUrl.startsWith('mailto:') ? 'Per E-Mail anmelden' : 'Direkt beim Anbieter buchen'}
                 </h3>
                 <p className="text-[var(--pepe-t64)] text-sm">
-                  {kurs.bookingNote ?? `Dieser Kurs läuft nicht über Eversports. Buchung direkt hier:`}
+                  {kurs.bookingNote ?? `Diesen Kurs buchst du direkt beim Anbieter:`}
                 </p>
                 <p className="text-[var(--pepe-accent-text)] text-sm font-mono mt-1 break-all">
                   {kurs.bookingUrl.replace(/^mailto:/, '').replace(/^https?:\/\//, '')}
                 </p>
               </div>
-              <a
-                href={kurs.bookingUrl}
-                target={kurs.bookingUrl.startsWith('mailto:') ? undefined : '_blank'}
-                rel={kurs.bookingUrl.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-[var(--pepe-black)] rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
-              >
-                <span aria-hidden="true">{kurs.bookingUrl.startsWith('mailto:') ? '✉️' : '↗'}</span>
-                <span>{kurs.bookingLabel ?? 'Direkt buchen'}</span>
-              </a>
+              <div className="flex flex-col gap-3">
+                {partnerKnoepfe.map((knopf) => (
+                  <a
+                    key={knopf.url}
+                    href={knopf.url}
+                    target={mail ? undefined : '_blank'}
+                    rel={mail ? undefined : 'noopener noreferrer'}
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-[var(--pepe-black)] rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
+                  >
+                    <span aria-hidden="true">{mail ? '✉️' : '↗'}</span>
+                    <span>{knopf.text}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           ) : (
-            // ─── Standard: Eversports-Widget (alle anderen Kurse) ───
+            // ─── Standard: Buchungsbereich der Seite (alle anderen Kurse) ───
             <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between">
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-1">
                   Bereit zum Mitmachen?
                 </h3>
                 <p className="text-[var(--pepe-t64)] text-sm">
-                  Buche diesen Kurs direkt über Eversports: Schnupperstunde, Einzelstunde oder Karte.
+                  {eigeneBuchung
+                    ? 'Such dir im Kursplan einen Termin aus und buch deinen Platz direkt hier.'
+                    : 'Buche diesen Kurs direkt über Eversports: Schnupperstunde, Einzelstunde oder Karte.'}
                 </p>
               </div>
               <button

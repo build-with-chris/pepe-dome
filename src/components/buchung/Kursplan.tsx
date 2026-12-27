@@ -3,13 +3,16 @@
 /**
  * Kursplan: immer sieben Tage ab heute, wochenweise weiter. So steht nie ein
  * vergangener Tag darin, und auch am Sonntag ist die erste Seite nicht leer.
+ *
+ * Kurse von Partnern stehen mit im Plan, führen aber direkt zu deren Anmeldung.
  */
 
 import { useId, useRef, useState } from 'react'
 import type { CourseArea } from '@prisma/client'
 import type { Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
-import { berlinTag, berlinUhrzeit, plusTage, type Tag } from '@/lib/buchung/zeit'
+import { berlinTag, berlinUhrzeit, plusTage, wochentag, type Tag } from '@/lib/buchung/zeit'
+import type { PartnerTermin } from '@/lib/partner-kurse'
 import { BESCHRIFTUNG, EINGABE, Fehler, KNOPF_ZWEIT } from './bausteine'
 import BuchungsDialog from './BuchungsDialog'
 import { BEREICHE, LAGE_FARBE, lageText, type Termin } from './typen'
@@ -30,6 +33,9 @@ const texte = {
     heute: 'Heute',
     zeit: (von: string, bis: string) => `${von} bis ${bis} Uhr`,
     mit: 'mit',
+    partner: 'Beim Partner buchen',
+    partnerHinweis: 'Termine und Plätze siehst du dort',
+    neuesFenster: 'öffnet eine andere Website',
   },
   en: {
     zurueck: 'Previous week',
@@ -46,6 +52,9 @@ const texte = {
     heute: 'Today',
     zeit: (von: string, bis: string) => `${von} to ${bis}`,
     mit: 'with',
+    partner: 'Book with our partner',
+    partnerHinweis: 'Dates and places are shown there',
+    neuesFenster: 'opens another website',
   },
 }
 
@@ -61,6 +70,7 @@ export default function Kursplan({
   ersteWoche,
   wochenVoraus,
   startTermin,
+  partner = [],
 }: {
   lang: Locale
   heute: Tag
@@ -69,6 +79,8 @@ export default function Kursplan({
   wochenVoraus: number
   /** Aus ?termin=, etwa über einen Link in einer Mail. */
   startTermin: string | null
+  /** Wöchentliche Kurse, die ein Partner selbst verkauft. */
+  partner?: PartnerTermin[]
 }) {
   const t = texte[lang]
   const trainerId = useId()
@@ -107,7 +119,14 @@ export default function Kursplan({
 
   const tage = Array.from({ length: 7 }, (_, i) => plusTage(heute, woche * 7 + i))
   const sichtbar = termine.filter((x) => (!bereich || x.area === bereich) && (!trainer || x.trainer === trainer))
-  const alleTrainer = [...new Set([...termine.map((x) => x.trainer), ...(trainer ? [trainer] : [])])].sort()
+  const sichtbarePartner = partner.filter(
+    (x) =>
+      (!bereich || bereich === 'AKROBATIK' || (bereich === 'KINDER' && x.fuerKinder)) &&
+      (!trainer || x.anbieter === trainer)
+  )
+  const alleTrainer = [
+    ...new Set([...termine.map((x) => x.trainer), ...partner.map((x) => x.anbieter), ...(trainer ? [trainer] : [])]),
+  ].sort()
   const bereiche = Object.entries(BEREICHE[lang]) as [CourseArea, string][]
 
   return (
@@ -179,10 +198,10 @@ export default function Kursplan({
         </p>
       )}
 
-      {sichtbar.length === 0 ? (
+      {sichtbar.length + sichtbarePartner.length === 0 ? (
         <div className="grid justify-items-start gap-4 rounded-xl border border-[var(--pepe-line)] bg-[var(--pepe-ink)] p-6 text-[var(--pepe-t80)]">
-          <p>{termine.length === 0 ? t.leer : t.leerFilter}</p>
-          {termine.length > 0 && (
+          <p>{termine.length + partner.length === 0 ? t.leer : t.leerFilter}</p>
+          {termine.length + partner.length > 0 && (
             <button
               type="button"
               onClick={() => {
@@ -198,7 +217,19 @@ export default function Kursplan({
       ) : (
         <ol aria-busy={laedt} className={`grid gap-6 lg:grid-cols-7 lg:gap-3 ${laedt ? 'opacity-60' : ''}`}>
           {tage.map((tag) => {
-            const amTag = sichtbar.filter((x) => berlinTag(new Date(x.beginn)) === tag)
+            // Eigene und Partnerkurse zusammen nach Uhrzeit.
+            const amTag = [
+              ...sichtbar
+                .filter((x) => berlinTag(new Date(x.beginn)) === tag)
+                .map((x) => ({
+                  id: x.id,
+                  um: berlinUhrzeit(new Date(x.beginn)),
+                  karte: <TerminKarte lang={lang} termin={x} onKlick={() => zeige(x.id)} />,
+                })),
+              ...sichtbarePartner
+                .filter((x) => x.weekday === wochentag(tag))
+                .map((x) => ({ id: x.id, um: x.von, karte: <PartnerKarte lang={lang} termin={x} /> })),
+            ].sort((a, b) => a.um.localeCompare(b.um))
             return (
               // Leere Tage nur im Raster zeigen, in der Liste kosten sie bloß Weg.
               <li key={tag} className={`min-w-0 ${amTag.length === 0 ? 'hidden lg:block' : ''}`}>
@@ -210,9 +241,7 @@ export default function Kursplan({
                 </h3>
                 <ul className="grid gap-3">
                   {amTag.map((x) => (
-                    <li key={x.id}>
-                      <TerminKarte lang={lang} termin={x} onKlick={() => zeige(x.id)} />
-                    </li>
+                    <li key={x.id}>{x.karte}</li>
                   ))}
                 </ul>
               </li>
@@ -234,6 +263,28 @@ export default function Kursplan({
         />
       )}
     </div>
+  )
+}
+
+function PartnerKarte({ lang, termin }: { lang: Locale; termin: PartnerTermin }) {
+  const t = texte[lang]
+  return (
+    <a
+      href={termin.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="grid w-full gap-1 rounded-xl border border-dashed border-[var(--pepe-line-light)] p-4 text-left text-sm break-words hyphens-auto text-[var(--pepe-t80)] transition-colors hover:border-[var(--pepe-accent-text)] lg:p-3"
+    >
+      <span className="font-medium text-[var(--pepe-white)]">{t.zeit(termin.von, termin.bis)}</span>
+      <span className="text-base font-bold text-[var(--pepe-white)]">{termin.kurs}</span>
+      <span>{termin.anbieter}</span>
+      {termin.alter && <span>{termin.alter}</span>}
+      <span className="font-semibold text-[var(--pepe-accent-text)]">
+        {t.partner} <span aria-hidden="true">↗</span>
+        <span className="sr-only">, {t.neuesFenster}</span>
+      </span>
+      <span>{t.partnerHinweis}</span>
+    </a>
   )
 }
 
