@@ -159,7 +159,7 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
                   {lang === 'en' ? 'Cancel contracts here' : 'Verträge hier kündigen'}
                 </Link>
                 <Link href={`${href('/vertrag')}?art=widerruf`} className="footer-legal-link">
-                  {lang === 'en' ? 'Withdrawal' : 'Widerruf'}
+                  {lang === 'en' ? 'Withdraw from contract' : 'Vertrag widerrufen'}
                 </Link>
               </>
             )}

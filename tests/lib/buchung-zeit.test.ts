@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { berlinTag, berlinZuUtc, monatsgrenzen, plusMonate, plusTage, terminText, wochentag } from '@/lib/buchung/zeit'
 import { planeTermine } from '@/lib/buchung/termine'
 import { gueltigBis, wechselEintrag } from '@/lib/buchung/karten'
-import { bestaetigungsMail, stornoMail } from '@/lib/buchung/mails'
+import { aboMail, bestaetigungsMail, stornoMail } from '@/lib/buchung/mails'
 import { kuendigungsTermin, mindestlaufzeitEnde } from '@/lib/buchung/abo'
 import { buchungAktiv, stripeBereit } from '@/lib/buchung/schalter'
 
@@ -94,6 +94,27 @@ describe('Mails', () => {
     const m = stornoMail(person, termin, { grund: 'ABSAGE', folge: null, hinweis: 'Trainer krank' })
     expect(m.subject).toContain('Kurs fällt aus')
     expect(m.text).toContain('Trainer krank')
+  })
+
+  it('nennt zum Start des Abos Laufzeit und Weg zur Kündigung', () => {
+    const abo = {
+      name: 'Capoeira',
+      priceCent: 4000,
+      bookingsPerMonth: 4,
+      startedAt: new Date('2027-01-12T12:00:00Z'),
+      minTermEnd: mindestlaufzeitEnde(new Date('2027-01-12T12:00:00Z'), 3),
+    }
+    const mit = aboMail({ ...person, kind: 'Mia' }, { art: 'START', abo }).text
+    for (const teil of ['Für: Mia', '40,00 € im Monat', '4 im Monat', 'Mindestlaufzeit: bis 12. April 2027', 'frühestens zum 12. April 2027', '/de/vertrag']) {
+      expect(mit.replace(/\u00a0/g, ' ')).toContain(teil)
+    }
+    const ohne = aboMail({ ...person, locale: 'en' }, { art: 'START', abo: { ...abo, bookingsPerMonth: null, minTermEnd: null } }).text
+    expect(ohne).toContain('Minimum term: none')
+    expect(ohne).toContain('Bookings: unlimited')
+    expect(ohne).not.toContain('at the earliest')
+    expect(ohne).toContain('/en/vertrag')
+    expect(`${mit}${ohne}`).not.toMatch(/[–—]/)
+    expect(aboMail(person, { art: 'ENDE', abo }).text).not.toContain('Mindestlaufzeit')
   })
 })
 

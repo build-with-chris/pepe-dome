@@ -10,7 +10,7 @@ Eigene Buchung statt Eversports. Warum sie so gebaut ist, steht in [specs/kursbu
 | Trainerbereich, Verwaltung im Admin | gebaut, lokal geprüft |
 | Zahlung, Karten und Abos über Stripe | gebaut, am 27.12.2026 in der Stripe-Sandbox des Vereins geprüft: Kauf, abgelehnte Karte, Abbruch, Erstattung, Abo, Kündigung, Pause, gescheiterte Folgezahlung. Noch nicht mit echtem Geld |
 | Urban Sports Club, Wellpass | nur Eintrag von Hand. Es gibt keine Verbindung zu den Anbietern |
-| Produktion | Migration nicht eingespielt, Schalter aus |
+| Produktion | Datenbank und Stripe am 27.12.2026 eingerichtet, Schalter aus. Rechtstexte noch nicht geprüft |
 
 ## Einschalten
 

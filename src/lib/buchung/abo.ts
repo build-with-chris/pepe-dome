@@ -56,7 +56,7 @@ export async function gleicheAboAb(stripeSubscriptionId: string): Promise<Member
   const abo = await transaktion(async (tx) => {
     const vorher = await tx.membership.findFirst({
       where: { OR: [{ stripeSubscriptionId: s.id }, ...(membershipId ? [{ id: membershipId }] : [])] },
-      include: { customer: true, product: true },
+      include: { customer: true, product: true, participant: true },
     })
     if (!vorher) return null
     await tx.$queryRaw`SELECT id FROM memberships WHERE id = ${vorher.id} FOR UPDATE`
@@ -85,7 +85,7 @@ export async function gleicheAboAb(stripeSubscriptionId: string): Promise<Member
         key: `abo:${neu.id}:${key}`,
         kind: 'abo',
         an: vorher.customer.email,
-        mail: aboMail(vorher.customer, { art, name: neu.name, priceCent: neu.priceCent, endet }),
+        mail: aboMail({ ...vorher.customer, kind: vorher.participant?.firstName }, { art, abo: neu, endet }),
       })
     if (status === 'AKTIV') await melde('START', 'start')
     if (status === 'ZAHLUNG_FEHLGESCHLAGEN' && jetzt.status !== status) {

@@ -46,7 +46,7 @@ describe('Links zur Kursbuchung', () => {
     expect(screen.getByRole('link', { name: 'Kursplan' })).toHaveAttribute('href', '/de/kursplan')
     expect(screen.getByRole('link', { name: 'Mein Konto' })).toHaveAttribute('href', '/de/konto')
     expect(screen.getByRole('link', { name: 'Verträge hier kündigen' })).toHaveAttribute('href', '/de/vertrag')
-    expect(screen.getByRole('link', { name: 'Widerruf' })).toHaveAttribute('href', '/de/vertrag?art=widerruf')
+    expect(screen.getByRole('link', { name: 'Vertrag widerrufen' })).toHaveAttribute('href', '/de/vertrag?art=widerruf')
   })
 
   it('stehen auf englischen Seiten auf Englisch', () => {

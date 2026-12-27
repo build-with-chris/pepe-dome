@@ -23,6 +23,8 @@ export function basisUrl(env: Record<string, string | undefined> = process.env):
 }
 
 export const kontoUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/konto`
+/** Kündigen und widerrufen ohne Anmeldung. */
+export const vertragUrl = (locale: string) => `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/vertrag`
 export const terminUrl = (locale: string, sessionId: string) =>
   `${basisUrl()}/${locale === 'en' ? 'en' : 'de'}/kursplan?termin=${sessionId}`
 
@@ -285,30 +287,68 @@ export function erstattungsMail(p: MailPerson, o: { name: string; betragCent: nu
   ])
 }
 
+export interface MailAbo {
+  name: string
+  priceCent: number
+  /** Buchungen im Monat, null = ohne Begrenzung. */
+  bookingsPerMonth: number | null
+  startedAt: Date
+  minTermEnd: Date | null
+}
+
+/** Was vereinbart ist und wie man kündigt. Die Mail bleibt als Nachweis beim Kunden. */
+function aboBedingungen(p: MailPerson, abo: MailAbo): Block[] {
+  const en = p.locale === 'en'
+  const preis = euro(abo.priceCent, en ? 'en' : 'de')
+  const n = abo.bookingsPerMonth
+  const mindestens = abo.minTermEnd ? datumText(abo.minTermEnd, p.locale) : null
+  const zeilen: [string, string][] = [
+    [en ? 'Price' : 'Preis', en ? `${preis} per month, paid in advance` : `${preis} im Monat, im Voraus`],
+    [
+      en ? 'Bookings' : 'Buchungen',
+      n === null ? (en ? 'unlimited' : 'ohne Begrenzung') : en ? `${n} per month` : `${n} im Monat`,
+    ],
+    [en ? 'Start' : 'Beginn', datumText(abo.startedAt, p.locale)],
+    [en ? 'Minimum term' : 'Mindestlaufzeit', mindestens ? `${en ? 'until' : 'bis'} ${mindestens}` : en ? 'none' : 'keine'],
+  ]
+  if (p.kind) zeilen.unshift([en ? 'For' : 'Für', p.kind])
+  const fruehestens = mindestens ? (en ? `, at the earliest on ${mindestens}` : `, frühestens zum ${mindestens}`) : ''
+  return [
+    zeilen,
+    en
+      ? `The membership renews every month until you cancel. You can cancel at any time to the end of a paid month${fruehestens}.`
+      : `Das Abo verlängert sich jeden Monat, bis du kündigst. Du kannst jederzeit zum Ende eines bezahlten Monats kündigen${fruehestens}.`,
+    en
+      ? `You can cancel in your account, or without signing in here: ${vertragUrl(p.locale)}`
+      : `Kündigen kannst du im Konto oder ohne Anmeldung hier: ${vertragUrl(p.locale)}`,
+  ]
+}
+
 export function aboMail(
   p: MailPerson,
-  o: { art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE'; name: string; priceCent: number; endet?: Date | null }
+  o: { art: 'START' | 'ZAHLUNG_FEHLT' | 'KUENDIGUNG' | 'ENDE'; abo: MailAbo; endet?: Date | null }
 ): Mail {
   const en = p.locale === 'en'
-  const preis = `${euro(o.priceCent, en ? 'en' : 'de')} ${en ? 'per month' : 'im Monat'}`
+  const { name } = o.abo
   const ende = o.endet ? datumText(o.endet, p.locale) : ''
   const texte = {
     START: en
-      ? [`Your membership: ${o.name}`, `your membership is active. It costs ${preis}.`]
-      : [`Dein Abo: ${o.name}`, `dein Abo läuft. Es kostet ${preis}.`],
+      ? [`Your membership: ${name}`, 'your membership is active. This is what we agreed:']
+      : [`Dein Abo: ${name}`, 'dein Abo läuft. Das ist vereinbart:'],
     ZAHLUNG_FEHLT: en
-      ? [`Payment failed: ${o.name}`, 'we could not collect the payment for your membership. Please check your payment method in your account. Until then you cannot book new classes with it.']
-      : [`Zahlung fehlgeschlagen: ${o.name}`, 'wir konnten den Beitrag für dein Abo nicht einziehen. Bitte prüfe deine Zahlungsart im Konto. Bis dahin kannst du damit keine neuen Kurse buchen.'],
+      ? [`Payment failed: ${name}`, 'we could not collect the payment for your membership. Please check your payment method in your account. Until then you cannot book new classes with it.']
+      : [`Zahlung fehlgeschlagen: ${name}`, 'wir konnten den Beitrag für dein Abo nicht einziehen. Bitte prüfe deine Zahlungsart im Konto. Bis dahin kannst du damit keine neuen Kurse buchen.'],
     KUENDIGUNG: en
-      ? [`Cancellation confirmed: ${o.name}`, `we have received your cancellation. Your membership ends on ${ende}.`]
-      : [`Kündigung bestätigt: ${o.name}`, `wir haben deine Kündigung erhalten. Dein Abo endet am ${ende}.`],
+      ? [`Cancellation confirmed: ${name}`, `we have received your cancellation. Your membership ends on ${ende}.`]
+      : [`Kündigung bestätigt: ${name}`, `wir haben deine Kündigung erhalten. Dein Abo endet am ${ende}.`],
     ENDE: en
-      ? [`Membership ended: ${o.name}`, 'your membership has ended. No further payments will be collected.']
-      : [`Abo beendet: ${o.name}`, 'dein Abo ist beendet. Es wird nichts mehr abgebucht.'],
+      ? [`Membership ended: ${name}`, 'your membership has ended. No further payments will be collected.']
+      : [`Abo beendet: ${name}`, 'dein Abo ist beendet. Es wird nichts mehr abgebucht.'],
   }[o.art]
   return baueMail(texte[0], texte[0], [
     anrede(p),
     texte[1],
+    ...(o.art === 'START' ? aboBedingungen(p, o.abo) : []),
     { link: kontoUrl(p.locale), label: en ? 'Open account' : 'Zum Konto' },
     gruss(p),
   ])

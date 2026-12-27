@@ -300,6 +300,7 @@ describe('Abo', () => {
     expect((await db.membership.findFirstOrThrow()).status).toBe('AKTIV')
     expect(await db.purchase.count({ where: { stripeInvoiceId: 'in_1', amountCent: 4000 } })).toBe(1)
     expect(await mails('abo')).toHaveLength(1)
+    expect((await mails('abo'))[0].text).toContain('Mindestlaufzeit: keine')
     await expect(
       schliesseAboAb({ customerId: k.id, participantId: null, productId: p.id, locale: 'de' })
     ).rejects.toMatchObject({ code: 'ABO_VORHANDEN' })
