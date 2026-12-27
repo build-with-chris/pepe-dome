@@ -139,6 +139,15 @@ describe('Schalter', () => {
   it('ist ohne Angabe aus und braucht beide Stripe-Schlüssel', () => {
     expect(buchungAktiv({})).toBe(false)
     expect(buchungAktiv({ BUCHUNG_AKTIV: 'true' })).toBe(true)
-    expect(stripeBereit({ STRIPE_SECRET_KEY: 'x' })).toBe(false)
+    expect(stripeBereit({ STRIPE_SECRET_KEY: 'sk_test_x' })).toBe(false)
+    expect(stripeBereit({ STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'whsec_x' })).toBe(true)
+  })
+
+  it('bietet mit dem falschen Stripe-Schlüssel keine Onlinezahlung an', () => {
+    const rest = { STRIPE_WEBHOOK_SECRET: 'whsec_x' }
+    expect(stripeBereit({ ...rest, STRIPE_SECRET_KEY: 'pk_live_x' })).toBe(false)
+    expect(stripeBereit({ STRIPE_SECRET_KEY: 'sk_live_x', STRIPE_WEBHOOK_SECRET: 'we_x' })).toBe(false)
+    expect(stripeBereit({ ...rest, STRIPE_SECRET_KEY: 'sk_test_x', VERCEL_ENV: 'production' })).toBe(false)
+    expect(stripeBereit({ ...rest, STRIPE_SECRET_KEY: 'sk_live_x', VERCEL_ENV: 'production' })).toBe(true)
   })
 })

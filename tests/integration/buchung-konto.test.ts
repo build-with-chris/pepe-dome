@@ -187,8 +187,8 @@ describe('Kursplan', () => {
       stripe: true,
       jetzt: JETZT,
     } as const
-    vi.stubEnv('STRIPE_SECRET_KEY', 'nur-fuer-tests')
-    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'nur-fuer-tests')
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_nur_fuer_tests')
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec_nur_fuer_tests')
     await buche(wunsch)
     expect((await ladeTermin(t.id, b, null, JETZT)).lage).toBe('AUSGEBUCHT')
     const eigen = await ladeTermin(t.id, a, null, JETZT)
