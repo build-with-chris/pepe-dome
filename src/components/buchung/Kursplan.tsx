@@ -321,7 +321,7 @@ function TerminKarte({ lang, termin, onKlick }: { lang: Locale; termin: Termin; 
       <span className={`font-semibold ${LAGE_FARBE[termin.lage]}`}>
         {lageText(lang, termin.lage, termin.freiePlaetze)}
       </span>
-      {termin.hinweis && <span className="text-[var(--pepe-warning)]">{termin.hinweis}</span>}
+      {termin.hinweis && <span className="text-[var(--pepe-warning)]">{kursText(termin.hinweis, lang)}</span>}
     </button>
   )
 }

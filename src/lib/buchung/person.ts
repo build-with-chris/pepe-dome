@@ -1,11 +1,15 @@
-import type { Customer, Participant } from '@prisma/client'
+import type { CourseOffer, Customer, Participant } from '@prisma/client'
 import { transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
 import type { TerminMitKurs } from './plaetze'
 
+/** Workshops sind für Groß und Klein: Man bucht für sich oder für ein Kind. */
+export const kindMoeglich = (offer: Pick<CourseOffer, 'area' | 'forChildren'>): boolean =>
+  offer.forChildren || offer.area === 'WORKSHOP'
+
 /**
  * Wer nimmt teil? Bei Kinderkursen muss ein Kind des eigenen Kontos gewählt
- * sein, bei allen anderen darf keins gewählt sein.
+ * sein, bei Workshops darf es, bei allen anderen darf keins gewählt sein.
  */
 export async function pruefePerson(
   tx: Tx,
@@ -15,11 +19,12 @@ export async function pruefePerson(
 ): Promise<{ customer: Customer; participant: Participant | null }> {
   const customer = await tx.customer.findUnique({ where: { id: customerId } })
   if (!customer || customer.anonymizedAt) throw new BuchungsFehler('NICHT_GEFUNDEN')
-  if (!termin.course.offer?.forChildren) {
-    if (participantId) throw new BuchungsFehler('EINGABE')
+  const { offer } = termin.course
+  if (!participantId) {
+    if (offer?.forChildren) throw new BuchungsFehler('KIND_FEHLT')
     return { customer, participant: null }
   }
-  if (!participantId) throw new BuchungsFehler('KIND_FEHLT')
+  if (!offer || !kindMoeglich(offer)) throw new BuchungsFehler('EINGABE')
   const participant = await tx.participant.findFirst({ where: { id: participantId, customerId } })
   if (!participant) throw new BuchungsFehler('KIND_FEHLT')
   return { customer, participant }

@@ -5,7 +5,9 @@ import type { Locale } from '@/i18n/config'
 import type { Tarif } from '@/lib/buchung/tarife'
 import { terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
-import { AgbHaken, HAKEN, KNOPF, LINK, WAHL } from './bausteine'
+import { kursText } from '@/lib/kurse-en'
+import { EVERSPORTS_UEBERSICHT } from '@/lib/eversports'
+import { AgbHaken, HAKEN, KNOPF, KNOPF_ZWEIT, LINK, WAHL } from './bausteine'
 import type { TerminAntwort } from './typen'
 
 const texte = {
@@ -19,7 +21,9 @@ const texte = {
     unbegrenzt: 'ohne Begrenzung',
     aboFrei: (n: number) => (n === 1 ? 'noch 1 Buchung in diesem Monat' : `noch ${n} Buchungen in diesem Monat`),
     karteFrei: (n: number) => `noch ${n} frei`,
-    keine: 'Für diesen Kurs können wir gerade keine Bezahlart anbieten. Schreib uns bitte an',
+    keine: 'Diesen Kurs buchst du zurzeit noch über Eversports. Bei Fragen schreib uns an',
+    eversports: 'Bei Eversports buchen',
+    neuesFenster: 'öffnet eine andere Website',
     absageBis: (bis: string) => `Du kannst bis ${bis} kostenlos absagen.`,
     fristVorbei: 'Die Frist für eine kostenlose Absage ist schon vorbei. Buch bitte nur, wenn du sicher kommst.',
     keinGeld: 'Sagst du ab, bekommst du dein Geld nicht zurück.',
@@ -38,7 +42,9 @@ const texte = {
     unbegrenzt: 'unlimited',
     aboFrei: (n: number) => (n === 1 ? '1 booking left this month' : `${n} bookings left this month`),
     karteFrei: (n: number) => (n === 1 ? '1 credit left' : `${n} credits left`),
-    keine: 'We cannot offer a payment option for this class right now. Please write to us at',
+    keine: 'For now, this class is still booked via Eversports. If you have questions, write to us at',
+    eversports: 'Book on Eversports',
+    neuesFenster: 'opens another website',
     absageBis: (bis: string) => `You can cancel free of charge until ${bis}.`,
     fristVorbei: 'The free cancellation period is already over. Please only book if you are sure you will come.',
     keinGeld: 'If you cancel, you will not get your money back.',
@@ -50,6 +56,26 @@ const texte = {
 }
 
 const schluessel = (t: Tarif) => `${t.art}:${t.id}`
+
+/** Ohne Einzelpreis lässt sich ein Kurs hier noch nicht buchen, etwa der Kinderkurs. */
+export function NochBeiEversports({ lang }: { lang: Locale }) {
+  const t = texte[lang]
+  return (
+    <div className="grid justify-items-start gap-4">
+      <p>
+        {t.keine}{' '}
+        <a href="mailto:info@pepe-dome.de" className={LINK}>
+          info@pepe-dome.de
+        </a>
+        .
+      </p>
+      <a href={EVERSPORTS_UEBERSICHT} target="_blank" rel="noopener noreferrer" className={KNOPF_ZWEIT}>
+        {t.eversports} <span aria-hidden="true">↗</span>
+        <span className="sr-only">, {t.neuesFenster}</span>
+      </a>
+    </div>
+  )
+}
 
 /** Bezahlart, Zustimmung und Knopf. Gesendet wird im Dialog darüber. */
 export default function BuchenFormular({
@@ -70,17 +96,7 @@ export default function BuchenFormular({
   // Verschwindet die gewählte Bezahlart beim Nachladen, gilt wieder die erste.
   const tarif = termin.tarife.find((x) => schluessel(x) === wahl) ?? termin.tarife[0]
 
-  if (!tarif) {
-    return (
-      <p>
-        {t.keine}{' '}
-        <a href="mailto:info@pepe-dome.de" className={LINK}>
-          info@pepe-dome.de
-        </a>
-        .
-      </p>
-    )
-  }
+  if (!tarif) return <NochBeiEversports lang={lang} />
 
   const zusatz = (x: Tarif) => {
     if (x.art === 'ABO') return x.frei == null ? t.unbegrenzt : t.aboFrei(x.frei)
@@ -113,7 +129,7 @@ export default function BuchenFormular({
                 {x.art === 'VOR_ORT' && x.priceCent === 0 ? t.kostenlos : t[x.art]}
               </span>
               <span className="block text-sm text-[var(--pepe-t80)]">
-                {x.name}, {zusatz(x)}
+                {kursText(x.name, lang)}, {zusatz(x)}
               </span>
             </span>
           </label>

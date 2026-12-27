@@ -4,6 +4,7 @@ import type { CourseArea, Customer, Prisma } from '@prisma/client'
 import { kostenlosBis } from './buchen'
 import { db } from './db'
 import { BuchungsFehler } from './fehler'
+import { kindMoeglich } from './person'
 import { belegung } from './plaetze'
 import { ladeRegeln, type Regeln } from './regeln'
 import { stripeBereit } from './schalter'
@@ -26,7 +27,10 @@ export interface PlanTermin {
   lage: TerminLage
   /** Nur gesetzt, wenn wenige Plätze frei sind. */
   freiePlaetze: number | null
+  /** Gebucht wird immer für ein Kind. */
   fuerKinder: boolean
+  /** Für sich selbst oder für ein Kind, etwa bei Workshops. */
+  auchKinder: boolean
   urbanSports: boolean
   wellpass: boolean
 }
@@ -57,6 +61,7 @@ function alsPlanTermin(z: Zeile, belegt: number, regeln: Regeln, jetzt: Date): P
     lage,
     freiePlaetze: lage === 'WENIGE' ? frei : null,
     fuerKinder: z.course.offer!.forChildren,
+    auchKinder: !z.course.offer!.forChildren && kindMoeglich(z.course.offer!),
     urbanSports: z.course.offer!.urbanSports,
     wellpass: z.course.offer!.wellpass,
   }

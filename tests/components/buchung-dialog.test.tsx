@@ -46,6 +46,7 @@ function antwort(termin: Partial<TerminAntwort['termin']> = {}, rest: Partial<Te
       lage: 'FREI',
       freiePlaetze: null,
       fuerKinder: false,
+      auchKinder: false,
       urbanSports: false,
       wellpass: false,
       beschreibung: 'Beschreibung',
@@ -153,6 +154,33 @@ describe('BuchungsDialog', () => {
     expect(screen.getByLabelText('Geburtsjahr')).toBeRequired()
     expect(screen.getByLabelText('Telefonnummer für den Notfall')).toBeRequired()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+  })
+
+  it('bietet beim Workshop erst einen selbst und dann ein Kind an', async () => {
+    server([antwort({ auchKinder: true }, { kinder: [{ id: 'a', firstName: 'Ada', birthYear: 2015 }] })], async () =>
+      json(200, { data: { buchung: 'b1', weiter: null } })
+    )
+    oeffne()
+    expect(await screen.findByRole('radio', { name: 'Für mich' })).toBeChecked()
+    expect(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Ada (2015)' }))
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Ada (2015)' })).toBeChecked())
+    fireEvent.click(screen.getByRole('checkbox'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' })).toBeEnabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' }))
+    await screen.findByText('Dein Platz ist gebucht')
+    expect(JSON.parse(String(gesendet('/api/buchung/buchen')[0][1].body)).participantId).toBe('a')
+  })
+
+  it('schickt ohne Einzelpreis zu Eversports, ohne erst eine Anmeldung zu verlangen', async () => {
+    server([antwort({ tarife: [] }, { angemeldet: false, name: null })], async () => json(500, {}))
+    oeffne()
+    expect(await screen.findByRole('link', { name: /Bei Eversports buchen/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('eversports.de')
+    )
+    expect(screen.queryByText('Zum Buchen anmelden')).not.toBeInTheDocument()
   })
 
   it('lässt mit einem Angebot von der Warteliste buchen, obwohl der Kurs voll ist', async () => {

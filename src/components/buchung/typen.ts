@@ -26,8 +26,8 @@ export type TerminAntwort = {
 export type Konto = Json<KontoDaten>
 
 export const BEREICHE: Record<Locale, Record<CourseArea, string>> = {
-  de: { KINDER: 'Kinder', AKROBATIK: 'Akrobatik', CAPOEIRA: 'Capoeira' },
-  en: { KINDER: 'Children', AKROBATIK: 'Acrobatics', CAPOEIRA: 'Capoeira' },
+  de: { KINDER: 'Kinder', AKROBATIK: 'Akrobatik', CAPOEIRA: 'Capoeira', WORKSHOP: 'Workshops' },
+  en: { KINDER: 'Children', AKROBATIK: 'Acrobatics', CAPOEIRA: 'Capoeira', WORKSHOP: 'Workshops' },
 }
 
 export function lageText(lang: Locale, lage: TerminLage, frei: number | null): string {

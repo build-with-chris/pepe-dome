@@ -28,6 +28,7 @@ interface MobileTicketBarProps {
   eventTitle: string
   eventSlug: string
   price?: string | null
+  lang?: 'de' | 'en'
   /** Kurzform des Termins, etwa "Fr., 27. Nov. · 19:00 Uhr". */
   when: string
   /** Fertige Beschriftung des Knopfs. */
@@ -41,6 +42,7 @@ export default function MobileTicketBar({
   eventTitle,
   eventSlug,
   price,
+  lang,
   when,
   label,
   targetId,
@@ -80,6 +82,7 @@ export default function MobileTicketBar({
           eventTitle={eventTitle}
           eventSlug={eventSlug}
           price={price}
+          lang={lang}
           className="flex-shrink-0"
         >
           <Button variant="primary" size="md">

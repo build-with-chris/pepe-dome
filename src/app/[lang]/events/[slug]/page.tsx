@@ -27,7 +27,7 @@ import { formatTimeRange } from '@/lib/event-time'
 import TicketLink from '@/components/events/TicketLink'
 import MobileTicketBar from '@/components/events/MobileTicketBar'
 import EventViewTracker from '@/components/events/EventViewTracker'
-import { isMailTicket } from '@/lib/ticket-url'
+import { istEigeneBuchung, isMailTicket } from '@/lib/ticket-url'
 import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { metaDescription, pageMetadata } from '@/lib/seo'
@@ -176,6 +176,9 @@ export default async function EventDetailPage({
   // führt nur in einen Shop, der nichts mehr verkauft.
   const showTicketBar = Boolean(event.ticketUrl) && !event.soldOut && laeuftNoch(event)
 
+  const ticketText = (url: string) =>
+    isMailTicket(url) ? t.registerMail : istEigeneBuchung(url) ? t.bookPlace : t.ticketsBuy
+
   const homeHref = localizedHref(lang, '/')
   const eventsHref = localizedHref(lang, '/events')
   const newsHref = localizedHref(lang, '/news')
@@ -191,7 +194,8 @@ export default async function EventDetailPage({
           eventSlug={event.slug}
           price={isFree ? null : event.price}
           when={barWhen}
-          label={isMailTicket(event.ticketUrl) ? t.registerMail : t.ticketsBuy}
+          lang={lang}
+          label={ticketText(event.ticketUrl)}
           targetId="tickets"
         />
       )}
@@ -444,11 +448,10 @@ export default async function EventDetailPage({
                   eventSlug={event.slug}
                   price={event.price}
                   className="block"
-                  label={t.ticketsBuy}
-                  mailLabel={t.registerMail}
+                  lang={lang}
                 >
                   <Button variant="primary" size="lg" className="w-full">
-                    {isMailTicket(event.ticketUrl) ? t.registerMail : t.ticketsBuy}
+                    {ticketText(event.ticketUrl)}
                   </Button>
                 </TicketLink>
               ) : (

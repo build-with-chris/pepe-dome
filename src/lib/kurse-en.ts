@@ -100,6 +100,25 @@ const EN: Record<string, string> = {
   'Cyr Wheel im Dome': 'Cyr wheel in the dome',
   'Chris mit dem Cyr Wheel': 'Chris with the Cyr wheel',
 
+  // Preise
+  Einzelstunde: 'Single class',
+  'Einzelstunde Capoeira': 'Single class, Capoeira',
+  Schnupperstunde: 'Trial class',
+  'Probestunde Capoeira': 'Trial class, Capoeira',
+  'Workshop-Tag': 'Workshop day',
+
+  // Workshop Salto & Flick-Flack
+  'Salto & Flick-Flack': 'Flips & Back Handsprings',
+  '10 bis 60 Jahre': 'Ages 10 to 60',
+  'Ein Tag Bodenakrobatik mit vielen Vorübungen für Salto und Flick-Flack, auf Matten und mit Hilfestellung. Jeder Tag wird einzeln gebucht. Wer beide Tage mitmacht, hat am meisten davon.':
+    'A day of floor acrobatics with plenty of progressions for flips and the back handspring, on mats and with spotting. Each day is booked separately. You get the most out of it if you join both.',
+  'Alle ab 10 Jahren. Etwas Erfahrung ist willkommen, zum Beispiel ein sicheres Rad, Handstand und Rolle.':
+    'Everyone aged 10 and up. Some experience is welcome, for example a solid cartwheel, handstand and roll.',
+  'Tag 1. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.':
+    'Day 1. For minors we need a declaration of consent from their parents.',
+  'Tag 2. Für den Intensivteil mit Jakob ab 15 Uhr brauchst du sichere Grundtechnik. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.':
+    'Day 2. For the intensive session with Jakob from 15:00 you need solid basic technique. For minors we need a declaration of consent from their parents.',
+
   // Notizen im Wochenplan
   'Tricking & Breaking in Planung, Termine folgen.': 'Tricking & breaking are being planned, dates to follow.',
   'Aktuell keine Kurse, neue Termine folgen.': 'No classes at the moment, new dates to follow.',

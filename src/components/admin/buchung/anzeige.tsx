@@ -5,7 +5,7 @@ import { terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
 import { cn } from '@/lib/utils'
 
-export const BEREICH = { KINDER: 'Kinder', AKROBATIK: 'Akrobatik', CAPOEIRA: 'Capoeira' } as const
+export const BEREICH = { KINDER: 'Kinder', AKROBATIK: 'Akrobatik', CAPOEIRA: 'Capoeira', WORKSHOP: 'Workshops' } as const
 
 export const PRODUKTART = {
   SCHNUPPER: 'Schnupperstunde',

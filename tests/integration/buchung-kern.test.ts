@@ -105,6 +105,36 @@ describe('Buchen', () => {
     await buche(wunsch(t.id, k.id, tarif, { participantId: zweites.id }))
     expect(await db.booking.count()).toBe(2)
   })
+
+  it('lässt beim Workshop sich selbst und ein Kind buchen, bei Kursen für Große kein Kind', async () => {
+    const [k, w] = [await kundin(), await produkt('EINZEL', { priceCent: 3500, area: 'WORKSHOP' })]
+    const kind = await db.participant.create({ data: { customerId: k.id, firstName: 'Mika', birthYear: 2015 } })
+    const fremd = await db.participant.create({
+      data: { customerId: (await kundin()).id, firstName: 'Kim', birthYear: 2015 },
+    })
+    const t = await termin({ area: 'WORKSHOP', capacity: 2 })
+    const tarif = { art: 'VOR_ORT', id: w.id } as const
+    await expect(buche(wunsch(t.id, k.id, tarif, { participantId: fremd.id }))).rejects.toEqual(fehler('KIND_FEHLT'))
+    await buche(wunsch(t.id, k.id, tarif))
+    await buche(wunsch(t.id, k.id, tarif, { participantId: kind.id }))
+    await expect(buche(wunsch(t.id, k.id, tarif))).rejects.toEqual(fehler('SCHON_GEBUCHT'))
+    await expect(buche(wunsch(t.id, (await kundin()).id, tarif))).rejects.toEqual(fehler('AUSGEBUCHT'))
+
+    const erwachsene = await termin({ area: 'AKROBATIK' })
+    const p = await produkt('EINZEL')
+    await expect(
+      buche(wunsch(erwachsene.id, k.id, { art: 'VOR_ORT', id: p.id }, { participantId: kind.id }))
+    ).rejects.toEqual(fehler('EINGABE'))
+  })
+
+  it('bezahlt einen Workshop weder mit einer Karte für alle Kurse noch zum Kurspreis', async () => {
+    const [k, t] = [await kundin(), await termin({ area: 'WORKSHOP' })]
+    const [c, einzel] = [await karte(k.id, 5), await produkt('EINZEL')]
+    await expect(buche(wunsch(t.id, k.id, { art: 'KARTE', id: c.id }))).rejects.toEqual(fehler('TARIF_UNGUELTIG'))
+    await expect(buche(wunsch(t.id, k.id, { art: 'VOR_ORT', id: einzel.id }))).rejects.toEqual(
+      fehler('TARIF_UNGUELTIG')
+    )
+  })
 })
 
 describe('Karten', () => {

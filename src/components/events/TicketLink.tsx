@@ -14,13 +14,14 @@
 
 import type { ReactNode } from 'react'
 import { trackTicketClick } from '@/lib/tracking'
-import { isMailTicket, ticketHref } from '@/lib/ticket-url'
+import { istEigeneBuchung, isMailTicket, ticketHref } from '@/lib/ticket-url'
 
 interface TicketLinkProps {
   ticketUrl: string
   eventTitle: string
   eventSlug?: string
   price?: string | null
+  lang?: 'de' | 'en'
   className?: string
   /** Eigener Inhalt, z. B. eine <Button>-Komponente. Sonst nur der Text. */
   children?: ReactNode
@@ -35,28 +36,30 @@ export default function TicketLink({
   eventTitle,
   eventSlug,
   price,
+  lang = 'de',
   className = '',
   children,
   label = 'Tickets kaufen',
   mailLabel = 'Anmelden via Mail',
 }: TicketLinkProps) {
   const isMail = isMailTicket(ticketUrl)
-  const href = ticketHref(ticketUrl)
+  const href = ticketHref(ticketUrl, lang)
+  const hier = isMail || istEigeneBuchung(ticketUrl)
 
   const handleClick = () => {
     trackTicketClick({
       eventTitle,
       eventSlug,
       price: price ?? undefined,
-      destination: isMail ? undefined : href,
+      destination: isMail ? undefined : ticketUrl,
     })
   }
 
   return (
     <a
       href={href}
-      target={isMail ? undefined : '_blank'}
-      rel={isMail ? undefined : 'noopener noreferrer'}
+      target={hier ? undefined : '_blank'}
+      rel={hier ? undefined : 'noopener noreferrer'}
       onClick={handleClick}
       className={className}
     >

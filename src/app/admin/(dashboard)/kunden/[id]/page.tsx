@@ -32,6 +32,7 @@ import {
   NotizAendern,
   PersonAendern,
 } from '@/components/admin/buchung/KundenDialoge'
+import { kindMoeglich } from '@/lib/buchung/person'
 import { buchungAktiv } from '@/lib/buchung/schalter'
 import { ladeBuchbareTermine, ladeKunde, ladeProdukte } from '@/lib/buchung/verwaltung'
 import { datumText, terminText } from '@/lib/buchung/zeit'
@@ -123,6 +124,7 @@ export default async function KundePage({ params }: { params: Promise<{ id: stri
                 id: t.id,
                 text: `${terminText(t.startsAt)}, ${t.course.title}`,
                 fuerKinder: t.course.offer?.forChildren ?? false,
+                auchKinder: t.course.offer ? kindMoeglich(t.course.offer) : false,
               }))}
             />
           )

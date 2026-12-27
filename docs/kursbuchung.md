@@ -6,11 +6,13 @@ Eigene Buchung statt Eversports. Warum sie so gebaut ist, steht in [specs/kursbu
 
 | Teil | Zustand |
 |---|---|
-| Kursplan, Buchung, Konto, Warteliste, Mails | gebaut, lokal geprüft |
+| Kursplan, Buchung, Konto, Warteliste, Mails | gebaut, lokal geprüft, am 27.12.2026 auch die Kundenanmeldung mit Code |
 | Trainerbereich, Verwaltung im Admin | gebaut, lokal geprüft |
 | Zahlung, Karten und Abos über Stripe | gebaut, am 27.12.2026 in der Stripe-Sandbox des Vereins geprüft: Kauf, abgelehnte Karte, Abbruch, Erstattung, Abo, Kündigung, Pause, gescheiterte Folgezahlung. Noch nicht mit echtem Geld |
 | Urban Sports Club, Wellpass | nur Eintrag von Hand. Es gibt keine Verbindung zu den Anbietern |
-| Produktion | Datenbank und Stripe am 27.12.2026 eingerichtet, Schalter aus. Rechtstexte noch nicht geprüft |
+| Workshops | eigener Bereich mit eigenem Preis, gebucht für sich selbst oder ein Kind |
+| Produktion | seit dem 27.12.2026 eingeschaltet. Rechtstexte noch nicht geprüft |
+| Eversports | Mehrfachkarten, Abos und Kinder-Akrobatik laufen dort weiter, bis Laufzeiten feststehen. Die Links dahin hängen an `src/lib/eversports.ts` |
 
 ## Einschalten
 
@@ -61,6 +63,8 @@ In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
 **Editor** darf Termine pflegen, für Personen buchen, stornieren und Karten ausstellen. **Nur Super Admin:** Preise, Regeln, Guthaben korrigieren, Geld erstatten, Kulanz nach der Frist, Trainer:innen anlegen, Export, Auskunft und Konto löschen.
 
 - **Termine:** entstehen aus den Wochenzeiten des Kurses, acht Wochen im Voraus. Wer die Wochenzeiten ändert, verschiebt nur Termine ohne Buchung. Gebuchte Termine einzeln verlegen oder absagen, dann bekommen alle eine Mail.
+- **Workshops:** Ein Kurs ohne Wochenzeiten mit Bereich "Workshops". Er steht nur im Buchungsplan, nicht im Kursprogramm. Karten und Abos für alle Kurse gelten dort nicht, der Preis braucht den Bereich "Workshops". Beispiel: `scripts/workshop-salto.ts`. Als Ticketlink am Event dient `https://www.pepe-dome.de/kursplan?termin=<Id>`.
+- **Doppelte Plätze vermeiden:** Solange Eversports läuft, zählt jedes System seine Plätze für sich. Wer dort mit einer Karte bucht, steht hier nicht in der Liste.
 - **Karten:** Der Stand ist die Summe eines Journals, das sich nur ergänzen lässt. Fehler werden mit einer Gegenbuchung und Grund korrigiert.
 - **Erstattungen:** Rechtzeitig stornierte Online-Zahlungen gehen von selbst zurück. Klappt es nicht, versucht es das System alle 15 Minuten wieder und zeigt es unter "Zu erledigen".
 - **Kündigung und Widerruf** über das öffentliche Formular landen unter "Zu erledigen". Sie werden nicht von selbst wirksam, weil sich dort jede Person mit jedem Namen eintragen kann.

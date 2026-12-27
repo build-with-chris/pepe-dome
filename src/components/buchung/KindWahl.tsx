@@ -13,6 +13,9 @@ export const TELEFON = '[+0-9][0-9 \\/\\(\\)\\-]{5,24}'
 const texte = {
   de: {
     wer: 'Für welches Kind?',
+    werAlle: 'Für wen ist der Platz?',
+    ich: 'Für mich',
+    neuAlle: 'Für ein Kind buchen',
     neu: 'Weiteres Kind anlegen',
     intro: 'Dieses Angebot ist für Kinder. Trag dein Kind einmal ein, danach steht es hier zur Auswahl.',
     vorname: 'Vorname des Kindes',
@@ -25,6 +28,9 @@ const texte = {
   },
   en: {
     wer: 'Which child is this for?',
+    werAlle: 'Who is this place for?',
+    ich: 'For me',
+    neuAlle: 'Book for a child',
     neu: 'Add another child',
     intro: 'This offer is for children. Enter your child once, then you can select them here.',
     vorname: "Child's first name",
@@ -107,25 +113,30 @@ export function KindFormular({
   )
 }
 
-/** Kind auswählen oder anlegen. `onWahl` bekommt auch das neu angelegte Kind. */
+/**
+ * Kind auswählen oder anlegen. `onWahl` bekommt auch das neu angelegte Kind.
+ * Mit `auchIch` steht die angemeldete Person selbst mit zur Wahl, dann mit null.
+ */
 export function KindWahl({
   lang,
   kinder,
   kind,
   gesperrt = false,
+  auchIch = false,
   onWahl,
 }: {
   lang: Locale
   kinder: Kind[]
   kind: string | null
   gesperrt?: boolean
-  onWahl: (id: string) => unknown
+  auchIch?: boolean
+  onWahl: (id: string | null) => unknown
 }) {
   const t = texte[lang]
   const name = useId()
   const [neu, setNeu] = useState(false)
 
-  if (kinder.length === 0) {
+  if (kinder.length === 0 && !auchIch) {
     return (
       <div className="grid gap-4">
         <p>{t.intro}</p>
@@ -136,7 +147,19 @@ export function KindWahl({
   return (
     <div className="grid gap-2">
       <fieldset disabled={gesperrt} className="grid gap-2">
-        <legend className="mb-2 font-bold text-[var(--pepe-white)]">{t.wer}</legend>
+        <legend className="mb-2 font-bold text-[var(--pepe-white)]">{auchIch ? t.werAlle : t.wer}</legend>
+        {auchIch && (
+          <label className={WAHL}>
+            <input
+              type="radio"
+              name={name}
+              checked={kind === null}
+              onChange={() => void onWahl(null)}
+              className={HAKEN}
+            />
+            <span>{t.ich}</span>
+          </label>
+        )}
         {kinder.map((k) => (
           <label key={k.id} className={WAHL}>
             <input
@@ -162,7 +185,7 @@ export function KindWahl({
         />
       ) : (
         <button type="button" disabled={gesperrt} onClick={() => setNeu(true)} className={KNOPF_TEXT}>
-          {t.neu}
+          {auchIch && kinder.length === 0 ? t.neuAlle : t.neu}
         </button>
       )}
     </div>

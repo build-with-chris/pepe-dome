@@ -16,8 +16,21 @@ export function isMailTicket(ticketUrl: string): boolean {
   return ticketUrl.includes('@') && !ticketUrl.startsWith('http')
 }
 
-/** Baut das href-Attribut, ergänzt bei Mailadressen das mailto:-Schema. */
-export function ticketHref(ticketUrl: string): string {
+/** Führt der Link in unseren eigenen Kursplan, etwa bei Workshops? */
+export function istEigeneBuchung(ticketUrl: string): boolean {
+  return EIGENE_BUCHUNG.test(ticketUrl)
+}
+
+const EIGENE_BUCHUNG = /^https:\/\/(www\.)?pepe-dome\.de(?:\/(?:de|en))?(\/kursplan(?:\?.*)?)$/
+
+/**
+ * Baut das href-Attribut, ergänzt bei Mailadressen das mailto:-Schema. In der
+ * Datenbank steht die eigene Buchung mit voller Adresse, weil auch Newsletter
+ * und Suchmaschinen sie brauchen. Auf der Website bleibt man in seiner Sprache.
+ */
+export function ticketHref(ticketUrl: string, lang: 'de' | 'en' = 'de'): string {
+  const eigene = EIGENE_BUCHUNG.exec(ticketUrl)
+  if (eigene) return `/${lang}${eigene[2]}`
   if (isMailTicket(ticketUrl) && !ticketUrl.startsWith('mailto:')) {
     return `mailto:${ticketUrl}`
   }

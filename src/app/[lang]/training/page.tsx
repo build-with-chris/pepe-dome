@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button'
 import CourseScheduleGrid from '@/components/custom/CourseScheduleGrid'
 import StickyBookingButton from '@/components/custom/StickyBookingButton'
 import EversportsWidget from '@/components/custom/EversportsWidget'
+import { EVERSPORTS_UEBERSICHT } from '@/lib/eversports'
 import KursplanAufSeite from '@/components/buchung/KursplanAufSeite'
 import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
@@ -266,6 +267,20 @@ export default async function TrainingPage({
               <EversportsWidget widgetId="02edab2c-44b5-47ec-9bbe-d915ce46a864" />
             )}
           </div>
+
+          {regeln && (
+            <p className="max-w-5xl mx-auto mt-6 text-[var(--pepe-t80)] text-sm md:text-base">
+              {t.booking.uebergang}{' '}
+              <a
+                href={EVERSPORTS_UEBERSICHT}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--pepe-accent-text)] underline font-semibold"
+              >
+                {t.booking.uebergangLink}
+              </a>
+            </p>
+          )}
 
           {/* Wellpass / USC in Vorbereitung */}
           <div className="max-w-5xl mx-auto mt-8">

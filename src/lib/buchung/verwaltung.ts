@@ -23,7 +23,7 @@ import { berlinTag, berlinZuUtc, plusTage, type Tag } from './zeit'
 const id = z.string().min(1).max(64)
 const name = z.string().trim().min(1).max(100)
 const plaetze = z.number().int().min(1).max(500)
-const bereich = z.enum(['KINDER', 'AKROBATIK', 'CAPOEIRA'])
+const bereich = z.enum(['KINDER', 'AKROBATIK', 'CAPOEIRA', 'WORKSHOP'])
 const uhrzeit = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const tagSchema = z.iso.date()
 
@@ -276,7 +276,7 @@ export const ladeBuchbareTermine = (jetzt = new Date()) =>
     select: {
       id: true,
       startsAt: true,
-      course: { select: { title: true, offer: { select: { forChildren: true } } } },
+      course: { select: { title: true, offer: { select: { forChildren: true, area: true } } } },
     },
     orderBy: { startsAt: 'asc' },
     take: 300,

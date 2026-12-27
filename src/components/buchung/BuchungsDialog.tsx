@@ -18,7 +18,7 @@ import { euro } from '@/lib/gutscheine/pakete'
 import { kursText } from '@/lib/kurse-en'
 import Anmeldung from './Anmeldung'
 import { Erfolg, Fehler, KNOPF, KNOPF_ZWEIT } from './bausteine'
-import BuchenFormular from './BuchenFormular'
+import BuchenFormular, { NochBeiEversports } from './BuchenFormular'
 import { Fenster, schliesse } from './Fenster'
 import { KindWahl } from './KindWahl'
 import { LAGE_FARBE, lageText, type TerminAntwort } from './typen'
@@ -220,6 +220,8 @@ export default function BuchungsDialog({
     }
     if (termin.gebucht) return hinweisMitKonto(t.schonGebucht)
     if (vorbei) return <p>{termin.lage === 'ABGESAGT' ? t.abgesagt : t.geschlossen}</p>
+    // Dafür soll sich niemand erst anmelden müssen.
+    if (!angemeldet && termin.tarife.length === 0) return <NochBeiEversports lang={lang} />
     if (!angemeldet || !name) {
       return (
         <div className="grid gap-3">
@@ -249,7 +251,7 @@ export default function BuchungsDialog({
           </p>
         )}
         <BuchenFormular
-          key={kind}
+          key={kind ?? 'ich'}
           lang={lang}
           termin={termin}
           sendet={sendet || laedt}
@@ -276,7 +278,7 @@ export default function BuchungsDialog({
               {lageText(lang, termin.lage, termin.freiePlaetze)}
             </p>
           )}
-          {termin.hinweis && <p className="text-[var(--pepe-warning)]">{termin.hinweis}</p>}
+          {termin.hinweis && <p className="text-[var(--pepe-warning)]">{kursText(termin.hinweis, lang)}</p>}
         </div>
 
         {!angemeldet && (
@@ -286,12 +288,13 @@ export default function BuchungsDialog({
           </>
         )}
 
-        {!ergebnis && !vorbei && name && termin.fuerKinder && (
+        {!ergebnis && !vorbei && name && (termin.fuerKinder || termin.auchKinder) && (
           <KindWahl
             lang={lang}
             kinder={kinder}
             kind={kind}
             gesperrt={laedt || sendet}
+            auchIch={termin.auchKinder}
             onWahl={(id) => {
               setFehler(null)
               return lade(id)
@@ -312,11 +315,11 @@ function Preise({ lang, titel, tarife }: { lang: Locale; titel: string; tarife: 
   if (einzeln.length === 0) return null
   return (
     <div>
-      <h3 className="mb-1 font-bold text-[var(--pepe-white)]">{titel}</h3>
+      <h3 className="mb-1 text-lg font-bold text-[var(--pepe-white)]">{titel}</h3>
       <ul className="text-sm">
         {einzeln.map((x) => (
           <li key={x.id} className="flex justify-between gap-4 py-1">
-            <span className="min-w-0 break-words">{x.name}</span>
+            <span className="min-w-0 break-words">{kursText(x.name, lang)}</span>
             <span className="shrink-0 text-[var(--pepe-white)]">{euro(x.priceCent, lang)}</span>
           </li>
         ))}

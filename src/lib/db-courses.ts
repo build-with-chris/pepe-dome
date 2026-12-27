@@ -68,7 +68,8 @@ type CourseRow = Course & { slots: DbSlot[] }
 export async function getKursprogramm(): Promise<Kursprogramm> {
   const [rows, notes] = (await Promise.all([
     prisma.course.findMany({
-      where: { status: ContentStatus.PUBLISHED },
+      // Ohne Wochentermin ist es ein Workshop. Der steht nur im Buchungsplan.
+      where: { status: ContentStatus.PUBLISHED, slots: { some: {} } },
       include: { slots: true },
       orderBy: [{ sortOrder: 'asc' }, { title: 'asc' }],
     }),

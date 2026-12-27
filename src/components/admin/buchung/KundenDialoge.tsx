@@ -194,6 +194,7 @@ export interface TerminWahl {
   id: string
   text: string
   fuerKinder: boolean
+  auchKinder: boolean
 }
 
 function tarifText(t: Tarif): string {
@@ -239,8 +240,10 @@ function BuchenFelder({
 }) {
   const [sessionId, setSessionId] = useState('')
   const [kind, setKind] = useState('')
-  const fuerKinder = termine.find((t) => t.id === sessionId)?.fuerKinder ?? false
-  const wer = fuerKinder ? kind : ''
+  const termin = termine.find((t) => t.id === sessionId)
+  const fuerKinder = termin?.fuerKinder ?? false
+  const mitWahl = (fuerKinder || (termin?.auchKinder ?? false)) && kinder.length > 0
+  const wer = mitWahl ? kind : ''
 
   return (
     <>
@@ -263,10 +266,16 @@ function BuchenFelder({
       {fuerKinder && kinder.length === 0 && (
         <Fehler text="Dieser Kurs ist für Kinder, und im Konto steht noch kein Kind. Leg es zuerst unter „Daten“ an." />
       )}
-      {fuerKinder && kinder.length > 0 && (
-        <Auswahl name="participantId" label="Kind" required value={kind} onChange={(e) => setKind(e.currentTarget.value)}>
-          <option value="" disabled>
-            Bitte wählen
+      {mitWahl && (
+        <Auswahl
+          name="participantId"
+          label={fuerKinder ? 'Kind' : 'Für wen?'}
+          required={fuerKinder}
+          value={kind}
+          onChange={(e) => setKind(e.currentTarget.value)}
+        >
+          <option value="" disabled={fuerKinder}>
+            {fuerKinder ? 'Bitte wählen' : 'Für die Person selbst'}
           </option>
           {kinder.map((k) => (
             <option key={k.id} value={k.id}>

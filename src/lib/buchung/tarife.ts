@@ -31,9 +31,12 @@ export interface TarifTermin {
   area: CourseArea
 }
 
-/** Gilt etwas für diesen Bereich? Ohne Bereich gilt es für alle Kurse. */
+/**
+ * Gilt etwas für diesen Bereich? Ohne Bereich gilt es für alle Kurse, aber
+ * nicht für Workshops: Ein Workshoptag kostet mehr als eine Kurseinheit.
+ */
 const passt = (area: CourseArea): { OR: { area: CourseArea | null }[] } => ({
-  OR: [{ area: null }, { area }],
+  OR: area === 'WORKSHOP' ? [{ area }] : [{ area: null }, { area }],
 })
 
 /** Buchungen, die ein Abo in dem Monat verbraucht, in dem der Termin liegt. */
