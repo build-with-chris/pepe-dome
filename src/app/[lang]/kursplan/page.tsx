@@ -26,7 +26,7 @@ const content: Record<Locale, Record<'title' | 'metaTitle' | 'description' | 'su
     metaTitle: 'Kursplan und Buchung',
     description: 'Kurse im Pepe Dome im Ostpark München: Termine, freie Plätze und Buchung für Akrobatik, Capoeira und Kinderkurse.',
     subtitle: 'Such dir einen Termin aus und buch deinen Platz direkt hier.',
-    partner: 'Die Luftakrobatik-Kurse von Aircrobatic Studios sind mit einem gestrichelten Rand markiert. Ein Klick führt dich direkt zur Anmeldung beim Partner.',
+    partner: 'Die Luftakrobatik-Kurse veranstaltet unser Partner Aircrobatic Studios. Ein Klick führt dich direkt zur Anmeldung dort.',
     partnerLink: 'Mehr dazu auf der Trainingsseite',
   },
   en: {
@@ -34,7 +34,7 @@ const content: Record<Locale, Record<'title' | 'metaTitle' | 'description' | 'su
     metaTitle: 'Class schedule and booking',
     description: 'Classes at the Pepe Dome in Ostpark, Munich: dates, available places and booking for acrobatics, capoeira and children’s classes.',
     subtitle: 'Choose a class and book your place right here.',
-    partner: 'The aerial classes by Aircrobatic Studios have a dashed border. A click takes you straight to our partner’s booking page.',
+    partner: 'The aerial classes are run by our partner Aircrobatic Studios. A click takes you straight to their booking page.',
     partnerLink: 'More on the training page',
   },
 }

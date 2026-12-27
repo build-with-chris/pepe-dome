@@ -30,6 +30,14 @@ export const BEREICHE: Record<Locale, Record<CourseArea, string>> = {
   en: { KINDER: 'Children', AKROBATIK: 'Acrobatics', CAPOEIRA: 'Capoeira', WORKSHOP: 'Workshops' },
 }
 
+/** Lichtfarbe je Bereich. Kinder und Akrobatik wie in der Kursübersicht auf /training. */
+export const BEREICH_FARBE: Record<CourseArea, string> = {
+  KINDER: '#c4a767',
+  AKROBATIK: '#38bdf8',
+  CAPOEIRA: '#ff8a65',
+  WORKSHOP: '#ffffff',
+}
+
 export function lageText(lang: Locale, lage: TerminLage, frei: number | null): string {
   const en = lang === 'en'
   switch (lage) {
