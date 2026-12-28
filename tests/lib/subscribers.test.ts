@@ -108,8 +108,54 @@ describe('Subscriber Management', () => {
 
       expect(confirmed.status).toBe(SubscriberStatus.ACTIVE)
       expect(confirmed.confirmedAt).toBeDefined()
-      expect(confirmed.doubleOptInToken).toBeNull()
     })
+
+    it('should still accept the same link after confirmation, even much later', async () => {
+      const subscriber = await prisma.subscriber.create({
+        data: {
+          email: 'second-click@example.com',
+          status: SubscriberStatus.PENDING,
+          doubleOptInToken: 'second-click-token',
+          doubleOptInSentAt: new Date(),
+        },
+      })
+
+      const first = await confirmSubscriber('second-click-token')
+      expect(first.erstmals).toBe(true)
+
+      await prisma.subscriber.update({
+        where: { id: subscriber.id },
+        data: { doubleOptInSentAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+      })
+
+      const second = await confirmSubscriber('second-click-token')
+      expect(second.status).toBe(SubscriberStatus.ACTIVE)
+      expect(second.erstmals).toBe(false)
+      expect(second.confirmedAt).toEqual(first.confirmedAt)
+    })
+
+    it.each([SubscriberStatus.UNSUBSCRIBED, SubscriberStatus.BOUNCED])(
+      'should not reactivate a %s subscriber through an old link',
+      async (status) => {
+        const subscriber = await prisma.subscriber.create({
+          data: {
+            email: 'old-link@example.com',
+            status: SubscriberStatus.PENDING,
+            doubleOptInToken: 'old-link-token',
+            doubleOptInSentAt: new Date(),
+          },
+        })
+        await confirmSubscriber('old-link-token')
+        await prisma.subscriber.update({ where: { id: subscriber.id }, data: { status } })
+
+        await expect(confirmSubscriber('old-link-token')).rejects.toThrow(
+          'Invalid or expired confirmation token'
+        )
+
+        const unchanged = await prisma.subscriber.findUnique({ where: { id: subscriber.id } })
+        expect(unchanged?.status).toBe(status)
+      }
+    )
 
     it('should not confirm when no confirmation email was ever sent', async () => {
       const subscriber = await createSubscriber({ email: 'never-sent@example.com' })

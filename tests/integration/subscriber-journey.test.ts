@@ -88,7 +88,10 @@ describe('Integration: Complete Subscriber Journey', () => {
 
     expect(activeSubscriber!.status).toBe('ACTIVE')
     expect(activeSubscriber!.confirmedAt).toBeTruthy()
-    expect(activeSubscriber!.doubleOptInToken).toBeNull()
+
+    // Opening the link again must not end in an error page
+    const secondClick = await confirmGET(new NextRequest(confirmRequest.url))
+    expect(secondClick.status).toBe(200)
 
     // STEP 4: Welcome email sent
     const welcomeEmailResult = await sendWelcomeEmail(subscriberId)
@@ -129,6 +132,13 @@ describe('Integration: Complete Subscriber Journey', () => {
 
     expect(unsubscribedSubscriber!.status).toBe('UNSUBSCRIBED')
     expect(unsubscribedSubscriber!.unsubscribedAt).toBeTruthy()
+
+    // The old confirmation link is no new consent
+    const clickAfterUnsubscribe = await confirmGET(new NextRequest(confirmRequest.url))
+    expect(clickAfterUnsubscribe.status).toBe(400)
+    expect((await prisma.subscriber.findUnique({ where: { id: subscriberId } }))!.status).toBe(
+      'UNSUBSCRIBED'
+    )
 
     // STEP 7: Verify unsubscribed user doesn't receive newsletters
     const secondNewsletter = await prisma.newsletter.create({

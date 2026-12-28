@@ -143,6 +143,15 @@ export async function vermerkeVersandfehler(subscriberId: string, fehler: unknow
 
 /**
  * Confirm a subscriber's email address
+ *
+ * Der Link aus der Mail darf mehrfach geöffnet werden: Mailprogramme rufen ihn
+ * vorab auf, und viele klicken später noch einmal. Deshalb bleibt das Token nach
+ * der Bestätigung stehen. Früher wurde es gelöscht, und der zweite Klick meldete
+ * einen Fehler, obwohl die Anmeldung längst galt.
+ *
+ * Bestätigen lässt sich nur eine offene Anmeldung. Wer sich abgemeldet hat, kommt
+ * über den alten Link nicht zurück, das wäre keine neue Einwilligung. Eine neue
+ * Anmeldung bekommt ein neues Token.
  */
 export async function confirmSubscriber(token: string) {
   const subscriber = await prisma.subscriber.findUnique({
@@ -157,6 +166,10 @@ export async function confirmSubscriber(token: string) {
     return { ...subscriber, erstmals: false } // Already confirmed
   }
 
+  if (subscriber.status !== SubscriberStatus.PENDING) {
+    throw new Error('Invalid or expired confirmation token')
+  }
+
   // Check if token is not too old (e.g., 7 days)
   const tokenAge = Date.now() - (subscriber.doubleOptInSentAt?.getTime() || 0)
   const maxAge = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -169,7 +182,6 @@ export async function confirmSubscriber(token: string) {
     data: {
       status: SubscriberStatus.ACTIVE,
       confirmedAt: new Date(),
-      doubleOptInToken: null, // Clear token after use
     },
   })
   // Wer sich ab- und wieder anmeldet, war schon einmal bestätigt.

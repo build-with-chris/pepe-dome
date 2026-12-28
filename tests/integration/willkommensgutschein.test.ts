@@ -82,6 +82,41 @@ describe('Willkommensgutschein', () => {
     expect(await prisma.welcomeVoucher.findFirstOrThrow()).toMatchObject({ amountCent: 500, minCent: 1500 })
   })
 
+  it('zeigt beim zweiten Klick denselben Code, ohne zweiten Gutschein und ohne zweite Mail', async () => {
+    await wartend()
+    const erster = await bestaetige()
+    const zweiter = await bestaetige()
+    expect(zweiter).toEqual(erster)
+    expect(zweiter).toMatchObject({ success: true, gutschein: { code: expect.any(String) } })
+    expect(await prisma.welcomeVoucher.count()).toBe(1)
+    expect(senden).toHaveBeenCalledTimes(1)
+  })
+
+  it('zeigt bei zwei gleichzeitigen Aufrufen beide Male denselben Code', async () => {
+    await wartend()
+    const [a, b] = await Promise.all([bestaetige(), bestaetige()])
+    expect(a.success && b.success).toBe(true)
+    expect(await prisma.welcomeVoucher.count()).toBe(1)
+    expect(senden).toHaveBeenCalledTimes(1)
+    const { code } = await prisma.welcomeVoucher.findFirstOrThrow()
+    // Kommt der zweite Aufruf vor dem Anlegen dran, fehlt der Code dort. Ein anderer darf es nie sein.
+    const codes = [a, b].map((r) => r.gutschein?.code).filter(Boolean)
+    expect(codes.length).toBeGreaterThan(0)
+    expect(new Set(codes)).toEqual(new Set([code]))
+  })
+
+  it('zeigt beim zweiten Klick keinen Code mehr, der eingelöst oder abgelaufen ist', async () => {
+    await wartend()
+    const { gutschein } = await bestaetige()
+
+    await prisma.welcomeVoucher.updateMany({ data: { validUntil: new Date('2026-01-01') } })
+    expect(await bestaetige()).toMatchObject({ success: true, gutschein: null })
+
+    await prisma.welcomeVoucher.updateMany({ data: { validUntil: new Date(gutschein.gueltigBis) } })
+    expect((await anDerKasse(gutschein.code, true)).status).toBe(200)
+    expect(await bestaetige()).toMatchObject({ success: true, gutschein: null })
+  })
+
   it('gibt es nicht noch einmal, wenn sich jemand ab- und wieder anmeldet', async () => {
     await wartend({ confirmedAt: new Date('2026-01-01') })
     expect((await bestaetige()).gutschein).toBeNull()

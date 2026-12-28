@@ -106,8 +106,10 @@ export async function vergibWillkommensgutschein(
     })
     g = { code: neu.code, gueltigBis: neu.validUntil }
   } catch (error) {
-    console.error('[WILLKOMMEN] Gutschein nicht angelegt:', error)
-    return null
+    // Zwei Aufrufe zugleich: Der andere hat den Gutschein schon angelegt.
+    const vorhanden = await offenerWillkommensgutschein(subscriber.id, jetzt)
+    if (!vorhanden) console.error('[WILLKOMMEN] Gutschein nicht angelegt:', error)
+    return vorhanden
   }
   try {
     const { error } = await resend.emails.send({
@@ -122,6 +124,25 @@ export async function vergibWillkommensgutschein(
     console.error('[WILLKOMMEN] Mail mit Gutschein fehlgeschlagen:', error)
   }
   return g
+}
+
+/**
+ * Der schon vergebene Gutschein, für alle, die den Bestätigungslink noch einmal
+ * öffnen. Nur solange er sich einlösen lässt. Wirft nie: Vor der Migration fehlt
+ * die Tabelle, und die Bestätigung soll trotzdem durchgehen.
+ */
+export async function offenerWillkommensgutschein(
+  subscriberId: string,
+  jetzt = new Date()
+): Promise<Gutschein | null> {
+  try {
+    const g = await prisma.welcomeVoucher.findFirst({
+      where: { subscriberId, redeemedAt: null, validUntil: { gte: alsDatum(berlinTag(jetzt)) } },
+    })
+    return g && { code: g.code, gueltigBis: g.validUntil }
+  } catch {
+    return null
+  }
 }
 
 export type Kassenstand =

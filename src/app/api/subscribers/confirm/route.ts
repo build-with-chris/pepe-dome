@@ -9,7 +9,7 @@ import { subscriberConfirmSchema } from '@/lib/validation'
 import { validationErrorResponse } from '@/lib/api-response'
 import { getClientIdentifier } from '@/lib/rate-limit'
 import { reportConfirmedSignup } from '@/lib/tracking-server'
-import { vergibWillkommensgutschein } from '@/lib/willkommensgutschein'
+import { offenerWillkommensgutschein, vergibWillkommensgutschein } from '@/lib/willkommensgutschein'
 
 export async function GET(request: NextRequest) {
   try {
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
 
     const gutschein = subscriber.erstmals
       ? await vergibWillkommensgutschein(subscriber, searchParams.get('lang') === 'en' ? 'en' : 'de')
-      : null
+      : await offenerWillkommensgutschein(subscriber.id)
 
     return NextResponse.json({
       success: true,
