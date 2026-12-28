@@ -2,8 +2,10 @@
  * Bezahlseiten bei Stripe öffnen. Preise kommen immer aus der eigenen
  * Datenbank, Kartendaten sieht nur Stripe.
  *
- * Erlaubt sind vorerst nur Karten samt Apple Pay und Google Pay. Lastschrift
- * bestätigt erst nach Tagen, so lange lässt sich kein Kursplatz freihalten.
+ * Erlaubt sind Karten samt Apple Pay und Google Pay, bei einmaligen Käufen auch
+ * PayPal. Lastschrift bestätigt erst nach Tagen, so lange lässt sich kein
+ * Kursplatz freihalten. PayPal muss im Stripe-Konto aktiv sein, sonst kann das
+ * Öffnen der Bezahlseite scheitern: Stripe übernimmt die Liste ungeprüft.
  */
 
 import type { Membership, Purchase } from '@prisma/client'
@@ -53,7 +55,7 @@ export async function oeffneKaufSeite(purchase: Purchase, locale: string, zuruec
       metadata: { purchaseId: purchase.id },
       payment_intent_data: { metadata: { purchaseId: purchase.id } },
       line_items: [posten(purchase.productName, purchase.amountCent, false)],
-      allowed_payment_method_types: ['card'],
+      allowed_payment_method_types: ['card', 'paypal'],
       locale: sprache(locale),
       expires_at: Math.floor(Date.now() / 1000) + SITZUNG_MINUTEN * 60,
       success_url: `${kontoUrl(locale)}?kauf=${purchase.id}`,

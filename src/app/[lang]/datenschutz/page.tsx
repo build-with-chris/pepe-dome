@@ -243,7 +243,7 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                   <h3 className="text-lg font-semibold text-[var(--pepe-white)] mb-3">Online-Zahlungen (je nach Buchungsweg):</h3>
                   <ul className="list-disc pl-6 space-y-2">
                     <li>PayPal</li>
-                    <li>Stripe{buchung ? ' (Karte, Apple Pay, Google Pay)' : ' (ohne Apple Pay/Google Pay)'}</li>
+                    <li>Stripe{buchung ? ' (Karte, Apple Pay, Google Pay, PayPal)' : ' (ohne Apple Pay/Google Pay)'}</li>
                   </ul>
                   <p className="mt-3">
                     Bei einer Zahlung werden die für die Zahlungsabwicklung erforderlichen Daten an den jeweiligen Zahlungsdienstleister übermittelt.<br />
