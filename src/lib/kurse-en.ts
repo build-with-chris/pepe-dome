@@ -119,10 +119,9 @@ const EN: Record<string, string> = {
     'A day of floor acrobatics with plenty of progressions for flips and the back handspring, on mats and with spotting. Each day is booked separately. You get the most out of it if you join both.',
   'Alle ab 10 Jahren. Etwas Erfahrung ist willkommen, zum Beispiel ein sicheres Rad, Handstand und Rolle.':
     'Everyone aged 10 and up. Some experience is welcome, for example a solid cartwheel, handstand and roll.',
-  'Tag 1. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.':
-    'Day 1. For minors we need a declaration of consent from their parents.',
-  'Tag 2. Für den Intensivteil mit Jakob ab 15 Uhr brauchst du sichere Grundtechnik. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.':
-    'Day 2. For the intensive session with Jakob from 15:00 you need solid basic technique. For minors we need a declaration of consent from their parents.',
+  'Tag 1.': 'Day 1.',
+  'Tag 2. Für den Intensivteil mit Jakob ab 15 Uhr brauchst du sichere Grundtechnik.':
+    'Day 2. For the intensive session with Jakob from 15:00 you need solid basic technique.',
 
   // Notizen im Wochenplan
   'Tricking & Breaking in Planung, Termine folgen.': 'Tricking & breaking are being planned, dates to follow.',
