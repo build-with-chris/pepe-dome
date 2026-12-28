@@ -91,6 +91,61 @@ describe('EventsListingClient', () => {
     )
   })
 
+  it('bietet nur Monate mit Terminen an und springt ins richtige Jahr', async () => {
+    render(
+      <EventsListingClient
+        lang="de"
+        dict={dict}
+        initialMonth={{ year: 2098, month: 12 }}
+        initialEvents={[event()]}
+        terminMonate={[
+          { year: 2098, month: 12 },
+          { year: 2099, month: 4 },
+        ]}
+      />
+    )
+
+    expect(screen.queryByRole('button', { name: /^Jan/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Apr/ }))
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+    expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toContain(
+      '/api/events?year=2099&month=4'
+    )
+  })
+
+  it('führt aus einem leeren Monat zum nächsten mit Terminen', async () => {
+    render(
+      <EventsListingClient
+        lang="de"
+        dict={dict}
+        initialMonth={{ year: 2099, month: 1 }}
+        initialEvents={[]}
+        terminMonate={[
+          { year: 2098, month: 12 },
+          { year: 2099, month: 4 },
+        ]}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Weiter zu April 2099' }))
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
+    expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toContain('month=4')
+  })
+
+  it('zeigt den Hinweis auf die Spielpause nur auf Anweisung', () => {
+    const { rerender } = render(
+      <EventsListingClient lang="de" dict={dict} initialMonth={{ year: 2099, month: 8 }} initialEvents={[event()]} />
+    )
+    expect(screen.queryByText(dict.spielpause.title)).not.toBeInTheDocument()
+
+    rerender(
+      <EventsListingClient lang="de" dict={dict} initialMonth={{ year: 2099, month: 8 }} initialEvents={[event()]} spielpause />
+    )
+    expect(screen.getByText(dict.spielpause.title)).toBeInTheDocument()
+  })
+
   it('holt die Termine selbst, wenn der Server nichts mitgeben konnte', async () => {
     // Rückfallebene für den Fall, dass die Datenbank beim Rendern der Seite
     // nicht erreichbar war. Dann bleibt das alte Verhalten.

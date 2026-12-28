@@ -20,10 +20,17 @@
       }
     }
   },
+  "spielpause": {
+    "title": "Winterpause: Wir bauen den Dome um.",
+    "text": "Shows spielen wir wieder ab April 2027.",
+    "link": "Kurse und Workshops ansehen",
+    "cafeTime": "Nächste Shows ab April 2027",
+    "contactHours": "Café: nur an Showtagen, nächste Shows ab April 2027\nEvents & Training: siehe Programm"
+  },
   "home": {
     "meta": {
       "title": "Zirkus & Artistik in München: Shows, Kurse, Café",
-      "description": "Zeitgenössischer Zirkus im Münchner Ostpark: Artistik-Shows unter der Kuppel, meist freitags bis sonntags, dazu Akrobatik-Kurse für Kinder und Erwachsene."
+      "description": "Zeitgenössischer Zirkus im Münchner Ostpark: Artistik-Shows unter der Kuppel, dazu Akrobatik-Kurse für Kinder und Erwachsene."
     },
     "hero": {
       "title": "Erlebe Artistik hautnah",
@@ -437,7 +444,7 @@
   "events": {
     "meta": {
       "title": "Events in München: Zirkus, Shows und Workshops",
-      "description": "Was im Pepe Dome im Ostpark läuft: Zirkus- und Artistik-Shows, Festivals und Workshops, meist freitags bis sonntags. Alle Termine mit Preis und Tickets."
+      "description": "Was im Pepe Dome im Ostpark läuft: Zirkus- und Artistik-Shows, Festivals und Workshops. Alle Termine mit Preis und Tickets."
     },
     "freeBadge": "Gratis Eintritt",
     "soldOutBadge": "Ausverkauft",
@@ -460,11 +467,11 @@
       "inFocus": "im Fokus",
       "loadMore": "Weitere Events laden",
       "remaining": "verbleibend",
-      "emptyTitle": "Keine Events gefunden",
-      "emptyText": "In diesem Monat sind keine Events geplant. Schau in einen anderen Monat oder entferne die Filter.",
-      "currentMonth": "Aktueller Monat",
+      "emptyTitle": "In diesem Monat steht nichts im Kalender",
+      "emptyText": "Spring direkt zum nächsten Monat mit Terminen.",
+      "jumpTo": "Weiter zu",
       "allCategories": "Alle Kategorien",
-      "monthQuickSelect": "Weiteren Monat anzeigen",
+      "monthQuickSelect": "Monate mit Terminen",
       "previousMonth": "Vorheriger Monat",
       "nextMonth": "Nächster Monat"
     },
@@ -473,7 +480,7 @@
       "text": "Unser Programm setzt sich aus selbsttragenden und geförderten Projekten zusammen sowie internationalen, regionalen und städtischen Festivalbeteiligungen."
     },
     "planned": {
-      "title": "Für 2026 in Planung",
+      "title": "Projekte und Festivals",
       "items": {
         "danielaJakob": {
           "title": "Daniela Maier und Jakob Vöckler",
@@ -746,7 +753,7 @@
     },
     "cta": {
       "title": "Komm einfach vorbei",
-      "text": "Am Wochenende oder rund um eine Show. Wir freuen uns auf dich.",
+      "text": "Rund um eine Show sind wir für dich da. Wir freuen uns auf dich.",
       "events": "Zum Eventkalender",
       "directions": "So findest du uns"
     }

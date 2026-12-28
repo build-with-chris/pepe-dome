@@ -199,8 +199,8 @@ function KursKarte({
       aria-label={t.detailsZu(kurs.title)}
       className="group h-full w-full text-left rounded-3xl bg-[var(--pepe-ink)] border border-[var(--pepe-line)] overflow-hidden flex flex-col transition-all duration-200 hover:border-[var(--pepe-line-light)] hover:bg-[var(--pepe-surface)]/60 hover:-translate-y-0.5 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] cursor-pointer"
     >
-      {/* Bildbereich. Kurse ohne Foto bekommen ein ruhiges Farbband in der
-          Kursfarbe statt eines fremden Fotos: die Karten behalten dieselbe
+      {/* Bildbereich. Kurse ohne Foto bekommen die gezeichnete Kuppel in
+          der Kursfarbe statt eines fremden Fotos: die Karten behalten dieselbe
           Höhe, und niemand sieht ein Bild, das den Kurs nicht zeigt. */}
       <div className="relative w-full aspect-[4/3] bg-[var(--pepe-surface)] overflow-hidden">
         {bild ? (
@@ -215,7 +215,7 @@ function KursKarte({
           <div
             className="absolute inset-0"
             style={{
-              background: `radial-gradient(120% 90% at 50% 0%, ${c.bg}, transparent 70%), linear-gradient(160deg, ${c.bg}, transparent)`,
+              background: `linear-gradient(160deg, ${c.bg}, transparent), url(/images/dome-platzhalter.svg) center / cover`,
             }}
             aria-hidden="true"
           />

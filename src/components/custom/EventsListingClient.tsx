@@ -11,8 +11,10 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import EventCard from '@/components/custom/EventCard'
 import HeroSection from '@/components/custom/HeroSection'
+import SpielpauseHinweis from '@/components/custom/SpielpauseHinweis'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
+import { naechsterMonatNach, zwoelfMonateAb, type TerminMonat } from '@/lib/termin-monate'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
 import { localizedHref, type Locale } from '@/i18n/config'
 import { formatEventDateRange, laeuftNoch, tagesbeginn } from '@/lib/event-window'
@@ -45,6 +47,8 @@ export default function EventsListingClient({
   dict,
   initialMonth,
   initialEvents,
+  terminMonate,
+  spielpause = false,
 }: {
   lang: Locale
   dict: Dictionary
@@ -55,6 +59,10 @@ export default function EventsListingClient({
    */
   initialMonth?: { year: number; month: number } | null
   initialEvents?: EventData[] | null
+  /** Monate mit kommenden Terminen, aufsteigend. Siehe src/lib/termin-monate.ts. */
+  terminMonate?: TerminMonat[]
+  /** Hinweis auf die Spielpause zeigen. Das entscheidet der Server. */
+  spielpause?: boolean
 }) {
   const t = dict.events
   const dateLocale = lang === 'en' ? 'en-US' : 'de-DE'
@@ -169,10 +177,25 @@ export default function EventsListingClient({
     if (month === 12) { setMonth(1); setYear(year + 1) } else { setMonth(month + 1) }
     setVisibleCount(ITEMS_PER_PAGE)
   }
-  const goToToday = () => {
-    setYear(now.getFullYear()); setMonth(now.getMonth() + 1)
+  const goToMonth = (ziel: TerminMonat) => {
+    setYear(ziel.year); setMonth(ziel.month)
     setVisibleCount(ITEMS_PER_PAGE)
   }
+
+  /**
+   * Die Schnellwahl zeigt nur Monate, in denen etwas stattfindet, mit Jahr.
+   *
+   * Vorher standen dort die zwölf Monate des angezeigten Jahres. Im Dezember
+   * 2026 führte "Jan" deshalb in den Januar 2026, also in die Vergangenheit,
+   * und dort stand "Keine Events gefunden". Ohne Liste vom Server bleibt die
+   * Rückfallebene: zwölf Monate ab jetzt, jeder im richtigen Jahr.
+   */
+  const schnellwahl: TerminMonat[] = terminMonate?.length
+    ? terminMonate
+    : zwoelfMonateAb({ year: now.getFullYear(), month: now.getMonth() + 1 })
+  const sprungziel = terminMonate?.length
+    ? naechsterMonatNach(terminMonate, { year, month })
+    : null
   const loadMore = () => setVisibleCount((p) => p + ITEMS_PER_PAGE)
 
   const eventLabel = (count: number) =>
@@ -258,6 +281,7 @@ export default function EventsListingClient({
         Box, wie sie war.
       */}
       <div className="stage-container py-4 sm:py-10">
+        {spielpause && <SpielpauseHinweis lang={lang} dict={dict} className="mb-4 sm:mb-6" />}
         <div ref={monthNavRef} className="flex flex-row items-center justify-between gap-4 sm:gap-8 mb-6 sm:mb-8 p-4 sm:px-8 sm:py-6 bg-[var(--pepe-ink)]/40 backdrop-blur-md rounded-2xl sm:rounded-3xl border border-[var(--pepe-line)] shadow-xl">
           <div className="min-w-0 text-left">
             <div className="flex items-center gap-2 sm:gap-3 sm:mb-2 justify-start">
@@ -362,13 +386,21 @@ export default function EventsListingClient({
             <h3 className="text-xl font-bold text-[var(--pepe-white)] mb-3">
               {t.listing.emptyTitle}
             </h3>
-            <p className="text-[var(--pepe-t64)] text-lg mb-8 max-w-md mx-auto">
-              {t.listing.emptyText}
-            </p>
+            {sprungziel && (
+              <p className="text-[var(--pepe-t64)] text-lg mb-8 max-w-md mx-auto">
+                {t.listing.emptyText}
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button variant="primary" onClick={goToToday}>
-                {t.listing.currentMonth}
-              </Button>
+              {sprungziel && (
+                <Button variant="primary" onClick={() => goToMonth(sprungziel)}>
+                  {t.listing.jumpTo}{' '}
+                  {new Date(sprungziel.year, sprungziel.month - 1).toLocaleDateString(dateLocale, {
+                    month: 'long',
+                    year: 'numeric',
+                  })}
+                </Button>
+              )}
               {selectedCategory !== 'all' && (
                 <Button variant="secondary" onClick={() => setSelectedCategory('all')}>
                   {t.listing.allCategories}
@@ -382,20 +414,23 @@ export default function EventsListingClient({
         <div className="mt-16 flex flex-col items-center gap-4">
           <p className="text-sm text-[var(--pepe-t64)] font-medium">{t.listing.monthQuickSelect}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {Array.from({ length: 12 }, (_, i) => {
-              const m = i + 1
-              const label = new Date(year, i).toLocaleDateString(dateLocale, { month: 'short' })
-              const isActive = m === month
+            {schnellwahl.map((m) => {
+              const label = new Date(m.year, m.month - 1).toLocaleDateString(dateLocale, {
+                month: 'short',
+                year: 'numeric',
+              })
+              const isActive = m.month === month && m.year === year
               return (
                 <button
-                  key={m}
+                  key={`${m.year}-${m.month}`}
+                  type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
-                    setMonth(m)
-                    setVisibleCount(ITEMS_PER_PAGE)
+                    goToMonth(m)
                     window.scrollTo({ top: 0, behavior: 'smooth' })
                   }}
                   className={cn(
-                    'px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 border',
+                    'min-h-11 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-300 border',
                     isActive
                       ? 'bg-[var(--pepe-gold)] text-white border-[var(--pepe-gold)] shadow-[0_0_12px_var(--pepe-gold-glow)]'
                       : 'bg-[var(--pepe-ink)]/80 text-[var(--pepe-t80)] border-[var(--pepe-line)] hover:border-[var(--pepe-gold)]/60 hover:text-[var(--pepe-accent-text)]'
@@ -406,7 +441,6 @@ export default function EventsListingClient({
               )
             })}
           </div>
-          <span className="text-sm font-bold text-[var(--pepe-t64)] mt-1">{year}</span>
         </div>
       </div>
 

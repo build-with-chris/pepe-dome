@@ -16,6 +16,8 @@ import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
 import { heroTeaser } from '@/lib/hero-teaser'
+import { spielpauseAktiv } from '@/lib/spielpause'
+import SpielpauseHinweis from '@/components/custom/SpielpauseHinweis'
 import { cn } from '@/lib/utils'
 import {
   getFeaturedArticles,
@@ -140,6 +142,7 @@ export default async function HomePage({
   const dateLocale = lang === 'en' ? 'en-US' : 'de-DE'
   // Nächster Termin für die Zeile im Hero. Siehe src/lib/hero-teaser.ts.
   const teaser = heroTeaser(displayEvents, lang)
+  const spielpause = spielpauseAktiv()
   // `url` ist optional: ein Zitat ohne hinterlegten Artikel bleibt ein reines
   // Zitat, eines mit URL wird zur anklickbaren Karte.
   const pressQuotes = (t.press?.quotes ?? []) as {
@@ -357,6 +360,7 @@ export default async function HomePage({
       {/* ===== Kommende Events ===== */}
       <section className="py-12 md:py-16 bg-[var(--pepe-black)]">
         <div className="stage-container">
+          {spielpause && <SpielpauseHinweis lang={lang} dict={dict} className="mb-10" />}
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10">
             <div>
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-2">
@@ -506,7 +510,7 @@ export default async function HomePage({
                 </span>
                 <p className="text-[var(--pepe-t80)]">{t.cafe.days}</p>
                 <p className="text-2xl font-bold tabular-nums text-[var(--pepe-white)] md:text-3xl">
-                  {t.cafe.time}
+                  {spielpause ? dict.spielpause.cafeTime : t.cafe.time}
                 </p>
                 <p className="mt-4 text-sm text-[var(--pepe-t64)]">{t.cafe.address}</p>
                 <span className="mt-3 text-sm font-semibold text-[var(--pepe-accent-text)]">

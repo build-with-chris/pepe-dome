@@ -9,7 +9,11 @@ import { getSiteContent } from '@/lib/data'
 import { isLocale, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
+import { spielpauseAktiv } from '@/lib/spielpause'
 import ContactPageClient from '@/components/custom/ContactPageClient'
+
+// Die Öffnungszeiten hängen am Datum der Spielpause, siehe cafe/page.tsx.
+export const revalidate = 3600
 
 export async function generateMetadata({
   params,
@@ -42,6 +46,7 @@ export default async function ContactPage({
     <ContactPageClient
       lang={lang}
       dict={dict}
+      hours={spielpauseAktiv() ? dict.spielpause.contactHours : dict.contact.cards.hours.content}
       email={site.email}
       whatsapp={site.whatsapp}
       social={site.social}

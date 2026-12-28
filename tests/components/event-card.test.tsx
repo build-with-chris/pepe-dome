@@ -67,9 +67,13 @@ describe('EventCard', () => {
 
   it('should show placeholder when no image', () => {
     render(<EventCard {...defaultProps} />)
-    // Should render SVG placeholder
-    const svg = document.querySelector('svg')
-    expect(svg).toBeInTheDocument()
+    // Gezeichnete Kuppel statt grauem Bildsymbol
+    expect(screen.getByTestId('bild-platzhalter')).toBeInTheDocument()
+  })
+
+  it('should not show placeholder when image is provided', () => {
+    render(<EventCard {...defaultProps} image="/images/show.jpg" />)
+    expect(screen.queryByTestId('bild-platzhalter')).not.toBeInTheDocument()
   })
 
   it('should apply featured class', () => {

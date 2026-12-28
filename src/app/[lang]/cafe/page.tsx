@@ -16,6 +16,11 @@ import Directions from '@/components/custom/Directions'
 import { isLocale, localizedHref, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n/get-dictionary'
 import { pageMetadata } from '@/lib/seo'
+import { spielpauseAktiv } from '@/lib/spielpause'
+
+// Die Öffnungszeiten hängen am Datum der Spielpause. Ohne diese Zeile bliebe
+// der Stand des letzten Builds stehen, auch nach dem Ende der Pause.
+export const revalidate = 3600
 
 const MAPS_URL =
   'https://www.google.com/maps/search/?api=1&query=Pepe+Dome+Theatron+im+Ostpark+M%C3%BCnchen'
@@ -46,6 +51,8 @@ export default async function CafePage({
   const lang: Locale = rawLang
   const dict = await getDictionary(lang)
   const t = dict.cafe
+  const pause = spielpauseAktiv()
+  const zeit = pause ? dict.spielpause.cafeTime : t.hours.time
   const reviewsWord = lang === 'en' ? 'reviews on Google' : 'Bewertungen bei Google'
 
   return (
@@ -88,7 +95,9 @@ export default async function CafePage({
             <p className="mt-5 inline-flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-1 rounded-2xl border border-white/25 bg-black/50 px-4 py-2.5 text-sm md:text-base text-[var(--pepe-white)] backdrop-blur-sm">
               <span className="text-[var(--pepe-t64)]">{t.hours.daysLabel}:</span>
               <span className="font-semibold">
-                {t.hours.days}, {t.hours.time}
+                {t.hours.days}
+                {pause ? '. ' : ', '}
+                {zeit}
               </span>
             </p>
           </div>
@@ -130,7 +139,7 @@ export default async function CafePage({
                 </div>
                 <div className="text-[var(--pepe-white)] font-medium">{t.hours.days}</div>
                 <div className="text-2xl font-bold text-[var(--pepe-white)] tabular-nums mt-1">
-                  {t.hours.time}
+                  {zeit}
                 </div>
               </div>
               <p className="text-sm text-[var(--pepe-t80)] leading-relaxed mb-6 pb-6 border-b border-[var(--pepe-line)]">

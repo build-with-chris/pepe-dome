@@ -27,12 +27,15 @@ type Channel = 'callback' | 'whatsapp' | 'email'
 
 export default function ContactPageClient({
   dict,
+  hours,
   email,
   whatsapp,
   social,
 }: {
   lang: Locale
   dict: Dictionary
+  /** Öffnungszeiten. Kommen vom Server, weil sie in der Spielpause anders lauten. */
+  hours?: string
   email: string
   whatsapp: string
   social: Social
@@ -236,7 +239,7 @@ export default function ContactPageClient({
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-[var(--pepe-white)] mb-2">{t.cards.hours.title}</h3>
-                  <p className="text-[var(--pepe-t80)] whitespace-pre-line">{t.cards.hours.content}</p>
+                  <p className="text-[var(--pepe-t80)] whitespace-pre-line">{hours ?? t.cards.hours.content}</p>
                 </div>
               </div>
             </div>
