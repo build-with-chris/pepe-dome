@@ -777,5 +777,56 @@
       "title": "With Google Maps",
       "text": "Search for “Pepe Dome” or “Theatron im Ostpark”. There is no street address that takes you to the door."
     }
+  },
+  "start": {
+    "hero": {
+      "title": "Circus under the dome",
+      "text": "The Pepe Dome stands in the middle of Ostpark in Munich. Come to see shows, learn acrobatics and bring the kids.",
+      "imageAlt": "Two pairs of acrobats on stage in the Pepe Dome, with full rows of seats behind them under the bright dome of wood and canvas"
+    },
+    "wege": {
+      "label": "What would you like to do?",
+      "ab": "from",
+      "show": {
+        "title": "See a show",
+        "text": "Acrobatics, aerial arts and live music. You sit close to the stage.",
+        "next": "Next show",
+        "none": "New dates are listed in the programme.",
+        "cta": "See the programme",
+        "imageAlt": "Aerial artist hanging upside down from a long silk in blue stage light at the Pepe Dome"
+      },
+      "training": {
+        "title": "Train yourself",
+        "text": "Acrobatics, Cyr wheel and capoeira for teens and adults.",
+        "next": "Next class with free places",
+        "none": "All times are listed in the class schedule.",
+        "cta": "See the classes",
+        "imageAlt": "Smiling man floating inside a large metal ring, the Cyr wheel, against a pale evening sky"
+      },
+      "family": {
+        "title": "Come with kids",
+        "text": "Circus skills from age 5, aerial acrobatics from age 4.",
+        "next": "Next kids class",
+        "none": "All times are listed with the classes.",
+        "cta": "See the kids classes",
+        "imageAlt": "Artist in a flat cap and red clown shoes showing a child how to spin a plate on a stick"
+      }
+    },
+    "programm": {
+      "title": "Programme",
+      "all": "See all dates"
+    },
+    "film": {
+      "title": "An evening at the dome",
+      "text": "String lights, a campfire and circus arts under the dome. The film is 45 seconds long and has no sound.",
+      "play": "Play the film",
+      "posterAlt": "The blue and white Pepe Dome from above, surrounded by the steps of the Theatron and autumn trees",
+      "gallery": "See the pictures"
+    },
+    "besuch": {
+      "cafeTitle": "Café at the dome",
+      "cafeLink": "More about the café",
+      "imageAlt": "The blue and white Pepe Dome at the end of a cobbled path covered in autumn leaves"
+    }
   }
 }

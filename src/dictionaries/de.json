@@ -777,5 +777,56 @@
       "title": "Mit Google Maps",
       "text": "Suche nach „Pepe Dome“ oder „Theatron im Ostpark“. Eine Adresse, die bis vor die Tür führt, gibt es nicht."
     }
+  },
+  "start": {
+    "hero": {
+      "title": "Zirkus unter der Kuppel",
+      "text": "Der Pepe Dome steht mitten im Münchner Ostpark. Hier siehst du Shows, lernst Akrobatik und bringst die Kinder mit.",
+      "imageAlt": "Zwei Akrobatikpaare auf der Bühne im Pepe Dome, dahinter dicht besetzte Sitzreihen unter der hellen Kuppel aus Holz und Zeltstoff"
+    },
+    "wege": {
+      "label": "Was möchtest du machen?",
+      "ab": "ab",
+      "show": {
+        "title": "Show sehen",
+        "text": "Akrobatik, Luftartistik und Livemusik. Du sitzt nah dran.",
+        "next": "Nächste Show",
+        "none": "Neue Termine stehen im Programm.",
+        "cta": "Programm ansehen",
+        "imageAlt": "Artistin hängt kopfüber an einem langen Tuch, blaues Bühnenlicht im Pepe Dome"
+      },
+      "training": {
+        "title": "Selbst trainieren",
+        "text": "Akrobatik, Cyr Wheel und Capoeira für Jugendliche und Erwachsene.",
+        "next": "Nächster freier Kurs",
+        "none": "Alle Zeiten stehen im Kursplan.",
+        "cta": "Kurse ansehen",
+        "imageAlt": "Lachender Mann schwebt in einem großen Metallreifen, dem Cyr Wheel, vor hellem Abendhimmel"
+      },
+      "family": {
+        "title": "Mit Kindern kommen",
+        "text": "Artistik ab 5 Jahren, Luftakrobatik ab 4.",
+        "next": "Nächster Kinderkurs",
+        "none": "Alle Zeiten stehen bei den Kursen.",
+        "cta": "Kinderkurse ansehen",
+        "imageAlt": "Artist mit Schiebermütze und roten Clownschuhen zeigt einem Kind, wie man einen Teller auf einem Stab dreht"
+      }
+    },
+    "programm": {
+      "title": "Programm",
+      "all": "Alle Termine ansehen"
+    },
+    "film": {
+      "title": "Ein Abend am Dome",
+      "text": "Lichterketten, Lagerfeuer und Artistik unter der Kuppel. Der Film dauert 45 Sekunden und hat keinen Ton.",
+      "play": "Film abspielen",
+      "posterAlt": "Der blau-weiße Pepe Dome von oben, umgeben von den Stufen des Theatrons und herbstlichen Bäumen",
+      "gallery": "Bilder ansehen"
+    },
+    "besuch": {
+      "cafeTitle": "Café am Dome",
+      "cafeLink": "Mehr zum Café",
+      "imageAlt": "Der blau-weiße Pepe Dome am Ende eines gepflasterten Wegs voller Herbstlaub"
+    }
   }
 }
