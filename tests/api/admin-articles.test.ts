@@ -7,9 +7,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-// Mock Clerk auth
+// Ein Login allein reicht nicht: requireApiRole liest die Rolle ueber
+// currentUser() aus den publicMetadata.
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn().mockResolvedValue({ userId: 'test-admin-user' }),
+  currentUser: vi.fn().mockResolvedValue({
+    id: 'test-admin-user',
+    emailAddresses: [],
+    publicMetadata: { role: 'super_admin' },
+  }),
 }))
 
 import { GET, POST } from '@/app/api/admin/articles/route'

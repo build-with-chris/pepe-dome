@@ -7,9 +7,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-// Mock Clerk auth
+// Ein Login allein reicht nicht: requireApiRole liest die Rolle ueber
+// currentUser() aus den publicMetadata.
 vi.mock('@clerk/nextjs/server', () => ({
   auth: vi.fn().mockResolvedValue({ userId: 'test-admin-user' }),
+  currentUser: vi.fn().mockResolvedValue({
+    id: 'test-admin-user',
+    emailAddresses: [],
+    publicMetadata: { role: 'super_admin' },
+  }),
 }))
 
 import { GET, POST } from '@/app/api/admin/events/route'
@@ -95,13 +101,38 @@ describe('Admin Events API', () => {
       expect(body.pagination.pages).toBe(2)
     })
 
-    it('should order by date ascending', async () => {
+    it('should show the latest events first by default', async () => {
       const request = new NextRequest('http://localhost:3000/api/admin/events')
       const response = await GET(request)
       const body = await response.json()
 
       const dates = body.events.map((e: any) => new Date(e.date).getTime())
-      expect(dates).toEqual([...dates].sort((a, b) => a - b))
+      expect(dates).toHaveLength(3)
+      expect(dates).toEqual([...dates].sort((a, b) => b - a))
+    })
+
+    it('should show the next event first for upcoming events', async () => {
+      const inTagen = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000)
+      const basis = {
+        description: 'Kommt noch',
+        location: 'PEPE Dome',
+        category: 'SHOW' as const,
+        status: 'PUBLISHED' as const,
+      }
+      await prisma.event.createMany({
+        data: [
+          { ...basis, slug: 'spaeter', title: 'Später', date: inTagen(30) },
+          { ...basis, slug: 'bald', title: 'Bald', date: inTagen(10) },
+        ],
+      })
+
+      const request = new NextRequest(
+        'http://localhost:3000/api/admin/events?timeframe=upcoming'
+      )
+      const body = await (await GET(request)).json()
+
+      // Die drei Events aus 2025 sind vorbei und fehlen hier
+      expect(body.events.map((e: any) => e.title)).toEqual(['Bald', 'Später'])
     })
   })
 

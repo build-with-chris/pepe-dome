@@ -4,13 +4,19 @@
  * Tests the full end-to-end flow from signup to unsubscribe
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { prisma } from '@/lib/prisma'
-import { sendConfirmationEmail, sendWelcomeEmail, sendNewsletter } from '@/lib/email-send'
+import { sendWelcomeEmail, sendNewsletter } from '@/lib/email-send'
 import { POST as signupPOST } from '@/app/api/subscribers/route'
 import { GET as confirmGET } from '@/app/api/subscribers/confirm/route'
 import { POST as unsubscribePOST } from '@/app/api/subscribers/unsubscribe/route'
 import { NextRequest } from 'next/server'
+import { einzelversand } from '../mail-attrappe'
+
+vi.mock('resend', () => import('../mail-attrappe'))
+
+/** So lange braucht ein Mensch fürs Formular. Ohne den Wert greift der Bot-Schutz. */
+const FILL_MS = 8000
 
 describe('Integration: Complete Subscriber Journey', () => {
   const testEmail = 'journey-test@example.com'
@@ -18,6 +24,8 @@ describe('Integration: Complete Subscriber Journey', () => {
   let confirmToken: string
 
   beforeEach(async () => {
+    einzelversand.mockClear()
+
     // Clean up any existing test data
     await prisma.subscriber.deleteMany({
       where: { email: testEmail },
@@ -32,6 +40,7 @@ describe('Integration: Complete Subscriber Journey', () => {
         email: testEmail,
         firstName: 'Integration',
         interests: ['Shows & Events'],
+        fillMs: FILL_MS,
       }),
     })
 
@@ -39,7 +48,7 @@ describe('Integration: Complete Subscriber Journey', () => {
     expect(signupResponse.status).toBe(201)
 
     const signupData = await signupResponse.json()
-    expect(signupData.success).toBe(true)
+    expect(signupData.error).toBeNull()
 
     // Verify subscriber created with PENDING status
     const pendingSubscriber = await prisma.subscriber.findUnique({
@@ -54,11 +63,12 @@ describe('Integration: Complete Subscriber Journey', () => {
     subscriberId = pendingSubscriber!.id
     confirmToken = pendingSubscriber!.doubleOptInToken!
 
-    // STEP 2: Confirmation email sent (simulated)
-    // In production, this would be triggered by signup endpoint
-    // For testing, we verify the function works
-    const confirmEmailResult = await sendConfirmationEmail(subscriberId)
-    expect(confirmEmailResult.error).toBeUndefined()
+    // STEP 2: Signup has sent the confirmation email with the personal link
+    expect(einzelversand).toHaveBeenCalledTimes(1)
+    const confirmationMail = einzelversand.mock.calls[0][0]
+    expect(confirmationMail.to).toBe(testEmail)
+    expect(confirmationMail.text).toContain(`/newsletter/confirm?token=${confirmToken}`)
+    expect(pendingSubscriber!.doubleOptInSentAt).toBeTruthy()
 
     // STEP 3: User clicks confirmation link
     const confirmRequest = new NextRequest(
@@ -67,8 +77,9 @@ describe('Integration: Complete Subscriber Journey', () => {
     )
 
     const confirmResponse = await confirmGET(confirmRequest)
-    // API redirects to success page
-    expect(confirmResponse.status).toBe(302)
+    // The page /newsletter/confirm calls this route and expects JSON
+    expect(confirmResponse.status).toBe(200)
+    expect(await confirmResponse.json()).toMatchObject({ success: true, email: testEmail })
 
     // Verify subscriber now ACTIVE
     const activeSubscriber = await prisma.subscriber.findUnique({
@@ -81,7 +92,7 @@ describe('Integration: Complete Subscriber Journey', () => {
 
     // STEP 4: Welcome email sent
     const welcomeEmailResult = await sendWelcomeEmail(subscriberId)
-    expect(welcomeEmailResult.error).toBeUndefined()
+    expect(welcomeEmailResult.error).toBeNull()
 
     // STEP 5: Create and send a newsletter
     const newsletter = await prisma.newsletter.create({
@@ -101,19 +112,15 @@ describe('Integration: Complete Subscriber Journey', () => {
     expect(sendResult.success).toBeGreaterThan(0)
     expect(sendResult.total).toBe(1)
 
-    // STEP 6: User clicks unsubscribe
+    // STEP 6: User clicks unsubscribe, identified by the token from the mail
     const unsubscribeRequest = new NextRequest(
-      'http://localhost:3000/api/subscribers/unsubscribe',
-      {
-        method: 'POST',
-        body: JSON.stringify({
-          subscriberId,
-        }),
-      }
+      `http://localhost:3000/api/subscribers/unsubscribe?token=${activeSubscriber!.unsubscribeToken}`,
+      { method: 'POST' }
     )
 
     const unsubscribeResponse = await unsubscribePOST(unsubscribeRequest)
     expect(unsubscribeResponse.status).toBe(200)
+    expect(await unsubscribeResponse.json()).toEqual({ success: true, unsubscribed: true })
 
     // Verify subscriber unsubscribed
     const unsubscribedSubscriber = await prisma.subscriber.findUnique({
@@ -132,12 +139,10 @@ describe('Integration: Complete Subscriber Journey', () => {
       },
     })
 
-    const secondSendResult = await sendNewsletter(secondNewsletter.id, {
-      dryRun: true,
-    })
-
-    // Should be 0 recipients because subscriber is unsubscribed
-    expect(secondSendResult.total).toBe(0)
+    // The only subscriber is unsubscribed, so there is nobody left to send to
+    await expect(sendNewsletter(secondNewsletter.id, { dryRun: true })).rejects.toThrow(
+      'No recipients found'
+    )
   })
 
   it('should handle invalid confirmation token', async () => {
@@ -157,8 +162,8 @@ describe('Integration: Complete Subscriber Journey', () => {
     )
 
     const confirmResponse = await confirmGET(confirmRequest)
-    // API redirects to error page even on invalid token
-    expect(confirmResponse.status).toBe(302)
+    expect(confirmResponse.status).toBe(400)
+    expect((await confirmResponse.json()).success).toBe(false)
 
     // Verify subscriber still PENDING
     const stillPending = await prisma.subscriber.findUnique({
@@ -169,12 +174,13 @@ describe('Integration: Complete Subscriber Journey', () => {
     expect(stillPending!.confirmedAt).toBeNull()
   })
 
-  it('should prevent duplicate email signups', async () => {
+  it('should answer a duplicate signup like the first one, without a second record', async () => {
     // First signup
     const firstRequest = new NextRequest('http://localhost:3000/api/subscribers', {
       method: 'POST',
       body: JSON.stringify({
         email: testEmail,
+        fillMs: FILL_MS,
       }),
     })
 
@@ -186,13 +192,19 @@ describe('Integration: Complete Subscriber Journey', () => {
       method: 'POST',
       body: JSON.stringify({
         email: testEmail,
+        fillMs: FILL_MS,
       }),
     })
 
     const secondResponse = await signupPOST(secondRequest)
-    expect(secondResponse.status).toBe(400)
 
-    const errorData = await secondResponse.json()
-    expect(errorData.error).toContain('already')
+    // Same answer on purpose: otherwise anyone could look up who is subscribed
+    expect(secondResponse.status).toBe(201)
+    expect(await secondResponse.json()).toEqual(await firstResponse.json())
+
+    expect(await prisma.subscriber.count({ where: { email: testEmail } })).toBe(1)
+
+    // Still pending, so the confirmation mail goes out again
+    expect(einzelversand).toHaveBeenCalledTimes(2)
   })
 })

@@ -3,7 +3,7 @@
  * Tests for the scheduled newsletter sending cron endpoint
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { NewsletterStatus, SubscriberStatus } from '@prisma/client'
@@ -20,8 +20,12 @@ vi.mock('@/lib/email-send', () => ({
 
 import { GET, POST } from '@/app/api/cron/send-scheduled-newsletters/route'
 
+const CRON_SECRET = 'nur-fuer-tests'
+
 describe('Cron: Send Scheduled Newsletters', () => {
   beforeEach(async () => {
+    vi.stubEnv('CRON_SECRET', CRON_SECRET)
+
     // Create some active subscribers for the newsletter send
     await prisma.subscriber.createMany({
       data: [
@@ -29,6 +33,10 @@ describe('Cron: Send Scheduled Newsletters', () => {
         { email: 'cron-sub2@example.com', status: SubscriberStatus.ACTIVE, confirmedAt: new Date() },
       ],
     })
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
   })
 
   it('should send newsletters scheduled for the past', async () => {
@@ -44,7 +52,7 @@ describe('Cron: Send Scheduled Newsletters', () => {
 
     const request = new NextRequest(
       'http://localhost:3000/api/cron/send-scheduled-newsletters',
-      { headers: { 'x-vercel-cron': 'true' } }
+      { headers: { authorization: `Bearer ${CRON_SECRET}` } }
     )
 
     const response = await GET(request)
@@ -67,7 +75,7 @@ describe('Cron: Send Scheduled Newsletters', () => {
 
     const request = new NextRequest(
       'http://localhost:3000/api/cron/send-scheduled-newsletters',
-      { headers: { 'x-vercel-cron': 'true' } }
+      { headers: { authorization: `Bearer ${CRON_SECRET}` } }
     )
 
     const response = await GET(request)
@@ -89,7 +97,7 @@ describe('Cron: Send Scheduled Newsletters', () => {
 
     const request = new NextRequest(
       'http://localhost:3000/api/cron/send-scheduled-newsletters',
-      { headers: { 'x-vercel-cron': 'true' } }
+      { headers: { authorization: `Bearer ${CRON_SECRET}` } }
     )
 
     const response = await GET(request)
@@ -118,7 +126,7 @@ describe('Cron: Send Scheduled Newsletters', () => {
 
     const request = new NextRequest(
       'http://localhost:3000/api/cron/send-scheduled-newsletters',
-      { headers: { 'x-vercel-cron': 'true' } }
+      { headers: { authorization: `Bearer ${CRON_SECRET}` } }
     )
 
     const response = await GET(request)
@@ -127,35 +135,29 @@ describe('Cron: Send Scheduled Newsletters', () => {
     expect(body.sent).toBe(2)
   })
 
-  it('should reject unauthorized requests without cron header', async () => {
-    // Set CRON_SECRET to simulate production
-    const originalSecret = process.env.CRON_SECRET
-    process.env.CRON_SECRET = 'test-secret'
+  it('should reject requests without a valid secret', async () => {
+    const url = 'http://localhost:3000/api/cron/send-scheduled-newsletters'
 
-    const request = new NextRequest(
-      'http://localhost:3000/api/cron/send-scheduled-newsletters'
-    )
-
-    const response = await GET(request)
-    expect(response.status).toBe(401)
-
-    // Restore
-    process.env.CRON_SECRET = originalSecret
+    expect((await GET(new NextRequest(url))).status).toBe(401)
+    expect(
+      (await GET(new NextRequest(url, { headers: { authorization: 'Bearer falsch' } }))).status
+    ).toBe(401)
+    // Den Header kann jeder mitschicken, er ist kein Nachweis
+    expect(
+      (await GET(new NextRequest(url, { headers: { 'x-vercel-cron': 'true' } }))).status
+    ).toBe(401)
   })
 
-  it('should accept Bearer token authorization', async () => {
-    const originalSecret = process.env.CRON_SECRET
-    process.env.CRON_SECRET = 'test-secret-123'
+  it('should reject every request when no secret is configured', async () => {
+    vi.stubEnv('CRON_SECRET', '')
 
-    const request = new NextRequest(
-      'http://localhost:3000/api/cron/send-scheduled-newsletters',
-      { headers: { authorization: 'Bearer test-secret-123' } }
+    const response = await GET(
+      new NextRequest('http://localhost:3000/api/cron/send-scheduled-newsletters', {
+        headers: { authorization: 'Bearer ' },
+      })
     )
 
-    const response = await GET(request)
-    expect(response.status).toBe(200)
-
-    process.env.CRON_SECRET = originalSecret
+    expect(response.status).toBe(401)
   })
 
   it('should support POST method (manual trigger)', async () => {
@@ -172,7 +174,7 @@ describe('Cron: Send Scheduled Newsletters', () => {
       'http://localhost:3000/api/cron/send-scheduled-newsletters',
       {
         method: 'POST',
-        headers: { 'x-vercel-cron': 'true' },
+        headers: { authorization: `Bearer ${CRON_SECRET}` },
       }
     )
 

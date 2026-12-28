@@ -4,17 +4,34 @@
  * Tests the complete admin workflow from creation to sending
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { prisma } from '@/lib/prisma'
 import { sendNewsletter } from '@/lib/email-send'
 import { POST as createPOST, GET as listGET } from '@/app/api/admin/newsletters/route'
 import { PUT, DELETE } from '@/app/api/admin/newsletters/[id]/route'
 import { NextRequest } from 'next/server'
+import { auth } from '@clerk/nextjs/server'
+import { stapelversand } from '../mail-attrappe'
+
+// Ein Login allein reicht nicht: requireApiRole liest die Rolle ueber
+// currentUser() aus den publicMetadata.
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: vi.fn().mockResolvedValue({ userId: 'test-admin-user' }),
+  currentUser: vi.fn().mockResolvedValue({
+    id: 'test-admin-user',
+    emailAddresses: [],
+    publicMetadata: { role: 'super_admin' },
+  }),
+}))
+
+vi.mock('resend', () => import('../mail-attrappe'))
 
 describe('Integration: Newsletter Creation and Send Flow', () => {
   let activeSubscribers: any[] = []
 
   beforeEach(async () => {
+    stapelversand.mockClear()
+
     // Create test subscribers
     activeSubscribers = await Promise.all([
       prisma.subscriber.create({
@@ -55,7 +72,6 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     const createRequest = new NextRequest('http://localhost:3000/api/admin/newsletters', {
       method: 'POST',
       body: JSON.stringify({
-        slug: 'workflow-test-newsletter',
         subject: 'Workflow Test Newsletter',
         preheader: 'Testing the complete workflow',
         heroTitle: 'November im PEPE Dome',
@@ -69,7 +85,7 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     expect(createResponse.status).toBe(201)
 
     const createData = await createResponse.json()
-    const newsletterId = createData.newsletter.id
+    const newsletterId = createData.data.id
 
     // Verify newsletter created with DRAFT status
     let newsletter = await prisma.newsletter.findUnique({
@@ -81,29 +97,45 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     expect(newsletter!.subject).toBe('Workflow Test Newsletter')
 
     // STEP 2: Admin adds content to newsletter
-    const contentItem1 = await prisma.newsletterContent.create({
+    const event = await prisma.event.create({
+      data: {
+        slug: 'comedy-show',
+        title: 'Comedy Show',
+        description: 'Ein Abend zum Lachen',
+        date: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+        location: 'PEPE Dome',
+        category: 'SHOW',
+        status: 'PUBLISHED',
+      },
+    })
+    const article = await prisma.article.create({
+      data: {
+        slug: 'behind-the-scenes',
+        title: 'Behind the Scenes',
+        excerpt: 'A look backstage',
+        content: 'A look backstage, in full length.',
+        category: 'News',
+        author: 'Pepe Dome Team',
+        status: 'PUBLISHED',
+        publishedAt: new Date(),
+      },
+    })
+
+    await prisma.newsletterContent.create({
       data: {
         newsletterId,
         contentType: 'EVENT',
-        contentData: {
-          title: 'Comedy Show',
-          date: '2025-11-20',
-          url: '/events/comedy-show',
-        },
+        contentId: event.id,
         sectionHeading: 'Kommende Shows',
         orderPosition: 1,
       },
     })
 
-    const contentItem2 = await prisma.newsletterContent.create({
+    await prisma.newsletterContent.create({
       data: {
         newsletterId,
         contentType: 'ARTICLE',
-        contentData: {
-          title: 'Behind the Scenes',
-          excerpt: 'A look backstage',
-          url: '/news/behind-the-scenes',
-        },
+        contentId: article.id,
         sectionHeading: 'Aus dem Dome',
         orderPosition: 2,
       },
@@ -152,6 +184,7 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     expect(sendResult.success).toBe(3) // 3 active subscribers
     expect(sendResult.failed).toBe(0)
     expect(sendResult.total).toBe(3)
+    expect(stapelversand).not.toHaveBeenCalled()
 
     // STEP 5: Actually send newsletter (without dry run)
     const actualSendResult = await sendNewsletter(newsletterId)
@@ -174,7 +207,14 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     expect(newsletter!.stats!.sentCount).toBe(3)
 
     // STEP 6: Verify unsubscribed user did not receive
-    // This is implicit - sendResult shows 3 recipients, not 4
+    expect(stapelversand).toHaveBeenCalledTimes(1)
+    const empfaenger = stapelversand.mock.calls[0][0].map((mail) => mail.to).sort()
+    expect(empfaenger).toEqual(activeSubscribers.map((s) => s.email).sort())
+
+    // Und in der Mail steht, was ausgewählt wurde
+    const { html } = stapelversand.mock.calls[0][0][0]
+    expect(html).toContain('Comedy Show')
+    expect(html).toContain('Behind the Scenes')
   })
 
   it('should handle newsletter with no subscribers gracefully', async () => {
@@ -238,7 +278,7 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
       params: Promise.resolve({ id: newsletter.id }),
     })
 
-    expect(deleteResponse.status).toBe(400)
+    expect(deleteResponse.status).toBe(403)
 
     // Verify newsletter still exists
     const stillExists = await prisma.newsletter.findUnique({
@@ -268,7 +308,7 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
       params: Promise.resolve({ id: newsletter.id }),
     })
 
-    expect(deleteResponse.status).toBe(200)
+    expect(deleteResponse.status).toBe(204)
 
     // Verify deleted
     const deleted = await prisma.newsletter.findUnique({
@@ -297,12 +337,26 @@ describe('Integration: Newsletter Creation and Send Flow', () => {
     expect(listResponse.status).toBe(200)
 
     const listData = await listResponse.json()
-    expect(listData.newsletters.length).toBeGreaterThanOrEqual(3)
+    expect(listData.data.length).toBeGreaterThanOrEqual(3)
 
     // Verify includes all statuses
-    const statuses = listData.newsletters.map((n: any) => n.status)
+    const statuses = listData.data.map((n: any) => n.status)
     expect(statuses).toContain('DRAFT')
     expect(statuses).toContain('SENT')
     expect(statuses).toContain('SCHEDULED')
+  })
+
+  it('should reject admin requests without login', async () => {
+    vi.mocked(auth).mockResolvedValueOnce({ userId: null } as never)
+
+    const response = await createPOST(
+      new NextRequest('http://localhost:3000/api/admin/newsletters', {
+        method: 'POST',
+        body: JSON.stringify({ subject: 'Ohne Anmeldung' }),
+      })
+    )
+
+    expect(response.status).toBe(401)
+    expect(await prisma.newsletter.count()).toBe(0)
   })
 })

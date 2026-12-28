@@ -1,25 +1,55 @@
 /**
  * Newsletter API Tests
  * Tests for newsletter CRUD, scheduling, and test send operations
+ *
+ * Ruft die Handler direkt auf. Früher gingen die Anfragen über HTTP an
+ * localhost:3000. Lief dort ein Dev-Server mit der .env, schrieben die Tests in
+ * die Produktionsdatenbank, am db-guard vorbei.
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { NextRequest } from 'next/server'
 import { prisma } from '../../src/lib/prisma'
 import { NewsletterStatus } from '@prisma/client'
+import { POST as createPOST } from '@/app/api/admin/newsletters/route'
+import { PUT } from '@/app/api/admin/newsletters/[id]/route'
+import { POST as schedulePOST } from '@/app/api/admin/newsletters/[id]/schedule/route'
+import { GET as previewGET } from '@/app/api/admin/newsletters/[id]/preview/route'
+import { POST as testSendPOST } from '@/app/api/admin/newsletters/[id]/test-send/route'
+import { stapelversand } from '../mail-attrappe'
+
+// Ein Login allein reicht nicht: requireApiRole liest die Rolle ueber
+// currentUser() aus den publicMetadata.
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: vi.fn().mockResolvedValue({ userId: 'test-admin-user' }),
+  currentUser: vi.fn().mockResolvedValue({
+    id: 'test-admin-user',
+    emailAddresses: [],
+    publicMetadata: { role: 'super_admin' },
+  }),
+}))
+
+vi.mock('resend', () => import('../mail-attrappe'))
+
+function anfrage(method: string, body?: unknown) {
+  return new NextRequest('http://localhost:3000/api/admin/newsletters', {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  })
+}
+
+const mitId = (id: string) => ({ params: Promise.resolve({ id }) })
 
 describe('Newsletter API', () => {
   describe('POST /api/admin/newsletters (create draft)', () => {
     it('should create a new newsletter draft', async () => {
-      const response = await fetch('http://localhost:3000/api/admin/newsletters', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: 'Test Newsletter',
-          preheader: 'Test preheader',
-          heroTitle: 'Welcome',
-          heroSubtitle: 'To our newsletter',
-        }),
-      })
+      const response = await createPOST(anfrage('POST', {
+        subject: 'Test Newsletter',
+        preheader: 'Test preheader',
+        heroTitle: 'Welcome',
+        heroSubtitle: 'To our newsletter',
+      }))
 
       expect(response.status).toBe(201)
       const data = await response.json()
@@ -30,11 +60,7 @@ describe('Newsletter API', () => {
     })
 
     it('should validate required fields', async () => {
-      const response = await fetch('http://localhost:3000/api/admin/newsletters', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
-      })
+      const response = await createPOST(anfrage('POST', {}))
 
       expect(response.status).toBe(400)
       const data = await response.json()
@@ -52,16 +78,12 @@ describe('Newsletter API', () => {
         },
       })
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            subject: 'Updated Subject',
-            heroTitle: 'Updated Title',
-          }),
-        }
+      const response = await PUT(
+        anfrage('PUT', {
+          subject: 'Updated Subject',
+          heroTitle: 'Updated Title',
+        }),
+        mitId(newsletter.id)
       )
 
       expect(response.status).toBe(200)
@@ -80,13 +102,9 @@ describe('Newsletter API', () => {
         },
       })
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}`,
-        {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ subject: 'Updated' }),
-        }
+      const response = await PUT(
+        anfrage('PUT', { subject: 'Updated' }),
+        mitId(newsletter.id)
       )
 
       expect(response.status).toBe(403)
@@ -105,13 +123,9 @@ describe('Newsletter API', () => {
 
       const futureDate = new Date(Date.now() + 24 * 60 * 60 * 1000) // Tomorrow
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}/schedule`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scheduledAt: futureDate.toISOString() }),
-        }
+      const response = await schedulePOST(
+        anfrage('POST', { scheduledAt: futureDate.toISOString() }),
+        mitId(newsletter.id)
       )
 
       expect(response.status).toBe(200)
@@ -131,13 +145,9 @@ describe('Newsletter API', () => {
 
       const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000) // Yesterday
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}/schedule`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ scheduledAt: pastDate.toISOString() }),
-        }
+      const response = await schedulePOST(
+        anfrage('POST', { scheduledAt: pastDate.toISOString() }),
+        mitId(newsletter.id)
       )
 
       expect(response.status).toBe(400)
@@ -156,9 +166,7 @@ describe('Newsletter API', () => {
         },
       })
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}/preview`
-      )
+      const response = await previewGET(anfrage('GET'), mitId(newsletter.id))
 
       expect(response.status).toBe(200)
       expect(response.headers.get('content-type')).toContain('text/html')
@@ -185,17 +193,13 @@ describe('Newsletter API', () => {
         },
       })
 
-      const response = await fetch(
-        `http://localhost:3000/api/admin/newsletters/${newsletter.id}/test-send`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        }
-      )
+      const response = await testSendPOST(anfrage('POST'), mitId(newsletter.id))
 
       expect(response.status).toBe(200)
       const data = await response.json()
-      expect(data.data.sent).toBeGreaterThan(0)
+      expect(data.data.sent).toBe(1)
+      expect(stapelversand).toHaveBeenCalledTimes(1)
+      expect(stapelversand.mock.calls[0][0].map((mail) => mail.to)).toEqual(['test@example.com'])
 
       // Verify newsletter status hasn't changed
       const updated = await prisma.newsletter.findUnique({
