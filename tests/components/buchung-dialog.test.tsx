@@ -156,21 +156,58 @@ describe('BuchungsDialog', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
   })
 
-  it('bietet beim Workshop erst einen selbst und dann ein Kind an', async () => {
+  it('fragt beim Workshop erst, für wen der Platz ist, und nennt das Kind zuerst', async () => {
+    server([antwort({ auchKinder: true })], async () => json(200, { data: { buchung: 'b1', weiter: null } }))
+    oeffne()
+    const [erste, zweite, ...rest] = await screen.findAllByRole('radio')
+    expect(rest).toHaveLength(0)
+    expect(erste).toBe(screen.getByRole('radio', { name: 'Für mein Kind' }))
+    expect(zweite).toBe(screen.getByRole('radio', { name: 'Für mich' }))
+    expect(erste).not.toBeChecked()
+    expect(zweite).not.toBeChecked()
+    expect(screen.queryByRole('button', { name: 'Zahlungspflichtig buchen' })).not.toBeInTheDocument()
+
+    fireEvent.click(zweite)
+    expect(await screen.findByRole('button', { name: 'Zahlungspflichtig buchen' })).toBeInTheDocument()
+    // Beim Umschalten auf das Kind darf die alte Wahl nicht buchbar bleiben.
+    fireEvent.click(erste)
+    expect(screen.getByLabelText('Vorname des Kindes')).toBeRequired()
+    expect(screen.queryByRole('button', { name: 'Zahlungspflichtig buchen' })).not.toBeInTheDocument()
+  })
+
+  it('wählt beim Workshop das einzige Kind vor und lässt trotzdem für sich buchen', async () => {
     server([antwort({ auchKinder: true }, { kinder: [{ id: 'a', firstName: 'Ada', birthYear: 2015 }] })], async () =>
       json(200, { data: { buchung: 'b1', weiter: null } })
     )
     oeffne()
-    expect(await screen.findByRole('radio', { name: 'Für mich' })).toBeChecked()
-    expect(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' })).toBeInTheDocument()
+    expect(await screen.findByRole('radio', { name: 'Ada (2015)' })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'Für ein weiteres Kind' })).not.toBeChecked()
+    expect(holen.mock.calls.map(([url]) => url)).toContain('/api/buchung/termine/t1?kind=a')
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Ada (2015)' }))
-    await waitFor(() => expect(screen.getByRole('radio', { name: 'Ada (2015)' })).toBeChecked())
-    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('radio', { name: 'Für mich' }))
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Für mich' })).toBeChecked())
+    fireEvent.click(await screen.findByRole('checkbox'))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' }))
     await screen.findByText('Dein Platz ist gebucht')
+    expect(JSON.parse(String(gesendet('/api/buchung/buchen')[0][1].body)).participantId).toBeNull()
+  })
+
+  it('bucht beim Workshop für das vorgewählte Kind', async () => {
+    server([antwort({ auchKinder: true }, { kinder: [{ id: 'a', firstName: 'Ada', birthYear: 2015 }] })], async () =>
+      json(200, { data: { buchung: 'b1', weiter: null } })
+    )
+    oeffne()
+    fireEvent.click(await screen.findByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' }))
+    await screen.findByText('Dein Platz ist gebucht')
     expect(JSON.parse(String(gesendet('/api/buchung/buchen')[0][1].body)).participantId).toBe('a')
+  })
+
+  it('sagt Eltern vor der Anmeldung, wie sie für ihr Kind buchen', async () => {
+    server([antwort({ auchKinder: true }, { angemeldet: false, name: null })], async () => json(500, {}))
+    oeffne()
+    expect(await screen.findByText(/Du buchst für dein Kind\?/)).toBeInTheDocument()
   })
 
   it('fragt erst nach dem Angebot und dann nach der Bezahlart', async () => {

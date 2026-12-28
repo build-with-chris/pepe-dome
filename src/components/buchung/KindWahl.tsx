@@ -15,7 +15,8 @@ const texte = {
     wer: 'Für welches Kind?',
     werAlle: 'Für wen ist der Platz?',
     ich: 'Für mich',
-    neuAlle: 'Für ein Kind buchen',
+    meinKind: 'Für mein Kind',
+    weiteresKind: 'Für ein weiteres Kind',
     neu: 'Weiteres Kind anlegen',
     intro: 'Dieses Angebot ist für Kinder. Trag dein Kind einmal ein, danach steht es hier zur Auswahl.',
     vorname: 'Vorname des Kindes',
@@ -30,7 +31,8 @@ const texte = {
     wer: 'Which child is this for?',
     werAlle: 'Who is this place for?',
     ich: 'For me',
-    neuAlle: 'Book for a child',
+    meinKind: 'For my child',
+    weiteresKind: 'For another child',
     neu: 'Add another child',
     intro: 'This offer is for children. Enter your child once, then you can select them here.',
     vorname: "Child's first name",
@@ -116,6 +118,7 @@ export function KindFormular({
 /**
  * Kind auswählen oder anlegen. `onWahl` bekommt auch das neu angelegte Kind.
  * Mit `auchIch` steht die angemeldete Person selbst mit zur Wahl, dann mit null.
+ * Kinder stehen dabei oben, denn Workshops buchen meist Eltern für ihre Kinder.
  */
 export function KindWahl({
   lang,
@@ -123,6 +126,8 @@ export function KindWahl({
   kind,
   gesperrt = false,
   auchIch = false,
+  selbst = false,
+  onNeu,
   onWahl,
 }: {
   lang: Locale
@@ -130,11 +135,19 @@ export function KindWahl({
   kind: string | null
   gesperrt?: boolean
   auchIch?: boolean
+  /** „Für mich“ ist gewählt. Ohne Kind und ohne das ist noch nichts gewählt. */
+  selbst?: boolean
+  /** Es wird gerade ein Kind eingetragen, die bisherige Wahl gilt nicht mehr. */
+  onNeu?: () => void
   onWahl: (id: string | null) => unknown
 }) {
   const t = texte[lang]
   const name = useId()
   const [neu, setNeu] = useState(false)
+  const waehle = (id: string | null) => {
+    setNeu(false)
+    void onWahl(id)
+  }
 
   if (kinder.length === 0 && !auchIch) {
     return (
@@ -148,25 +161,13 @@ export function KindWahl({
     <div className="grid gap-2">
       <fieldset disabled={gesperrt} className="grid gap-2">
         <legend className="mb-2 font-bold text-[var(--pepe-white)]">{auchIch ? t.werAlle : t.wer}</legend>
-        {auchIch && (
-          <label className={WAHL}>
-            <input
-              type="radio"
-              name={name}
-              checked={kind === null}
-              onChange={() => void onWahl(null)}
-              className={HAKEN}
-            />
-            <span>{t.ich}</span>
-          </label>
-        )}
         {kinder.map((k) => (
           <label key={k.id} className={WAHL}>
             <input
               type="radio"
               name={name}
-              checked={k.id === kind}
-              onChange={() => void onWahl(k.id)}
+              checked={!neu && k.id === kind}
+              onChange={() => waehle(k.id)}
               className={HAKEN}
             />
             <span className="min-w-0 break-words">
@@ -174,19 +175,50 @@ export function KindWahl({
             </span>
           </label>
         ))}
+        {auchIch && (
+          <>
+            <label className={WAHL}>
+              <input
+                type="radio"
+                name={name}
+                checked={neu}
+                onChange={() => {
+                  setNeu(true)
+                  onNeu?.()
+                }}
+                className={HAKEN}
+              />
+              <span>{kinder.length === 0 ? t.meinKind : t.weiteresKind}</span>
+            </label>
+            <label className={WAHL}>
+              <input
+                type="radio"
+                name={name}
+                checked={!neu && selbst}
+                onChange={() => waehle(null)}
+                className={HAKEN}
+              />
+              <span>{t.ich}</span>
+            </label>
+          </>
+        )}
       </fieldset>
       {neu ? (
-        <KindFormular
-          lang={lang}
-          onAngelegt={async (id) => {
-            await onWahl(id)
-            setNeu(false)
-          }}
-        />
+        <div className="mt-3">
+          <KindFormular
+            lang={lang}
+            onAngelegt={async (id) => {
+              await onWahl(id)
+              setNeu(false)
+            }}
+          />
+        </div>
       ) : (
-        <button type="button" disabled={gesperrt} onClick={() => setNeu(true)} className={KNOPF_TEXT}>
-          {auchIch && kinder.length === 0 ? t.neuAlle : t.neu}
-        </button>
+        !auchIch && (
+          <button type="button" disabled={gesperrt} onClick={() => setNeu(true)} className={KNOPF_TEXT}>
+            {t.neu}
+          </button>
+        )
       )}
     </div>
   )

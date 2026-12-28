@@ -36,6 +36,7 @@ const texte = {
     geschlossen: 'Für diesen Termin kannst du nicht mehr buchen.',
     anmelden: 'Zum Buchen anmelden',
     anmeldenWarteliste: 'Für die Warteliste anmelden',
+    eltern: 'Du buchst für dein Kind? Melde dich mit deiner eigenen E-Mail-Adresse an. Dein Kind trägst du danach ein.',
     schonGebucht: 'Dieser Termin ist schon gebucht.',
     zumKonto: 'Zu deinem Konto',
     angebot: (bis: string) => `Ein Platz ist für dich frei. Er bleibt bis ${bis} für dich reserviert.`,
@@ -62,6 +63,7 @@ const texte = {
     geschlossen: 'Booking for this class is closed.',
     anmelden: 'Sign in to book',
     anmeldenWarteliste: 'Sign in to join the waiting list',
+    eltern: 'Booking for your child? Sign in with your own email address. You add your child afterwards.',
     schonGebucht: 'This class is already booked.',
     zumKonto: 'Go to your account',
     angebot: (bis: string) => `A place is available for you. It is reserved for you until ${bis}.`,
@@ -92,6 +94,8 @@ export default function BuchungsDialog({
 }) {
   const t = texte[lang]
   const [stand, setStand] = useState<{ kind: string | null; antwort: TerminAntwort } | null>(null)
+  // Nur bei Workshops: Der Platz ist für die angemeldete Person selbst.
+  const [selbst, setSelbst] = useState(false)
   const [laedt, setLaedt] = useState(true)
   const [ladeFehler, setLadeFehler] = useState<string | null>(null)
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null)
@@ -99,7 +103,7 @@ export default function BuchungsDialog({
   const { sendet, fehler, setFehler, sende } = useSenden()
 
   const lade = useCallback(
-    async (wunsch: string | null) => {
+    async (wunsch: string | null, fuerMich = false) => {
       const meine = ++nummer.current
       const hole = (kind: string | null) =>
         anfrage<TerminAntwort>(
@@ -112,7 +116,8 @@ export default function BuchungsDialog({
         let kind = wunsch
         let antwort = await hole(kind)
         // Bei nur einem Kind ist die Wahl klar. Die Bezahlarten hängen am Kind.
-        if (antwort.termin.fuerKinder && !kind && antwort.kinder.length === 1) {
+        const mitKind = antwort.termin.fuerKinder || (antwort.termin.auchKinder && !fuerMich)
+        if (mitKind && !kind && antwort.kinder.length === 1) {
           kind = antwort.kinder[0].id
           antwort = await hole(kind)
         }
@@ -134,7 +139,7 @@ export default function BuchungsDialog({
   async function schicke(aktion: () => Promise<void>) {
     const code = await sende(aktion)
     // Ohne Anmeldung kennt der Server das Kind nicht mehr.
-    if (code && code !== 'LAEUFT') await lade(code === 'NICHT_ANGEMELDET' ? null : kind)
+    if (code && code !== 'LAEUFT') await lade(code === 'NICHT_ANGEMELDET' ? null : kind, selbst)
   }
 
   const buche = (tarif: Tarif) =>
@@ -218,6 +223,8 @@ export default function BuchungsDialog({
         </div>
       )
     }
+    // Erst die Person, dann alles Weitere. Die Auswahl steht darüber.
+    if (name && !kind && (termin.fuerKinder || (termin.auchKinder && !selbst))) return null
     if (termin.gebucht) return hinweisMitKonto(t.schonGebucht)
     if (vorbei) return <p>{termin.lage === 'ABGESAGT' ? t.abgesagt : t.geschlossen}</p>
     // Dafür soll sich niemand erst anmelden müssen.
@@ -226,12 +233,11 @@ export default function BuchungsDialog({
       return (
         <div className="grid gap-3">
           <h3 className="text-lg font-bold text-[var(--pepe-white)]">{voll ? t.anmeldenWarteliste : t.anmelden}</h3>
+          {termin.auchKinder && <p>{t.eltern}</p>}
           <Anmeldung lang={lang} start={angemeldet ? 'name' : 'mail'} onFertig={() => lade(null)} />
         </div>
       )
     }
-    // Erst das Kind, dann die Bezahlarten. Die Auswahl steht darüber.
-    if (termin.fuerKinder && !kind) return null
     if (voll && termin.warteliste) return hinweisMitKonto(t.wartet)
     if (voll) {
       return (
@@ -295,9 +301,16 @@ export default function BuchungsDialog({
             kind={kind}
             gesperrt={laedt || sendet}
             auchIch={termin.auchKinder}
+            selbst={selbst}
+            onNeu={() => {
+              setFehler(null)
+              setSelbst(false)
+              setStand((s) => s && { ...s, kind: null })
+            }}
             onWahl={(id) => {
               setFehler(null)
-              return lade(id)
+              setSelbst(id === null)
+              return lade(id, id === null)
             }}
           />
         )}
