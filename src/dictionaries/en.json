@@ -20,10 +20,17 @@
       }
     }
   },
+  "spielpause": {
+    "title": "Winter break: we're rebuilding the dome.",
+    "text": "Shows are back from April 2027.",
+    "link": "See classes and workshops",
+    "cafeTime": "Next shows from April 2027",
+    "contactHours": "Café: show days only, next shows from April 2027\nEvents & training: see programme"
+  },
   "home": {
     "meta": {
       "title": "Circus & Acrobatics in Munich: Shows, Classes, Café",
-      "description": "Contemporary circus in Munich's Ostpark: acrobatics shows under the dome, mostly Friday to Sunday. Plus acrobatics classes for kids and adults and a café."
+      "description": "Contemporary circus in Munich's Ostpark: acrobatics shows under the dome. Plus acrobatics classes for kids and adults and a café."
     },
     "hero": {
       "title": "Experience breathtaking acrobatics",
@@ -437,7 +444,7 @@
   "events": {
     "meta": {
       "title": "Events in Munich: Circus, Shows and Workshops",
-      "description": "What's on at Pepe Dome in Munich's Ostpark: circus and acrobatics shows, festivals and workshops, mostly Friday to Sunday. All dates with prices and tickets."
+      "description": "What's on at Pepe Dome in Munich's Ostpark: circus and acrobatics shows, festivals and workshops. All dates with prices and tickets."
     },
     "freeBadge": "Free entry",
     "soldOutBadge": "Sold out",
@@ -460,11 +467,11 @@
       "inFocus": "in focus",
       "loadMore": "Load more events",
       "remaining": "remaining",
-      "emptyTitle": "No events found",
-      "emptyText": "Nothing scheduled this month. Check another month or clear the filters.",
-      "currentMonth": "Current month",
+      "emptyTitle": "Nothing on the calendar this month",
+      "emptyText": "Jump straight to the next month with events.",
+      "jumpTo": "Go to",
       "allCategories": "All categories",
-      "monthQuickSelect": "Pick another month",
+      "monthQuickSelect": "Months with events",
       "previousMonth": "Previous month",
       "nextMonth": "Next month"
     },
@@ -473,7 +480,7 @@
       "text": "Our programme combines self-supporting and funded projects together with international, regional and city-wide festival participations."
     },
     "planned": {
-      "title": "Planned for 2026",
+      "title": "Projects and festivals",
       "items": {
         "danielaJakob": {
           "title": "Daniela Maier & Jakob Vöckler",
@@ -746,7 +753,7 @@
     },
     "cta": {
       "title": "Just drop by",
-      "text": "On the weekend or around a show. We're looking forward to seeing you.",
+      "text": "We're here around every show. We're looking forward to seeing you.",
       "events": "See the event calendar",
       "directions": "How to find us"
     }

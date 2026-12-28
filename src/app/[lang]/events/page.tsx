@@ -18,6 +18,8 @@ import {
   type ListingMonth,
 } from '@/lib/events-listing'
 import { ItemListJsonLd, BreadcrumbJsonLd } from '@/components/seo/JsonLd'
+import { monateMitTerminen } from '@/lib/termin-monate'
+import { spielpauseAktiv } from '@/lib/spielpause'
 import EventsListingClient from '@/components/custom/EventsListingClient'
 
 export async function generateMetadata({
@@ -99,6 +101,8 @@ export default async function EventsPage({
         dict={dict}
         initialMonth={initialMonth}
         initialEvents={initialEvents}
+        terminMonate={monateMitTerminen(upcoming)}
+        spielpause={spielpauseAktiv()}
       />
     </>
   )
