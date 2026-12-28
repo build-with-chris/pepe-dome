@@ -173,6 +173,55 @@ describe('BuchungsDialog', () => {
     expect(JSON.parse(String(gesendet('/api/buchung/buchen')[0][1].body)).participantId).toBe('a')
   })
 
+  it('fragt erst nach dem Angebot und dann nach der Bezahlart', async () => {
+    const je = (id: string, name: string, priceCent: number) =>
+      (['ONLINE', 'VOR_ORT'] as const).map((art) => ({ art, id, name, priceCent }))
+    server(
+      [
+        antwort({
+          tarife: [
+            { art: 'KARTE', id: 'c1', name: 'Fünferkarte', priceCent: 0, frei: 3 },
+            ...je('s1', 'Schnupperstunde', 1500),
+            ...je('e1', 'Einzelstunde', 2600),
+          ],
+        }),
+      ],
+      async () => json(200, { data: { buchung: 'b1', weiter: null } })
+    )
+    oeffne()
+    // Jedes Angebot steht nur einmal da. Mit der Karte gibt es nichts zu bezahlen.
+    expect(await screen.findAllByRole('radio')).toHaveLength(3)
+    expect(screen.queryByText('Wie möchtest du bezahlen?')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('radio', { name: /Schnupperstunde/ }))
+    expect(screen.getByRole('radio', { name: /Jetzt online bezahlen.*PayPal/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Vor Ort bezahlen' }))
+
+    // Die Bezahlart bleibt, wenn man das Angebot wechselt.
+    fireEvent.click(screen.getByRole('radio', { name: /Einzelstunde/ }))
+    expect(screen.getByRole('radio', { name: 'Vor Ort bezahlen' })).toBeChecked()
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Zahlungspflichtig buchen' }))
+    await screen.findByText('Dein Platz ist gebucht')
+    expect(JSON.parse(String(gesendet('/api/buchung/buchen')[0][1].body)).tarif).toEqual({ art: 'VOR_ORT', id: 'e1' })
+  })
+
+  it('zeigt bei nur einem Angebot gleich die Bezahlarten', async () => {
+    server([antwort()], async () => json(500, {}))
+    oeffne()
+    expect(await screen.findByText('Wie möchtest du bezahlen?')).toBeInTheDocument()
+    expect(screen.queryByText('Wie möchtest du buchen?')).not.toBeInTheDocument()
+    expect(screen.getByText('Einzelstunde')).toBeInTheDocument()
+  })
+
+  it('fragt bei einem kostenlosen Angebot nicht nach der Bezahlart', async () => {
+    server([antwort({ tarife: [{ art: 'VOR_ORT', id: 'g1', name: 'Probestunde', priceCent: 0 }] })], async () => json(500, {}))
+    oeffne()
+    expect(await screen.findByText('Kostenlos')).toBeInTheDocument()
+    expect(screen.queryByText('Wie möchtest du bezahlen?')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Platz buchen' })).toBeInTheDocument()
+  })
+
   it('schickt ohne Einzelpreis zu Eversports, ohne erst eine Anmeldung zu verlangen', async () => {
     server([antwort({ tarife: [] }, { angemeldet: false, name: null })], async () => json(500, {}))
     oeffne()
