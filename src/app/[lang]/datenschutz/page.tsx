@@ -17,6 +17,7 @@ import { gutscheineAktiv } from '@/lib/gutscheine/konto'
 import { DatenschutzGutscheine } from '@/components/gutscheine/RechtstexteGutscheine'
 import { DatenschutzKursbuchung } from '@/components/legal/RechtstexteBuchung'
 import { buchungAktiv } from '@/lib/buchung/schalter'
+import { willkommensgutscheinAktiv } from '@/lib/willkommensgutschein'
 
 export async function generateMetadata({ params }: { params: Promise<{ lang: string }> }): Promise<Metadata> {
   const { lang: rawLang } = await params
@@ -197,6 +198,11 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
                 <p>
                   Den Newsletter verschicken wir über den Dienstleister Resend (Plus Five Five, Inc., USA). Die Anmeldung erfolgt per Double-Opt-In. Dabei verarbeiten wir deine E-Mail-Adresse, Anmelde- und Bestätigungszeitpunkte als Nachweis und, wenn du sie freiwillig angibst, deinen Namen und deine Interessen. Gespeichert werden die Daten in unserer Datenbank beim Dienstleister Supabase.
                 </p>
+                {willkommensgutscheinAktiv() && (
+                  <p>
+                    Bei deiner ersten Anmeldung schicken wir dir einen Gutschein. Dafür speichern wir zu deiner Anmeldung den Code, bis wann er gilt und ob er eingelöst wurde. An der Abendkasse sehen wir nur den Code, nicht deine Adresse. Schließt du die Einladung zum Newsletter, merkt sich das dein Browser, damit sie nicht wieder erscheint.
+                  </p>
+                )}
                 <p>
                   Außerdem messen wir, ob eine Ausgabe geöffnet und welche Links darin angeklickt werden (Erfolgsmessung).
                 </p>
@@ -207,21 +213,16 @@ export default async function DatenschutzPage({ params }: { params: Promise<{ la
               </div>
             </div>
 
-            {/* 8. Tickets über "rausgegangen", Kurse über Eversports */}
+            {/* 8. Tickets über "rausgegangen" */}
             <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-2xl p-8 md:p-12 shadow-xl">
               <h2 className="text-2xl md:text-3xl font-bold text-[var(--pepe-white)] mb-8">
-                8. Tickets über „rausgegangen“{!buchung && ' und Kurse über Eversports'}
+                8. Tickets über „rausgegangen“
               </h2>
               
               <div className="space-y-6 text-[var(--pepe-t80)] leading-relaxed">
                 <p>
                   Für Ticketkäufe nutzen wir den Dienstleister rausgegangen. Dabei werden die für die Buchung erforderlichen Daten (z.B. Kontaktdaten, Ticketdaten, ggf. Zahlungsabwicklung über deren Systeme) verarbeitet.
                 </p>
-                {!buchung && (
-                  <p>
-                    Unsere eigenen Kurse buchst du über den Dienstleister Eversports. Dessen Buchungskalender ist auf unserer Trainingsseite eingebunden. Beim Aufruf dieser Seite wird deshalb eine Verbindung zu Eversports aufgebaut, dabei wird u.a. deine IP-Adresse übertragen. Buchst du einen Kurs, verarbeitet Eversports die dafür nötigen Daten und gibt sie an uns weiter.
-                  </p>
-                )}
                 <p>
                   Die Luftakrobatik-Kurse von Aircrobatic Studios buchst du direkt auf der Website des Partners. Von uns aus führt nur ein Link dorthin. Für die Buchung gilt die Datenschutzerklärung des Partners.
                 </p>

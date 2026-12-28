@@ -154,7 +154,7 @@ export async function confirmSubscriber(token: string) {
   }
 
   if (subscriber.status === SubscriberStatus.ACTIVE) {
-    return subscriber // Already confirmed
+    return { ...subscriber, erstmals: false } // Already confirmed
   }
 
   // Check if token is not too old (e.g., 7 days)
@@ -164,7 +164,7 @@ export async function confirmSubscriber(token: string) {
     throw new Error('Confirmation token has expired')
   }
 
-  return await prisma.subscriber.update({
+  const bestaetigt = await prisma.subscriber.update({
     where: { id: subscriber.id },
     data: {
       status: SubscriberStatus.ACTIVE,
@@ -172,6 +172,8 @@ export async function confirmSubscriber(token: string) {
       doubleOptInToken: null, // Clear token after use
     },
   })
+  // Wer sich ab- und wieder anmeldet, war schon einmal bestätigt.
+  return { ...bestaetigt, erstmals: subscriber.confirmedAt === null }
 }
 
 /** UUID, wie sie `@default(uuid())` für die Subscriber-ID erzeugt. */

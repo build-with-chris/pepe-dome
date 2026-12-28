@@ -51,6 +51,14 @@ export function aboBuchungenImMonat(d: Db, membershipId: string, startsAt: Date)
   })
 }
 
+/** Karten und Abos, mit denen man einen Kurs dieses Bereichs buchen kann. */
+export function dauerProdukte(d: Db, area: CourseArea): Promise<Product[]> {
+  return d.product.findMany({
+    where: { active: true, type: { in: ['KARTE', 'ABO'] }, ...passt(area) },
+    orderBy: [{ area: 'asc' }, { sortOrder: 'asc' }],
+  })
+}
+
 /** Einzelpreise, wie sie auch ohne Anmeldung sichtbar sind. */
 export function einzelProdukte(d: Db, area: CourseArea): Promise<Product[]> {
   return d.product.findMany({

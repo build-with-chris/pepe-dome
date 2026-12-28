@@ -14,8 +14,9 @@ const ZEICHEN = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const block = () =>
   Array.from({ length: 4 }, () => ZEICHEN[randomInt(ZEICHEN.length)]).join('')
 
-export function neueNummer(): string {
-  return `PD-${block()}-${block()}`
+/** „PD“ für gekaufte Gutscheine, „WK“ für den Willkommensgutschein. */
+export function neueNummer(vorsatz: 'PD' | 'WK' = 'PD'): string {
+  return `${vorsatz}-${block()}-${block()}`
 }
 
 export const NUMMER_MUSTER = /^PD-[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}$/

@@ -9,6 +9,9 @@ import { cn } from '@/lib/utils'
  * das warme Licht unter dem Zeltstoff. Der Bogen ist das einzige Schmuckelement
  * der Seite. Auf dem Desktop spannt er sich über alle drei Flächen, auf dem
  * Handy sitzt er auf der ersten.
+ *
+ * Die Shows sind der häufigste Grund für einen Besuch. Ihre Fläche ist deshalb
+ * breiter und lauter als die beiden anderen.
  */
 
 export interface Weg {
@@ -34,7 +37,7 @@ export default function DreiWege({ label, wege }: { label: string; wege: Weg[] }
       aria-label={label}
       className="relative -mt-px bg-black lg:-mt-[9rem] lg:bg-transparent"
     >
-      <div className="grid overflow-hidden rounded-t-[50%_2.25rem] lg:grid-cols-3 lg:rounded-t-[50%_9rem]">
+      <div className="grid overflow-hidden rounded-t-[50%_2.25rem] lg:grid-cols-[1.5fr_1fr_1fr] lg:rounded-t-[50%_9rem]">
         {wege.map((w, i) => (
           <article key={w.key} className={cn('flex flex-col', FLAECHE[w.key])}>
             <div
@@ -43,7 +46,14 @@ export default function DreiWege({ label, wege }: { label: string; wege: Weg[] }
                 i === 0 && 'pt-14'
               )}
             >
-              <h2 className="m-0 text-[2rem] leading-[1.05] lg:text-[clamp(1.5rem,2.6vw,2.6rem)] font-extrabold tracking-[-0.02em] text-current">
+              <h2
+                className={cn(
+                  'm-0 leading-[1.05] font-extrabold tracking-[-0.02em] text-current',
+                  w.key === 'show'
+                    ? 'text-[clamp(2.75rem,4.6vw,4.5rem)]'
+                    : 'text-[2rem] lg:mt-[clamp(0.75rem,1.9vw,1.75rem)] lg:text-[clamp(1.5rem,2.3vw,2.25rem)]'
+                )}
+              >
                 {w.title}
               </h2>
               <p className="mt-3 mb-0 max-w-[26rem] lg:min-h-[3.4em]">{w.text}</p>
@@ -52,7 +62,12 @@ export default function DreiWege({ label, wege }: { label: string; wege: Weg[] }
                 {w.next ? (
                   <Link href={w.next.href} className="group block text-current hover:text-current">
                     <span className="block text-sm opacity-85">{w.next.label}</span>
-                    <span className="block text-xl font-bold underline-offset-4 group-hover:underline">
+                    <span
+                      className={cn(
+                        'block font-bold underline-offset-4 group-hover:underline',
+                        w.key === 'show' ? 'text-2xl lg:text-3xl' : 'text-xl'
+                      )}
+                    >
                       {w.next.title}
                     </span>
                     <span className="block">
@@ -82,12 +97,12 @@ export default function DreiWege({ label, wege }: { label: string; wege: Weg[] }
                 {w.cta.label}
               </Link>
             </div>
-            <div className="relative aspect-[16/10] lg:aspect-[4/3]">
+            <div className="relative aspect-[16/10] lg:aspect-auto lg:h-[clamp(16rem,24vw,25rem)]">
               <Image
                 src={w.image.src}
                 alt={w.image.alt}
                 fill
-                sizes="(max-width: 1023px) 100vw, 34vw"
+                sizes="(max-width: 1023px) 100vw, 43vw"
                 className="object-cover"
                 style={{ objectPosition: w.image.position }}
               />

@@ -67,10 +67,6 @@ type Labels = {
   kursMehrere: string
   leer: string
   leerReset: string
-  hinweisA: string
-  hinweisLink: string
-  hinweisLinkEigen: string
-  hinweisB: string
   detailsZu: (titel: string) => string
   gruppeFilter: string
   ansichtWechseln: string
@@ -92,10 +88,6 @@ const LABELS: Record<'de' | 'en', Labels> = {
     kursMehrere: 'Kurse',
     leer: 'Für diese Auswahl läuft gerade kein Kurs. Schau gern bei einer anderen Gruppe vorbei.',
     leerReset: 'Alle Kurse zeigen',
-    hinweisA: 'Klick auf einen Kurs, dann siehst du alles dazu. Gebucht wird weiter unten über das',
-    hinweisLink: 'Eversports-Widget',
-    hinweisLinkEigen: 'Buchungsformular',
-    hinweisB: 'Schnuppern geht jederzeit.',
     detailsZu: (t: string) => `Details zu ${t} anzeigen`,
     gruppeFilter: 'Nach Zielgruppe filtern',
     ansichtWechseln: 'Ansicht wechseln',
@@ -113,10 +105,6 @@ const LABELS: Record<'de' | 'en', Labels> = {
     kursMehrere: 'classes',
     leer: 'No class runs for this selection right now. Feel free to look at another group.',
     leerReset: 'Show all classes',
-    hinweisA: 'Click a class to see everything about it. Booking happens below through the',
-    hinweisLink: 'Eversports widget',
-    hinweisLinkEigen: 'booking calendar',
-    hinweisB: 'You can always come try a session first.',
     detailsZu: (t: string) => `Show details for ${t}`,
     gruppeFilter: 'Filter by age group',
     ansichtWechseln: 'Switch view',
@@ -426,12 +414,12 @@ function Wochenplan({
 export default function CourseScheduleGrid({
   programm,
   lang = 'de',
-  eigeneBuchung = false,
+  mitWochenplan = true,
 }: {
   programm: Kursprogramm
   lang?: 'de' | 'en'
-  /** Gebucht wird über den eigenen Kursplan statt über Eversports. */
-  eigeneBuchung?: boolean
+  /** Mit eigener Buchung steht die Woche schon im Kursplan, dann reicht der Katalog. */
+  mitWochenplan?: boolean
 }) {
   const t = LABELS[lang]
   const [view, setView] = useState<View>('kurse')
@@ -469,6 +457,9 @@ export default function CourseScheduleGrid({
   useEffect(() => {
     const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search)
+      // Von der Startseite kommt man mit ?fuer=kinder gleich zu den Kinderkursen.
+      const fuer = params.get('fuer')
+      if (fuer === 'kinder' || fuer === 'teens' || fuer === 'erwachsene') setFilter(fuer)
       const slug = params.get('kurs')
       if (slug) {
         // resolveSlug faengt die vier alten Luftakrobatik-Links ab, die vor
@@ -503,11 +494,6 @@ export default function CourseScheduleGrid({
     window.history.replaceState({}, '', url.toString())
   }
 
-  const scrollToBuchung = () => {
-    const target = document.getElementById('buchung')
-    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
-
   const targetLabel: Record<Target, string> = {
     kinder: t.filterKinder,
     teens: t.filterTeens,
@@ -525,33 +511,35 @@ export default function CourseScheduleGrid({
     <>
       {/* ── Steuerleiste: Ansicht + Zielgruppen-Filter ── */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-6">
-        <div
-          className="inline-flex self-start rounded-full border border-[var(--pepe-line)] bg-[var(--pepe-ink)] p-1"
-          role="group"
-          aria-label={t.ansichtWechseln}
-        >
-          {([
-            { value: 'kurse' as View, label: t.viewKurse },
-            { value: 'woche' as View, label: t.viewWoche },
-          ]).map((option) => {
-            const active = view === option.value
-            return (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setView(option.value)}
-                aria-pressed={active}
-                className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] cursor-pointer ${
-                  active
-                    ? 'bg-[var(--pepe-gold)] text-white'
-                    : 'text-[var(--pepe-t64)] hover:text-[var(--pepe-white)]'
-                }`}
-              >
-                {option.label}
-              </button>
-            )
-          })}
-        </div>
+        {mitWochenplan && (
+          <div
+            className="inline-flex self-start rounded-full border border-[var(--pepe-line)] bg-[var(--pepe-ink)] p-1"
+            role="group"
+            aria-label={t.ansichtWechseln}
+          >
+            {([
+              { value: 'kurse' as View, label: t.viewKurse },
+              { value: 'woche' as View, label: t.viewWoche },
+            ]).map((option) => {
+              const active = view === option.value
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => setView(option.value)}
+                  aria-pressed={active}
+                  className={`px-4 py-2 rounded-full text-sm font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] cursor-pointer ${
+                    active
+                      ? 'bg-[var(--pepe-gold)] text-white'
+                      : 'text-[var(--pepe-t64)] hover:text-[var(--pepe-white)]'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
+        )}
 
         {/* Zielgruppen-Filter — früher nur Legende, jetzt anklickbar */}
         <div className="flex flex-wrap gap-2" role="group" aria-label={t.gruppeFilter}>
@@ -584,19 +572,6 @@ export default function CourseScheduleGrid({
           })}
         </div>
       </div>
-
-      {/* ── Buchungs-Hinweis, dezent ── */}
-      <p className="text-[var(--pepe-t64)] text-sm mb-6">
-        {t.hinweisA}{' '}
-        <button
-          type="button"
-          onClick={scrollToBuchung}
-          className="py-1 text-[var(--pepe-accent-text)] font-semibold underline-offset-2 hover:underline cursor-pointer"
-        >
-          {eigeneBuchung ? t.hinweisLinkEigen : t.hinweisLink}
-        </button>
-        . {t.hinweisB}
-      </p>
 
       {/* ── Inhalt ── */}
       {nichtsGefunden ? (
@@ -632,7 +607,7 @@ export default function CourseScheduleGrid({
         />
       )}
 
-      <CourseDetailModal kurs={selectedKurs} lang={lang} eigeneBuchung={eigeneBuchung} onClose={closeKurs} />
+      <CourseDetailModal kurs={selectedKurs} lang={lang} onClose={closeKurs} />
     </>
   )
 }

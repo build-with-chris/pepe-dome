@@ -93,10 +93,9 @@ export default async function CafePage({
               sie verlässt.
             */}
             <p className="mt-5 inline-flex max-w-full flex-wrap items-baseline gap-x-2 gap-y-1 rounded-2xl border border-white/25 bg-black/50 px-4 py-2.5 text-sm md:text-base text-[var(--pepe-white)] backdrop-blur-sm">
-              <span className="text-[var(--pepe-t64)]">{t.hours.daysLabel}:</span>
+              <span className="text-[var(--pepe-t64)]">{pause ? dict.spielpause.cafeLabel : t.hours.daysLabel}:</span>
               <span className="font-semibold">
-                {t.hours.days}
-                {pause ? '. ' : ', '}
+                {!pause && `${t.hours.days}, `}
                 {zeit}
               </span>
             </p>
@@ -135,15 +134,15 @@ export default async function CafePage({
               </h3>
               <div className="mb-5">
                 <div className="text-xs font-bold uppercase tracking-widest text-[var(--pepe-accent-text)] mb-1">
-                  {t.hours.daysLabel}
+                  {pause ? dict.spielpause.cafeLabel : t.hours.daysLabel}
                 </div>
-                <div className="text-[var(--pepe-white)] font-medium">{t.hours.days}</div>
-                <div className="text-2xl font-bold text-[var(--pepe-white)] tabular-nums mt-1">
+                {!pause && <div className="text-[var(--pepe-white)] font-medium">{t.hours.days}</div>}
+                <div className={`${pause ? 'text-lg' : 'text-2xl'} font-bold text-[var(--pepe-white)] tabular-nums mt-1`}>
                   {zeit}
                 </div>
               </div>
               <p className="text-sm text-[var(--pepe-t80)] leading-relaxed mb-6 pb-6 border-b border-[var(--pepe-line)]">
-                {t.hours.note}
+                {pause ? dict.spielpause.cafeNote : t.hours.note}
               </p>
               <div className="text-xs font-bold uppercase tracking-widest text-[var(--pepe-accent-text)] mb-2">
                 {t.hours.addressLabel}

@@ -14,7 +14,7 @@
  * Bildschirms, und genau die braucht die Abendkasse.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import DataTable, { type Column } from '@/components/admin/DataTable'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { Button } from '@/components/ui/Button'
@@ -93,7 +93,14 @@ const tag = (wert: string) =>
 /** Für die Suche nach der Nummer: Groß- und Kleinschreibung, Bindestriche und Leerzeichen egal. */
 const nurZeichen = (text: string) => text.toUpperCase().replace(/[^A-Z0-9]/g, '')
 
-export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: boolean }) {
+export default function GutscheineListe({
+  darfBestaetigen,
+  children,
+}: {
+  darfBestaetigen: boolean
+  /** Steht zwischen Überschrift und Bestellungen. */
+  children?: ReactNode
+}) {
   const [bestellungen, setBestellungen] = useState<Bestellung[]>([])
   const [loading, setLoading] = useState(true)
   const [fehler, setFehler] = useState<string | null>(null)
@@ -275,6 +282,8 @@ export default function GutscheineListe({ darfBestaetigen }: { darfBestaetigen: 
         title="Gutscheine"
         description="Bestellungen per Überweisung. Ist das Geld da, geht der Gutschein per Mail raus. An der Abendkasse wird er hier eingelöst."
       />
+
+      {children}
 
       {fehler && (
         <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">

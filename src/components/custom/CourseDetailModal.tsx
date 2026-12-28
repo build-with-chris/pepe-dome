@@ -3,8 +3,7 @@
 /**
  * CourseDetailModal
  * Zeigt die Details eines Kurses. Gebucht wird im Buchungsbereich (#buchung)
- * der Trainings-Seite: über den eigenen Kursplan, wenn BUCHUNG_AKTIV gesetzt
- * ist, sonst über Eversports. Kurse von Partnern führen direkt zu deren Anmeldung.
+ * der Trainings-Seite über den eigenen Kursplan. Kurse von Partnern führen direkt zu deren Anmeldung.
  */
 
 import { useEffect, useRef, useState } from 'react'
@@ -33,8 +32,6 @@ const TEXTE = {
     ferien: 'Nicht in den bayerischen Schulferien.',
     bereit: 'Bereit zum Mitmachen?',
     eigenHinweis: 'Such dir im Kursplan einen Termin aus und buch deinen Platz direkt hier.',
-    eversportsHinweis:
-      'Buche diesen Kurs direkt über Eversports: Schnupperstunde, Einzelstunde oder Karte.',
     zurBuchung: 'Zur Buchung',
   },
   en: {
@@ -55,7 +52,6 @@ const TEXTE = {
     ferien: 'Not during the Bavarian school holidays.',
     bereit: 'Ready to join?',
     eigenHinweis: 'Pick a date in the class schedule and book your spot right here.',
-    eversportsHinweis: 'Book this class through Eversports: trial class, single class or class pass.',
     zurBuchung: 'Go to booking',
   },
 }
@@ -63,13 +59,11 @@ const TEXTE = {
 export default function CourseDetailModal({
   kurs,
   lang = 'de',
-  eigeneBuchung = false,
   onClose,
 }: {
   /** Trägt seine Wochentermine selbst, siehe src/lib/course-types.ts. */
   kurs: Kurs | null
   lang?: 'de' | 'en'
-  eigeneBuchung?: boolean
   onClose: () => void
 }) {
   const t = TEXTE[lang]
@@ -367,7 +361,7 @@ export default function CourseDetailModal({
                   {t.bereit}
                 </h3>
                 <p className="text-[var(--pepe-t64)] text-sm">
-                  {eigeneBuchung ? t.eigenHinweis : t.eversportsHinweis}
+                  {t.eigenHinweis}
                 </p>
               </div>
               <button
@@ -375,7 +369,6 @@ export default function CourseDetailModal({
                 onClick={handleBookingClick}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--pepe-gold)] text-white rounded-full font-bold hover:bg-[var(--pepe-gold-hover)] active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--pepe-gold)] focus:ring-offset-2 focus:ring-offset-[var(--pepe-ink)] whitespace-nowrap"
               >
-                <span aria-hidden="true">🎟</span>
                 <span>{t.zurBuchung}</span>
                 <span aria-hidden="true">→</span>
               </button>

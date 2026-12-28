@@ -1,12 +1,12 @@
 'use client'
 
 import { useId, useState, type FormEvent } from 'react'
-import type { Locale } from '@/i18n/config'
+import Link from 'next/link'
+import { localizedHref, type Locale } from '@/i18n/config'
 import type { Tarif, TarifArt } from '@/lib/buchung/tarife'
 import { terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
 import { kursText } from '@/lib/kurse-en'
-import { EVERSPORTS_UEBERSICHT } from '@/lib/eversports'
 import { AgbHaken, HAKEN, KNOPF, KNOPF_ZWEIT, LINK, WAHL } from './bausteine'
 import type { TerminAntwort } from './typen'
 
@@ -23,9 +23,11 @@ const texte = {
     unbegrenzt: 'ohne Begrenzung',
     aboFrei: (n: number) => (n === 1 ? 'noch 1 Buchung in diesem Monat' : `noch ${n} Buchungen in diesem Monat`),
     karteFrei: (n: number) => `noch ${n} frei`,
-    keine: 'Diesen Kurs buchst du zurzeit noch über Eversports. Bei Fragen schreib uns an',
-    eversports: 'Bei Eversports buchen',
-    neuesFenster: 'öffnet eine andere Website',
+    mitAbo: 'Für diesen Kurs brauchst du ein Abo oder eine Karte. Danach buchst du hier jeden Termin, ohne noch einmal zu bezahlen.',
+    imMonat: 'im Monat',
+    kaufen: 'Im Konto kaufen',
+    anfragen: 'Für diesen Kurs gibt es noch keinen Preis zum Online-Buchen. Schreib uns kurz, dann halten wir dir einen Platz frei.',
+    mail: 'Platz anfragen',
     absageBis: (bis: string) => `Du kannst bis ${bis} kostenlos absagen.`,
     fristVorbei: 'Die Frist für eine kostenlose Absage ist schon vorbei. Buch bitte nur, wenn du sicher kommst.',
     keinGeld: 'Sagst du ab, bekommst du dein Geld nicht zurück.',
@@ -46,9 +48,11 @@ const texte = {
     unbegrenzt: 'unlimited',
     aboFrei: (n: number) => (n === 1 ? '1 booking left this month' : `${n} bookings left this month`),
     karteFrei: (n: number) => (n === 1 ? '1 credit left' : `${n} credits left`),
-    keine: 'For now, this class is still booked via Eversports. If you have questions, write to us at',
-    eversports: 'Book on Eversports',
-    neuesFenster: 'opens another website',
+    mitAbo: 'You need a membership or a pass for this class. After that you book every date here without paying again.',
+    imMonat: 'per month',
+    kaufen: 'Buy in your account',
+    anfragen: 'This class has no online price yet. Send us a short message and we will keep a place for you.',
+    mail: 'Ask for a place',
     absageBis: (bis: string) => `You can cancel free of charge until ${bis}.`,
     fristVorbei: 'The free cancellation period is already over. Please only book if you are sure you will come.',
     keinGeld: 'If you cancel, you will not get your money back.',
@@ -62,22 +66,38 @@ const texte = {
 /** Abo und Karte sind schon bezahlt. Alles andere ist ein Produkt mit Preis. */
 const istGuthaben = (t: Tarif) => t.art === 'ABO' || t.art === 'KARTE'
 
-/** Ohne Einzelpreis lässt sich ein Kurs hier noch nicht buchen, etwa der Kinderkurs. */
-export function NochBeiEversports({ lang }: { lang: Locale }) {
+/** Ohne Einzelpreis bucht man mit Karte oder Abo, etwa den Kinderkurs. Fehlen auch die, hilft eine Mail. */
+export function OhneEinzelpreis({ lang, termin }: { lang: Locale; termin: Pick<TerminAntwort['termin'], 'kurs' | 'kaufbar'> }) {
   const t = texte[lang]
-  return (
-    <div className="grid justify-items-start gap-4">
-      <p>
-        {t.keine}{' '}
-        <a href="mailto:info@pepe-dome.de" className={LINK}>
-          info@pepe-dome.de
+  if (termin.kaufbar.length === 0) {
+    return (
+      <div className="grid justify-items-start gap-4">
+        <p>{t.anfragen}</p>
+        <a
+          href={`mailto:info@pepe-dome.de?subject=${encodeURIComponent(`${t.mail}: ${kursText(termin.kurs, lang)}`)}`}
+          className={KNOPF}
+        >
+          {t.mail}
         </a>
-        .
-      </p>
-      <a href={EVERSPORTS_UEBERSICHT} target="_blank" rel="noopener noreferrer" className={KNOPF_ZWEIT}>
-        {t.eversports} <span aria-hidden="true">↗</span>
-        <span className="sr-only">, {t.neuesFenster}</span>
-      </a>
+      </div>
+    )
+  }
+  return (
+    <div className="grid gap-4">
+      <p>{t.mitAbo}</p>
+      <ul className="grid gap-2">
+        {termin.kaufbar.map((p) => (
+          <li key={p.name} className="flex items-baseline justify-between gap-4 font-semibold text-[var(--pepe-white)]">
+            <span className="min-w-0 break-words">{kursText(p.name, lang)}</span>
+            <span className="shrink-0">
+              {euro(p.priceCent, lang)} {p.imMonat && t.imMonat}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <Link href={localizedHref(lang, '/konto')} className={`${KNOPF} justify-self-start`}>
+        {t.kaufen}
+      </Link>
     </div>
   )
 }
@@ -109,7 +129,7 @@ export default function BuchenFormular({
   const arten = termin.tarife.filter((x) => x.id === angebot?.id)
   const tarif = arten.find((x) => x.art === art) ?? arten[0]
 
-  if (!tarif) return <NochBeiEversports lang={lang} />
+  if (!tarif) return <OhneEinzelpreis lang={lang} termin={termin} />
 
   const frei = (x: Tarif) => {
     if (x.art === 'KARTE') return t.karteFrei(x.frei ?? 0)

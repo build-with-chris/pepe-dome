@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect } from 'vitest'
-import { monateMitTerminen, naechsterMonatNach, zwoelfMonateAb } from '@/lib/termin-monate'
+import { monateMitTerminen, nachbarMonate, naechsterMonatNach, zwoelfMonateAb } from '@/lib/termin-monate'
 import { spielpauseAktiv } from '@/lib/spielpause'
 
 const jetzt = new Date('2026-12-28T12:00:00')
@@ -52,6 +52,30 @@ describe('monateMitTerminen', () => {
     expect(
       monateMitTerminen([am('2026-11-20T00:00:00.000Z', '2026-12-31T00:00:00.000Z')], jetzt)
     ).toEqual([{ year: 2026, month: 12 }])
+  })
+})
+
+describe('nachbarMonate', () => {
+  const monate = [
+    { year: 2026, month: 12 },
+    { year: 2027, month: 4 },
+    { year: 2027, month: 5 },
+  ]
+
+  it('überspringt leere Monate in beide Richtungen', () => {
+    expect(nachbarMonate(monate, { year: 2026, month: 12 })).toEqual({
+      davor: null,
+      danach: { year: 2027, month: 4 },
+    })
+    expect(nachbarMonate(monate, { year: 2027, month: 4 })).toEqual({
+      davor: { year: 2026, month: 12 },
+      danach: { year: 2027, month: 5 },
+    })
+  })
+
+  it('kennt am Rand kein Ziel', () => {
+    expect(nachbarMonate(monate, { year: 2027, month: 5 }).danach).toBeNull()
+    expect(nachbarMonate([], { year: 2027, month: 5 })).toEqual({ davor: null, danach: null })
   })
 })
 

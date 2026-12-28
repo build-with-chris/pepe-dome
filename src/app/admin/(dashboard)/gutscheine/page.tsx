@@ -3,7 +3,9 @@ import { getUserRole } from '@/lib/roles.server'
 import { ROLES, roleHierarchy } from '@/lib/roles'
 import { PageHeader } from '@/components/admin/PageHeader'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
+import { kasseBrauchtCodes } from '@/lib/willkommensgutschein'
 import GutscheineListe from './GutscheineListe'
+import NewsletterGutschein from './NewsletterGutschein'
 
 /**
  * Gutschein-Bestellungen im Admin.
@@ -24,6 +26,8 @@ export default async function GutscheinePage() {
     redirect('/admin')
   }
 
+  const newsletter = (await kasseBrauchtCodes()) && <NewsletterGutschein />
+
   if (!gutscheineAktiv()) {
     return (
       <div className="space-y-6">
@@ -36,9 +40,12 @@ export default async function GutscheinePage() {
           auf Vercel GUTSCHEINE_AKTIV auf true setzen. Danach erscheinen hier die Bestellungen und
           die Seite /gutscheine ist öffentlich erreichbar.
         </p>
+        {newsletter}
       </div>
     )
   }
 
-  return <GutscheineListe darfBestaetigen={role === ROLES.SUPER_ADMIN} />
+  return (
+    <GutscheineListe darfBestaetigen={role === ROLES.SUPER_ADMIN}>{newsletter}</GutscheineListe>
+  )
 }

@@ -24,8 +24,10 @@
     "title": "Winterpause: Wir bauen den Dome um.",
     "text": "Shows spielen wir wieder ab April 2027.",
     "link": "Kurse und Workshops ansehen",
-    "cafeTime": "Nächste Shows ab April 2027",
-    "contactHours": "Café: nur an Showtagen, nächste Shows ab April 2027\nEvents & Training: siehe Programm"
+    "cafeTime": "Voraussichtlich ab April 2027, erst einmal mit wenigen Öffnungstagen",
+    "contactHours": "Café: nur an Showtagen, nächste Shows ab April 2027\nEvents & Training: siehe Programm",
+    "cafeNote": "Unsere Sitzplätze sind nur draußen und der Dome wird gerade umgebaut. Voraussichtlich ab April 2027 öffnen wir wieder, erst einmal an wenigen Tagen. Die genauen Zeiten stehen dann hier.",
+    "cafeLabel": "Winterpause"
   },
   "home": {
     "meta": {
@@ -400,7 +402,6 @@
       "successText": "Deine E-Mail-Adresse wurde erfolgreich bestätigt. Du erhältst ab sofort monatliche Updates zu Events, Shows und Workshops.",
       "nextStepsTitle": "Was kommt als Nächstes?",
       "nextSteps": [
-        "Du erhältst eine Willkommens-E-Mail mit allen wichtigen Informationen",
         "Der nächste Newsletter wird automatisch an dich versendet",
         "Du kannst dich jederzeit mit einem Klick wieder abmelden"
       ],
@@ -411,7 +412,11 @@
       "errorGeneric": "Bestätigung fehlgeschlagen.",
       "errorUnknown": "Ein unbekannter Fehler ist aufgetreten.",
       "backHome": "Zur Startseite",
-      "subscribeAgain": "Erneut anmelden"
+      "subscribeAgain": "Erneut anmelden",
+      "voucher": {
+        "title": "Dein Gutschein über 5 €",
+        "text": "Zeig den Code an der Abendkasse, dann zahlst du 5 € weniger für ein Showticket ab 15 €. Wir schicken ihn dir auch per Mail. Gültig bis"
+      }
     },
     "issue": {
       "backToArchive": "← Zurück zum Archiv",
@@ -606,115 +611,57 @@
       "description": "Wochenkurse im Münchner Ostpark: Luftakrobatik, Akrobatik, Artistik und Capoeira für Kinder, Teens und Erwachsene. Schnupperstunde jederzeit möglich."
     },
     "hero": {
-      "title": "Workshops & Training",
-      "subtitle": "Zeitgenössischer Zirkus und Artistik im Pepe Dome, für alle Levels"
+      "title": "Training",
+      "text": "Akrobatik, Cyr Wheel, Capoeira und Luftakrobatik im Ostpark. Für Kinder, Jugendliche und Erwachsene, auch ohne Vorkenntnisse.",
+      "book": "Termin buchen",
+      "classes": "Kurse kennenlernen",
+      "pros": "Profitraining",
+      "imageAlt": "Lachende Frau steht kopfüber auf einer Hand vor einer bunten Graffitiwand"
     },
     "booking": {
-      "pill": "🎟 Buchung",
-      "title": "So buchst du einen Kurs",
-      "text": "Unsere Kurse laufen über zwei Anbieter, je nachdem, welchen Kurs du besuchen möchtest.",
-      "eversportsTitle": "Pepe-Dome-Kurse",
-      "eversportsText": "Capoeira, Kinder-Akrobatik, Urban Acrobatics und Cyr Wheel buchst du über Eversports. Ob Schnupperstunde, Einzelstunde oder Karte: die Live-Verfügbarkeit siehst du im Kalender unten. Spontan vorbeikommen geht auch, dann zahlst du einfach bar vor Ort.",
-      "eigenIntro": "Eigene Kurse buchst du direkt hier, die Luftakrobatik bei unserem Partner.",
-      "eigenText": "Capoeira, Urban Acrobatics, Cyr Wheel und unsere Workshops buchst du direkt hier. Im Kursplan unten siehst du die nächsten Termine und freie Plätze. Spontan vorbeikommen geht auch, dann zahlst du einfach bar vor Ort.",
-      "eigenLabel": "Kursplan mit Buchung",
-      "uebergang": "Mehrfachkarten, Abos und die Kinder-Akrobatik gibt es zurzeit noch bei Eversports. Hast du dort schon eine Karte oder ein Abo, buchst du deine Termine weiter dort.",
-      "uebergangLink": "Zu Eversports ↗",
-      "aircroTextEigen": "Die Luftakrobatik-Kurse montags und mittwochs veranstaltet unser Partner Aircrobatic Studios. Gebucht wird direkt dort. Im Kursplan führt dich ein Klick zur richtigen Anmeldung.",
-      "aircroTitle": "Luftakrobatik (Aircrobatics)",
-      "aircroText": "Die Luftakrobatik-Kurse montags und mittwochs veranstaltet unser Partner Aircrobatic Studios. Gebucht wird direkt dort, nicht über Eversports.",
-      "aircroCta": "Bei Aircrobatic Studios buchen ↗",
-      "partnerPill": "In Vorbereitung",
-      "partnerText": "Wir arbeiten daran, dass du bald auch mit Wellpass oder Urban Sports Club an unseren Kursen teilnehmen kannst.",
-      "widgetLabel": "Eversports-Live-Buchung",
-      "viewSchedule": "Lieber erst die Übersicht?",
-      "viewScheduleLink": "Wochenplan ansehen ↑"
+      "title": "Termin aussuchen",
+      "text": "Tag wählen, Kurs anklicken, Platz buchen. Du siehst sofort, was frei ist.",
+      "byMail": "Zurzeit buchst du deinen Platz per Mail an"
     },
-    "intro": {
-      "title": "Professionelles Training in einzigartiger Atmosphäre",
-      "text": "Strukturierte Wochenkurse für Kinder, Teens und Erwachsene, von den ersten Handständen bis zur fortgeschrittenen Luftakrobatik. Die geodätische Kuppel mit 8,5 Metern Deckenhöhe bietet dafür beste Bedingungen.",
-      "ctaBook": "Jetzt buchen",
-      "ctaSchedule": "Kursplan ansehen",
-      "imageAlt": "Training im Pepe Dome"
-    },
-    "facts": {
-      "courseStart": "Einstieg",
-      "courseStartValue": "Jederzeit, Schnupperstunde möglich",
-      "audience": "Zielgruppen",
-      "audienceValue": "Kinder · Teens · Erwachsene",
-      "trial": "Schnupperstunde",
-      "trialValue": "15 €",
-      "location": "Location",
-      "locationValue": "Ostpark München"
+    "prices": {
+      "title": "Preise",
+      "free": "kostenlos",
+      "perMonth": "im Monat",
+      "allClasses": "Karten für alle Kurse",
+      "note": "Einzelne Stunden bezahlst du beim Buchen oder vor Ort. Karten und Abos kaufst du in deinem Konto. Workshops und die Luftakrobatik unseres Partners sind darin nicht enthalten.",
+      "cta": "Karte oder Abo kaufen"
     },
     "schedule": {
-      "pill": "Wochenplan",
-      "title": "Alle Kurse im Überblick",
-      "text": "Interessiert dich das Angebot, bleib in der Kursübersicht. Willst du wissen, wann du vorbeikommen kannst, wechsle auf den Wochenplan.",
-      "aircrobaticsNoteA": "Luftakrobatik (Aircrobatics)",
-      "aircrobaticsNoteB": "Buchung direkt über",
-      "aircrobaticsNoteDate": "",
-      "aircrobaticsNoteC": "",
-      "aircrobaticsNoteD": "(nicht über Eversports).",
-      "trickingNoteA": "Donnerstag:",
-      "trickingNoteB": "Tricking & Breaking in Planung, Termine folgen.",
-      "dropInNoteA": "Drop-in möglich:",
-      "dropInNoteEigen": "Du kannst zurzeit zu jedem Kurs spontan dazukommen und bar vor Ort bezahlen. Am liebsten ist uns aber, du buchst vorher online, so wissen wir, wer kommt.",
-      "dropInNoteB": "Du kannst zurzeit zu jedem Kurs spontan dazukommen und bar vor Ort bezahlen. Am liebsten ist uns aber die Buchung über Eversports, so wissen wir vorab, wer kommt."
+      "title": "Welcher Kurs passt zu dir?"
     },
-    "specials": {
-      "title": "Spezielle Angebote",
-      "subtitle": "Offenes Profi-Training außerhalb des Wochenkurses.",
-      "pro": {
-        "pill": "💬 Für Profis",
-        "title": "Profitraining",
-        "subtitle": "Untertags · offenes Training für Münchens Profi-Artist:innen",
-        "text": "Gefördert vom Kulturreferat. Aktuelle Zeiten und Änderungen laufen über eine WhatsApp-Gruppe. Den Zugang bekommst du auf Anfrage über das Kontaktformular, Betreff „Profitraining\".",
-        "request": "Zugang anfragen"
-      }
+    "pro": {
+      "title": "Du trainierst als Profi?",
+      "text": "Untertags ist der Dome offen für professionelle Artistinnen und Artisten aus München. Das Kulturreferat fördert das Training.",
+      "how": "Zeiten und Änderungen stehen in einer WhatsApp-Gruppe. Schreib uns kurz, was du machst, dann bekommst du den Zugang.",
+      "cta": "Zugang anfragen",
+      "imageAlt": "Artist hält sich waagerecht an einer senkrechten Stange, violettes Bühnenlicht"
     },
-    "disciplines": {
-      "title": "Unsere Disziplinen",
-      "subtitle": "Die Vielfalt zeitgenössischer Zirkuskunst, von Luftakrobatik bis Bodenarbeit.",
+    "info": {
+      "title": "Gut zu wissen",
       "items": [
         {
-          "name": "Aerial Arts",
-          "description": "Vertikaltuch, Trapez, Aerial Hoop, Strapaten, Spanish Web",
-          "icon": "🎪"
+          "title": "Spontan vorbeikommen",
+          "text": "Das geht bei unseren eigenen Kursen, du zahlst dann bar vor Ort. Buch am liebsten vorher, dann ist dein Platz sicher."
         },
         {
-          "name": "Ground Arts",
-          "description": "Handstand, Akrobatik, Kontorsion, Cyr Wheel, Jonglage",
-          "icon": "🤸"
+          "title": "Der Raum",
+          "text": "Unter der Kuppel sind es 8,5 Meter bis zur Decke. Der Zugang ist barrierearm, am besten kommst du mit Begleitung."
         },
         {
-          "name": "Movement & Flow",
-          "description": "Contemporary Dance, Floor Work, Improvisation",
-          "icon": "💃"
-        },
-        {
-          "name": "Conditioning",
-          "description": "Flexibilität, Verletzungsprävention, Kraftaufbau",
-          "icon": "💪"
+          "title": "Wellpass und Urban Sports Club",
+          "text": "Daran arbeiten wir. Zurzeit kannst du damit noch nicht teilnehmen."
         }
-      ]
-    },
-    "location": {
-      "title": "Einzigartige Location",
-      "ceiling": "8,5 Meter Deckenhöhe",
-      "ceilingText": "Optimale Bedingungen für Luftakrobatik aller Art.",
-      "acoustics": "Perfekte Akustik",
-      "acousticsText": "Die geodätische Kuppelform sorgt für optimale Klangverteilung.",
-      "park": "Grüne Oase",
-      "parkText": "Training im Grünen, mitten im Ostpark München.",
-      "access": "Barrierearmer Zugang",
-      "accessText": "Vollständig zugänglich (mit Begleitperson empfohlen)."
-    },
-    "cta": {
-      "title": "Bereit für dein erstes Training?",
-      "text": "Melde dich bei uns und entdecke die Welt der zeitgenössischen Zirkuskunst.",
-      "contact": "Kontakt aufnehmen",
-      "workshops": "Alle Workshops"
+      ],
+      "partner": {
+        "title": "Luftakrobatik",
+        "text": "Diese Kurse gibt unser Partner Aircrobatic Studios montags und mittwochs im Dome. Du buchst direkt dort.",
+        "link": "Kurse bei Aircrobatic Studios"
+      }
     }
   },
   "cafe": {
@@ -781,8 +728,9 @@
   "start": {
     "hero": {
       "title": "Zirkus unter der Kuppel",
-      "text": "Der Pepe Dome steht mitten im Münchner Ostpark. Hier siehst du Shows, lernst Akrobatik und bringst die Kinder mit.",
-      "imageAlt": "Zwei Akrobatikpaare auf der Bühne im Pepe Dome, dahinter dicht besetzte Sitzreihen unter der hellen Kuppel aus Holz und Zeltstoff"
+      "text": "Professionelle Artistinnen und Artisten, wenige Meter vor dir. Mitten im Münchner Ostpark.",
+      "cta": "Shows ansehen",
+      "imageAlt": "Artist im einarmigen Handstand in einem großen Metallreifen, dem Cyr Wheel, auf einer violett beleuchteten Bühne"
     },
     "wege": {
       "label": "Was möchtest du machen?",
@@ -793,7 +741,7 @@
         "next": "Nächste Show",
         "none": "Neue Termine stehen im Programm.",
         "cta": "Programm ansehen",
-        "imageAlt": "Artistin hängt kopfüber an einem langen Tuch, blaues Bühnenlicht im Pepe Dome"
+        "imageAlt": "Artist hält eine Artistin mit einem Arm über seinem Kopf, um die beiden steht das Publikum in der dunklen Kuppel"
       },
       "training": {
         "title": "Selbst trainieren",

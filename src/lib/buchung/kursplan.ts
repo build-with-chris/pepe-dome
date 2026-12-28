@@ -8,7 +8,7 @@ import { kindMoeglich } from './person'
 import { belegung } from './plaetze'
 import { ladeRegeln, type Regeln } from './regeln'
 import { stripeBereit } from './schalter'
-import { einzelProdukte, ladeTarife, produktTarife, type Tarif } from './tarife'
+import { dauerProdukte, einzelProdukte, ladeTarife, produktTarife, type Tarif } from './tarife'
 
 export type TerminLage = 'FREI' | 'WENIGE' | 'AUSGEBUCHT' | 'ABGESAGT' | 'GESCHLOSSEN'
 
@@ -86,6 +86,8 @@ export interface TerminDetail extends PlanTermin {
   fuerWen: string
   kostenlosBis: Date
   /** Ohne Anmeldung nur die Einzelpreise. */
+  /** Karten und Abos für diesen Kurs, wenn es keinen Einzelpreis gibt. */
+  kaufbar: { name: string; priceCent: number; imMonat: boolean }[]
   tarife: Tarif[]
   gebucht: boolean
   /** Auf der Warteliste, oder mit Angebot bis zu diesem Zeitpunkt. */
@@ -141,6 +143,10 @@ export async function ladeTermin(
     fuerWen: z.course.fuerWen,
     kostenlosBis: kostenlosBis(z, regeln),
     tarife,
+    // Nur gefragt, wenn es keinen Einzelpreis gibt, etwa beim Kinderkurs.
+    kaufbar: tarife.length
+      ? []
+      : (await dauerProdukte(db, plan.area)).map((p) => ({ name: p.name, priceCent: p.priceCent, imMonat: p.type === 'ABO' })),
     gebucht: gebucht > 0,
     warteliste: wartet ? { id: wartet.id, angebotBis: wartet.offerUntil } : null,
   }

@@ -33,11 +33,13 @@ import I18nProvider from '@/components/layout/I18nProvider'
 import ParticleBackground from '@/components/layout/ParticleBackground'
 import Navbar from '@/components/layout/Navbar'
 import Footer from '@/components/layout/Footer'
+import NewsletterEinladung from '@/components/newsletter/NewsletterEinladung'
 import ConsentBanner from '@/components/consent/ConsentBanner'
 import ConsentScripts from '@/components/consent/ConsentScripts'
 import { OrganizationJsonLd, WebSiteJsonLd } from '@/components/seo/JsonLd'
 import { buchungAktiv } from '@/lib/buchung/schalter'
 import { gutscheineAktiv } from '@/lib/gutscheine/konto'
+import { willkommensgutscheinAktiv } from '@/lib/willkommensgutschein'
 import type { Locale } from '@/i18n/config'
 
 /** Oeffentliche Seiten: Navigation, Fusszeile, Partikel, Einwilligung. */
@@ -57,7 +59,8 @@ export function PublicDocument({
           <ParticleBackground />
           <Navbar mitGutscheinen={gutscheineAktiv()} mitBuchung={buchungAktiv()} />
           <main className="min-h-screen pt-20">{children}</main>
-          <Footer mitBuchung={buchungAktiv()} />
+          <Footer mitBuchung={buchungAktiv()} mitGutschein={willkommensgutscheinAktiv()} />
+          {willkommensgutscheinAktiv() && <NewsletterEinladung lang={lang} />}
         </I18nProvider>
         {/* Analytics und Pixel laden erst nach Einwilligung, siehe src/lib/consent.ts */}
         <ConsentScripts />

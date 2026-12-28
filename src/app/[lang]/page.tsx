@@ -106,7 +106,7 @@ export default async function HomePage({
     {
       key: 'show',
       ...t.wege.show,
-      image: { src: '/images/festival/freeman-vertikaltuch-blau.webp', alt: t.wege.show.imageAlt, position: '62% 50%' },
+      image: { src: '/images/shows/aerial-silk-02.jpg', alt: t.wege.show.imageAlt, position: '50% 24%' },
       next: show && {
         label: t.wege.show.next,
         title: show.title,
@@ -128,13 +128,13 @@ export default async function HomePage({
       ...t.wege.family,
       image: { src: '/kurse/kinder-akrobatik/01-michael-mit-kind.jpg', alt: t.wege.family.imageAlt, position: '50% 62%' },
       next: alsNaechstes(kurse.kinder, t.wege.family.next),
-      cta: { label: t.wege.family.cta, href: `${href('/training')}#kursprogramm` },
+      cta: { label: t.wege.family.cta, href: `${href('/training')}?fuer=kinder#kursprogramm` },
     },
   ]
 
   return (
     <>
-      <StartHero t={t.hero} />
+      <StartHero t={t.hero} showsHref={href('/events')} />
       <DreiWege label={t.wege.label} wege={wege} />
 
       {/* Programm */}
@@ -199,18 +199,21 @@ export default async function HomePage({
                   <dd className="m-0">{weg.text}</dd>
                 </div>
               ))}
-              <div className="border-t-2 border-current/20 pt-6">
-                <dt className="font-bold">{t.besuch.cafeTitle}</dt>
-                <dd className="m-0">
-                  {dict.home.cafe.days}. {spielpause ? dict.spielpause.cafeTime : dict.home.cafe.time}.{' '}
-                  <Link
-                    href={href('/cafe')}
-                    className="font-bold text-[#0162b6] underline underline-offset-4 hover:text-[#0b1b2b]"
-                  >
-                    {t.besuch.cafeLink}
-                  </Link>
-                </dd>
-              </div>
+              {/* In der Winterpause ist das Café zu, dann steht es hier nicht im Weg. */}
+              {!spielpause && (
+                <div className="border-t-2 border-current/20 pt-6">
+                  <dt className="font-bold">{t.besuch.cafeTitle}</dt>
+                  <dd className="m-0">
+                    {dict.home.cafe.days}. {dict.home.cafe.time}.{' '}
+                    <Link
+                      href={href('/cafe')}
+                      className="font-bold text-[#0162b6] underline underline-offset-4 hover:text-[#0b1b2b]"
+                    >
+                      {t.besuch.cafeLink}
+                    </Link>
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
         </div>

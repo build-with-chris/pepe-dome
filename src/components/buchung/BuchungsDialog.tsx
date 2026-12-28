@@ -18,7 +18,7 @@ import { euro } from '@/lib/gutscheine/pakete'
 import { kursText } from '@/lib/kurse-en'
 import Anmeldung from './Anmeldung'
 import { Erfolg, Fehler, KNOPF, KNOPF_ZWEIT } from './bausteine'
-import BuchenFormular, { NochBeiEversports } from './BuchenFormular'
+import BuchenFormular, { OhneEinzelpreis } from './BuchenFormular'
 import { Fenster, schliesse } from './Fenster'
 import { KindWahl } from './KindWahl'
 import { LAGE_FARBE, lageText, type TerminAntwort } from './typen'
@@ -221,7 +221,7 @@ export default function BuchungsDialog({
     if (termin.gebucht) return hinweisMitKonto(t.schonGebucht)
     if (vorbei) return <p>{termin.lage === 'ABGESAGT' ? t.abgesagt : t.geschlossen}</p>
     // Dafür soll sich niemand erst anmelden müssen.
-    if (!angemeldet && termin.tarife.length === 0) return <NochBeiEversports lang={lang} />
+    if (!angemeldet && termin.tarife.length === 0) return <OhneEinzelpreis lang={lang} termin={termin} />
     if (!angemeldet || !name) {
       return (
         <div className="grid gap-3">

@@ -14,7 +14,7 @@ import HeroSection from '@/components/custom/HeroSection'
 import SpielpauseHinweis from '@/components/custom/SpielpauseHinweis'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
-import { naechsterMonatNach, zwoelfMonateAb, type TerminMonat } from '@/lib/termin-monate'
+import { nachbarMonate, naechsterMonatNach, zwoelfMonateAb, type TerminMonat } from '@/lib/termin-monate'
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
 import { localizedHref, type Locale } from '@/i18n/config'
 import { formatEventDateRange, laeuftNoch, tagesbeginn } from '@/lib/event-window'
@@ -169,14 +169,6 @@ export default function EventsListingClient({
     year: 'numeric',
   })
 
-  const goToPreviousMonth = () => {
-    if (month === 1) { setMonth(12); setYear(year - 1) } else { setMonth(month - 1) }
-    setVisibleCount(ITEMS_PER_PAGE)
-  }
-  const goToNextMonth = () => {
-    if (month === 12) { setMonth(1); setYear(year + 1) } else { setMonth(month + 1) }
-    setVisibleCount(ITEMS_PER_PAGE)
-  }
   const goToMonth = (ziel: TerminMonat) => {
     setYear(ziel.year); setMonth(ziel.month)
     setVisibleCount(ITEMS_PER_PAGE)
@@ -196,6 +188,15 @@ export default function EventsListingClient({
   const sprungziel = terminMonate?.length
     ? naechsterMonatNach(terminMonate, { year, month })
     : null
+  const { davor, danach } = nachbarMonate(schnellwahl, { year, month })
+  const monatsText = (m: TerminMonat) =>
+    new Date(m.year, m.month - 1).toLocaleDateString(dateLocale, { month: 'long', year: 'numeric' })
+  /** Beide Pfeilpaare, das klebende oben und das über der Liste, tun dasselbe. */
+  const pfeil = (ziel: TerminMonat | null, label: string) => ({
+    onClick: () => ziel && goToMonth(ziel),
+    disabled: !ziel,
+    'aria-label': ziel ? `${label}: ${monatsText(ziel)}` : label,
+  })
   const loadMore = () => setVisibleCount((p) => p + ITEMS_PER_PAGE)
 
   const eventLabel = (count: number) =>
@@ -246,17 +247,15 @@ export default function EventsListingClient({
             <div className="flex flex-shrink-0 items-center gap-1">
               <button
                 type="button"
-                onClick={goToPreviousMonth}
-                aria-label={t.listing.previousMonth}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--pepe-ink)] border border-[var(--pepe-line)] text-[var(--pepe-t80)] hover:border-[var(--pepe-gold)] hover:text-[var(--pepe-accent-text)] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pepe-gold)]"
+                {...pfeil(davor, t.listing.previousMonth)}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--pepe-ink)] border border-[var(--pepe-line)] text-[var(--pepe-t80)] hover:border-[var(--pepe-gold)] hover:text-[var(--pepe-accent-text)] disabled:pointer-events-none disabled:opacity-35 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pepe-gold)]"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
               <button
                 type="button"
-                onClick={goToNextMonth}
-                aria-label={t.listing.nextMonth}
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--pepe-ink)] border border-[var(--pepe-line)] text-[var(--pepe-t80)] hover:border-[var(--pepe-gold)] hover:text-[var(--pepe-accent-text)] transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pepe-gold)]"
+                {...pfeil(danach, t.listing.nextMonth)}
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--pepe-ink)] border border-[var(--pepe-line)] text-[var(--pepe-t80)] hover:border-[var(--pepe-gold)] hover:text-[var(--pepe-accent-text)] disabled:pointer-events-none disabled:opacity-35 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pepe-gold)]"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
@@ -308,8 +307,7 @@ export default function EventsListingClient({
             <Button
               variant="secondary"
               size="icon"
-              onClick={goToPreviousMonth}
-              aria-label={t.listing.previousMonth}
+              {...pfeil(davor, t.listing.previousMonth)}
               className="rounded-full w-11 h-11 sm:w-12 sm:h-12"
             >
               <ChevronLeft className="w-6 h-6" />
@@ -317,8 +315,7 @@ export default function EventsListingClient({
             <Button
               variant="secondary"
               size="icon"
-              onClick={goToNextMonth}
-              aria-label={t.listing.nextMonth}
+              {...pfeil(danach, t.listing.nextMonth)}
               className="rounded-full w-11 h-11 sm:w-12 sm:h-12"
             >
               <ChevronRight className="w-6 h-6" />

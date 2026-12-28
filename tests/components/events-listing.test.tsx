@@ -80,14 +80,20 @@ describe('EventsListingClient', () => {
         dict={dict}
         initialMonth={{ year: 2099, month: 8 }}
         initialEvents={[event()]}
+        terminMonate={[
+          { year: 2099, month: 8 },
+          { year: 2099, month: 11 },
+        ]}
       />
     )
 
+    // Davor liegt kein Termin. September und Oktober sind leer und werden übersprungen.
+    expect(screen.getAllByLabelText(/Vorheriger Monat|Previous month/i)[0]).toBeDisabled()
     fireEvent.click(screen.getAllByLabelText(/Nächster Monat|Next month/i)[0])
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1))
     expect(String(vi.mocked(global.fetch).mock.calls[0][0])).toContain(
-      '/api/events?year=2099&month=9'
+      '/api/events?year=2099&month=11'
     )
   })
 

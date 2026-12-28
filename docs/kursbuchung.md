@@ -12,7 +12,7 @@ Eigene Buchung statt Eversports. Warum sie so gebaut ist, steht in [specs/kursbu
 | Urban Sports Club, Wellpass | nur Eintrag von Hand. Es gibt keine Verbindung zu den Anbietern |
 | Workshops | eigener Bereich mit eigenem Preis, gebucht für sich selbst oder ein Kind |
 | Produktion | seit dem 27.12.2026 eingeschaltet. Rechtstexte noch nicht geprüft |
-| Eversports | Mehrfachkarten, Abos und Kinder-Akrobatik laufen dort weiter, bis Laufzeiten feststehen. Die Links dahin hängen an `src/lib/eversports.ts` |
+| Eversports | auf der Website nicht mehr verlinkt. Preise von dort sind übernommen, der Kinderkurs läuft über das Monatsabo oder eine Karte |
 
 ## Einschalten
 
@@ -111,7 +111,7 @@ DATABASE_URL=postgresql://postgres:postgres@localhost:54329/pepe_buchung_test DI
 ```
 
 - Beispieldaten: `scripts/buchung-demo.ts`, bricht bei nicht lokaler Datenbank ab.
-- **Trainingsseite:** Mit Schalter ersetzt der eigene Kursplan (`KursplanAufSeite.tsx`) das Widget von Eversports. Ohne Schalter bleibt das Widget. `EversportsWidget.tsx` kann nach der Kündigung weg.
+- **Trainingsseite:** Kursplan (`KursplanAufSeite.tsx`) und Preisliste (`preisliste.ts`) kommen aus der Buchung. Ohne Schalter steht dort nur die Mailadresse.
 - **Luftakrobatik beim Partner:** `src/lib/partner-kurse.ts` leitet je Wochentag zur richtigen Anmeldung von Aircrobatic Studios. Ändert der Partner die Nummern in seinem Buchungssystem, nur dort anpassen.
 - **Ausfall:** Wer online bezahlt hat, bekommt eine Gutschrift für einen Ersatztermin und kann sie im Konto gegen Geld tauschen.
 - **Löschfristen:** Der Cron löscht ungenutzte Konten nach drei Jahren zum Jahresende (`loescheAlteKonten`).

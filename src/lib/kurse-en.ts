@@ -106,6 +106,11 @@ const EN: Record<string, string> = {
   Schnupperstunde: 'Trial class',
   'Probestunde Capoeira': 'Trial class, Capoeira',
   'Workshop-Tag': 'Workshop day',
+  Zehnerkarte: 'Pass for ten classes',
+  Fünferkarte: 'Pass for five classes',
+  'Fünferkarte Capoeira': 'Pass for five classes, Capoeira',
+  'Monatsabo Capoeira': 'Monthly membership, Capoeira',
+  'Monatsabo Kinderzirkus': 'Monthly membership, children’s circus',
 
   // Workshop Salto & Flick-Flack
   'Salto & Flick-Flack': 'Flips & Back Handsprings',

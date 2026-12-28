@@ -4,7 +4,6 @@ import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslation } from 'react-i18next'
-import NewsletterInline from '@/components/newsletter/NewsletterInline'
 import LanguageSwitcher from '@/components/layout/LanguageSwitcher'
 import { LOCALES, localizedHref, type Locale } from '@/i18n/config'
 
@@ -19,9 +18,9 @@ function localeFromPathname(pathname: string | null): Locale | null {
 }
 
 /**
- * Hauptnavigation schlank halten: die Kern-Reise (Events besuchen,
- * trainieren, wer wir sind, Kontakt) bleibt oben — sekundäre Ziele
- * (News, Galerie) wandern ins "Mehr"-Dropdown.
+ * Hauptnavigation schlank halten: Events, Training, Kursplan und Kontakt
+ * bleiben oben, alles andere steht unter "Mehr". Auch das Café, solange es
+ * Winterpause hat und danach nur eingeschränkt öffnet.
  *
  * Gutscheine stehen dort oben, aber nur bei eingeschaltetem Verkauf. Ohne den
  * Schalter antwortet /gutscheine mit 404, ein Link dorthin waere eine Sackgasse.
@@ -44,13 +43,13 @@ function useNavigation(lang: Locale, mitGutscheinen: boolean, mitBuchung: boolea
       { label: t('navigation.events', 'Events'),     href: localizedHref(lang, '/events') },
       { label: t('navigation.training', 'Training'), href: localizedHref(lang, '/training') },
       ...kursplan,
-      { label: t('navigation.cafe', 'Café'),         href: localizedHref(lang, '/cafe') },
-      { label: t('navigation.about', 'Über uns'),    href: localizedHref(lang, '/about') },
       { label: t('navigation.contact', 'Kontakt'),   href: localizedHref(lang, '/contact') },
     ],
     more: [
       ...konto,
       ...gutscheine,
+      { label: t('navigation.about', 'Über uns'),    href: localizedHref(lang, '/about') },
+      { label: t('navigation.cafe', 'Café'),         href: localizedHref(lang, '/cafe') },
       { label: t('navigation.gallery', 'Galerie'),   href: localizedHref(lang, '/galerie') },
       { label: t('navigation.news', 'News'),         href: localizedHref(lang, '/news') },
       // Stand frueher nur klein in der Fusszeile und wurde kaum gefunden.
@@ -229,23 +228,12 @@ export default function Navbar({
             </div>
           </div>
           <div className="nav-actions">
-            {isSignedIn ? (
-              <>
-                <Link href="/admin" className="nav-link text-sm">
-                  Admin
-                </Link>
-                <LanguageSwitcher variant="compact" />
-              </>
-            ) : (
-              <>
-                {/* Mit dem Kursplan ist die Zeile voll. Auf schmalen Bildschirmen weicht
-                    das Newsletterfeld, es steht auf jeder Seite auch im Fuß. */}
-                <div className={mitBuchung ? 'hidden xl:contents' : 'contents'}>
-                  <NewsletterInline />
-                </div>
-                <LanguageSwitcher variant="compact" />
-              </>
+            {isSignedIn && (
+              <Link href="/admin" className="nav-link text-sm">
+                Admin
+              </Link>
             )}
+            <LanguageSwitcher variant="compact" />
           </div>
           <button
             className="mobile-menu-btn"

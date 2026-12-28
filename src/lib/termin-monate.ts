@@ -45,6 +45,21 @@ export function monateMitTerminen(
 }
 
 /**
+ * Wohin führen die Pfeile? Immer zum nächsten Monat, in dem etwas stattfindet.
+ * Leere Monate dazwischen werden übersprungen. Am Rand gibt es kein Ziel, dann
+ * ist der Pfeil aus.
+ */
+export function nachbarMonate(
+  monate: TerminMonat[],
+  von: TerminMonat
+): { davor: TerminMonat | null; danach: TerminMonat | null } {
+  return {
+    davor: [...monate].reverse().find((m) => nummer(m) < nummer(von)) ?? null,
+    danach: monate.find((m) => nummer(m) > nummer(von)) ?? null,
+  }
+}
+
+/**
  * Wohin aus einem leeren Monat? Zum nächsten Monat mit Terminen, und liegt
  * keiner mehr davor, zurück zum ersten.
  */

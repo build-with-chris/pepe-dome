@@ -40,6 +40,7 @@ model Subscriber {
   createdAt         DateTime          @default(now()) @map("created_at")
   updatedAt         DateTime          @default(now()) @updatedAt @map("updated_at")
   newsletterEvents  NewsletterEvent[]
+  welcomeVoucher    WelcomeVoucher?
 
   @@index([email])
   @@index([status])
@@ -728,6 +729,28 @@ enum VoucherOrderStatus {
   EINGELOEST
   /// Nie bezahlt oder nach der Zahlung widerrufen. Gilt nicht mehr.
   STORNIERT
+}
+
+/// 5 € Rabatt an der Abendkasse, einer je Adresse nach der ersten bestätigten
+/// Newsletter-Anmeldung. Logik: src/lib/willkommensgutschein.ts.
+model WelcomeVoucher {
+  id           String      @id @default(uuid())
+  /// Etwa „WK-7K3M-Q9XF“, zufällig wie die Nummern der gekauften Gutscheine.
+  code         String      @unique
+  /// Leer, wenn die Adresse später gelöscht wurde. Der Code gilt dann weiter.
+  subscriberId String?     @unique @map("subscriber_id")
+  subscriber   Subscriber? @relation(fields: [subscriberId], references: [id], onDelete: SetNull)
+  amountCent   Int         @map("amount_cent")
+  /// So viel muss das Ticket mindestens kosten.
+  minCent      Int         @map("min_cent")
+  validUntil   DateTime    @map("valid_until") @db.Date
+  mailSentAt   DateTime?   @map("mail_sent_at")
+  redeemedAt   DateTime?   @map("redeemed_at")
+  /// Clerk-User-ID, wie bei VoucherOrder.redeemedBy.
+  redeemedBy   String?     @map("redeemed_by")
+  createdAt    DateTime    @default(now()) @map("created_at")
+
+  @@map("welcome_vouchers")
 }
 
 // ── Kursbuchung ─────────────────────────────────────────────────────────────

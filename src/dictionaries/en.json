@@ -24,8 +24,10 @@
     "title": "Winter break: we're rebuilding the dome.",
     "text": "Shows are back from April 2027.",
     "link": "See classes and workshops",
-    "cafeTime": "Next shows from April 2027",
-    "contactHours": "Café: show days only, next shows from April 2027\nEvents & training: see programme"
+    "cafeTime": "Probably from April 2027, on a few days at first",
+    "contactHours": "Café: show days only, next shows from April 2027\nEvents & training: see programme",
+    "cafeNote": "Our seating is outdoors only and the dome is being rebuilt. We will probably reopen in April 2027, on a few days at first. You will find the exact times here.",
+    "cafeLabel": "Winter break"
   },
   "home": {
     "meta": {
@@ -400,7 +402,6 @@
       "successText": "Your e-mail has been confirmed. You'll receive monthly updates on events, shows and workshops from now on.",
       "nextStepsTitle": "What's next?",
       "nextSteps": [
-        "You'll receive a welcome e-mail with all the important info",
         "The next newsletter will be sent to you automatically",
         "You can unsubscribe with one click at any time"
       ],
@@ -411,7 +412,11 @@
       "errorGeneric": "Confirmation failed.",
       "errorUnknown": "An unknown error occurred.",
       "backHome": "Back to home",
-      "subscribeAgain": "Subscribe again"
+      "subscribeAgain": "Subscribe again",
+      "voucher": {
+        "title": "Your €5 voucher",
+        "text": "Show the code at the box office and pay €5 less for a show ticket from €15. We will also send it to you by email. Valid until"
+      }
     },
     "issue": {
       "backToArchive": "← Back to archive",
@@ -606,115 +611,57 @@
       "description": "Weekly classes at Pepe Dome in Munich's Ostpark: aerial acrobatics, acrobatics, circus arts and capoeira for kids, teens and adults. Trial class any time."
     },
     "hero": {
-      "title": "Workshops & Training",
-      "subtitle": "Contemporary circus and artistry at Pepe Dome, for every level"
+      "title": "Training",
+      "text": "Acrobatics, Cyr wheel, capoeira and aerial acrobatics in the Ostpark. For children, teens and adults, no experience needed.",
+      "book": "Book a class",
+      "classes": "Explore the classes",
+      "pros": "Professional training",
+      "imageAlt": "Laughing woman upside down on one hand in front of a colourful graffiti wall"
     },
     "booking": {
-      "pill": "🎟 Booking",
-      "title": "How to book a class",
-      "text": "Our classes run on two platforms, depending on which class you want to join.",
-      "eversportsTitle": "Pepe Dome classes",
-      "eversportsText": "Capoeira, kids' acrobatics, Urban Acrobatics and Cyr Wheel are booked via Eversports. Trial class, single session or pass: you'll see live availability in the calendar below. Dropping in works too, just pay cash on site.",
-      "eigenIntro": "You book our own classes right here, and the aerial classes with our partner.",
-      "eigenText": "Capoeira, Urban Acrobatics, Cyr Wheel and our workshops can be booked right here. The schedule below shows the next dates and available places. Dropping in works too, just pay cash on site.",
-      "eigenLabel": "Class schedule with booking",
-      "uebergang": "For now, class passes, memberships and the kids' acrobatics class are still on Eversports. If you already have a pass or membership there, please keep booking your classes there.",
-      "uebergangLink": "Go to Eversports ↗",
-      "aircroTextEigen": "The aerial classes on Mondays and Wednesdays are run by our partner Aircrobatic Studios. You book directly with them. In the schedule, one click takes you to the right booking page.",
-      "aircroTitle": "Aerial acrobatics (Aircrobatics)",
-      "aircroText": "The aerial classes on Mondays and Wednesdays are run by our partner Aircrobatic Studios. Book directly with them, not via Eversports.",
-      "aircroCta": "Book at Aircrobatic Studios ↗",
-      "partnerPill": "Coming soon",
-      "partnerText": "We are working on letting you join our classes with a Wellpass or Urban Sports Club membership soon.",
-      "widgetLabel": "Eversports live booking",
-      "viewSchedule": "Prefer an overview first?",
-      "viewScheduleLink": "View weekly schedule ↑"
+      "title": "Pick a date",
+      "text": "Choose a day, click a class, book your place. You see right away what is available.",
+      "byMail": "At the moment you book your place by email at"
     },
-    "intro": {
-      "title": "Professional training in a unique atmosphere",
-      "text": "Structured weekly classes for kids, teens and adults, from first handstands to advanced aerial work. Our geodesic dome with its 8.5 m ceiling gives you plenty of room.",
-      "ctaBook": "Book now",
-      "ctaSchedule": "View schedule",
-      "imageAlt": "Training at Pepe Dome"
-    },
-    "facts": {
-      "courseStart": "Getting started",
-      "courseStartValue": "Any time, trial class available",
-      "audience": "For",
-      "audienceValue": "Kids · Teens · Adults",
-      "trial": "Trial class",
-      "trialValue": "€15",
-      "location": "Location",
-      "locationValue": "Ostpark Munich"
+    "prices": {
+      "title": "Prices",
+      "free": "free",
+      "perMonth": "per month",
+      "allClasses": "Passes for all classes",
+      "note": "You pay for single classes when you book or on site. Passes and memberships are sold in your account. Workshops and our partner’s aerial classes are not included.",
+      "cta": "Buy a pass or membership"
     },
     "schedule": {
-      "pill": "Weekly schedule",
-      "title": "All classes at a glance",
-      "text": "Curious what is on offer? Stay in the class overview. Want to know when you can drop by? Switch to the weekly plan.",
-      "aircrobaticsNoteA": "Aerial acrobatics (Aircrobatics)",
-      "aircrobaticsNoteB": "book directly via",
-      "aircrobaticsNoteDate": "",
-      "aircrobaticsNoteC": "",
-      "aircrobaticsNoteD": "(not via Eversports).",
-      "trickingNoteA": "Thursday:",
-      "trickingNoteB": "Tricking & breaking planned, dates to follow.",
-      "dropInNoteA": "Drop-in welcome:",
-      "dropInNoteEigen": "You can currently join any class spontaneously and pay in cash on site. We prefer that you book online first though, so we know who's coming.",
-      "dropInNoteB": "You can currently join any class spontaneously and pay in cash on site. We prefer bookings via Eversports though, so we know in advance who's coming."
+      "title": "Which class suits you?"
     },
-    "specials": {
-      "title": "Special offers",
-      "subtitle": "Open pro training, outside the weekly schedule.",
-      "pro": {
-        "pill": "💬 For pros",
-        "title": "Professional Training",
-        "subtitle": "Daytime · open training for Munich's pro artists",
-        "text": "Supported by the Munich Department of Arts and Culture. Current times and updates are shared in a WhatsApp group. Request access via the contact form, subject \"Profitraining\".",
-        "request": "Request access"
-      }
+    "pro": {
+      "title": "Are you a professional?",
+      "text": "During the day the dome is open to Munich’s professional circus artists. The city’s Department of Arts and Culture supports the training.",
+      "how": "Times and changes are shared in a WhatsApp group. Tell us briefly what you do and we will let you in.",
+      "cta": "Request access",
+      "imageAlt": "Artist holding himself horizontally on a vertical pole, purple stage light"
     },
-    "disciplines": {
-      "title": "Our disciplines",
-      "subtitle": "The breadth of contemporary circus arts, from aerial work to floor.",
+    "info": {
+      "title": "Good to know",
       "items": [
         {
-          "name": "Aerial Arts",
-          "description": "Vertical fabric, trapeze, aerial hoop, straps, Spanish web",
-          "icon": "🎪"
+          "title": "Dropping in",
+          "text": "That works for our own classes, you then pay cash on site. We prefer that you book ahead, so your place is safe."
         },
         {
-          "name": "Ground Arts",
-          "description": "Handstand, acrobatics, contortion, Cyr wheel, juggling",
-          "icon": "🤸"
+          "title": "The space",
+          "text": "It is 8.5 metres up to the top of the dome. Access is largely barrier-free, ideally you come with someone."
         },
         {
-          "name": "Movement & Flow",
-          "description": "Contemporary dance, floor work, improvisation",
-          "icon": "💃"
-        },
-        {
-          "name": "Conditioning",
-          "description": "Flexibility, injury prevention, strength training",
-          "icon": "💪"
+          "title": "Wellpass and Urban Sports Club",
+          "text": "We are working on it. For now you cannot take part with either of them."
         }
-      ]
-    },
-    "location": {
-      "title": "A unique venue",
-      "ceiling": "8.5 m ceiling height",
-      "ceilingText": "Ideal conditions for aerial work of all kinds.",
-      "acoustics": "Perfect acoustics",
-      "acousticsText": "The geodesic dome shape provides excellent sound distribution.",
-      "park": "Green oasis",
-      "parkText": "Training in the green, right inside Munich's Ostpark.",
-      "access": "Step-free access",
-      "accessText": "Fully accessible (companion recommended)."
-    },
-    "cta": {
-      "title": "Ready for your first session?",
-      "text": "Get in touch and step into the world of contemporary circus.",
-      "contact": "Contact us",
-      "workshops": "All workshops"
+      ],
+      "partner": {
+        "title": "Aerial acrobatics",
+        "text": "Our partner Aircrobatic Studios teaches these classes at the dome on Mondays and Wednesdays. You book directly with them.",
+        "link": "Classes at Aircrobatic Studios"
+      }
     }
   },
   "cafe": {
@@ -781,8 +728,9 @@
   "start": {
     "hero": {
       "title": "Circus under the dome",
-      "text": "The Pepe Dome stands in the middle of Ostpark in Munich. Come to see shows, learn acrobatics and bring the kids.",
-      "imageAlt": "Two pairs of acrobats on stage in the Pepe Dome, with full rows of seats behind them under the bright dome of wood and canvas"
+      "text": "Professional circus artists, just a few metres away from you. In the middle of Munich’s Ostpark.",
+      "cta": "See the shows",
+      "imageAlt": "Artist in a one-armed handstand inside a large metal hoop, the Cyr wheel, on a purple lit stage"
     },
     "wege": {
       "label": "What would you like to do?",
@@ -793,7 +741,7 @@
         "next": "Next show",
         "none": "New dates are listed in the programme.",
         "cta": "See the programme",
-        "imageAlt": "Aerial artist hanging upside down from a long silk in blue stage light at the Pepe Dome"
+        "imageAlt": "Artist holding an acrobat above his head with one arm, the audience standing around them in the dark dome"
       },
       "training": {
         "title": "Train yourself",

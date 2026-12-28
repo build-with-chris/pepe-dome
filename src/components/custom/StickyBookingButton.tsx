@@ -3,7 +3,8 @@
 /**
  * Floating „Jetzt buchen"-Button für die Trainings-Seite.
  *
- * - Erscheint, sobald der User aus dem Buchungsbereich (#buchung) gescrollt ist
+ * - Erscheint erst unterhalb des Buchungsbereichs (#buchung). Darüber steht
+ *   derselbe Weg schon als Knopf im Seitenkopf
  * - Versteckt sich wieder, wenn der Buchungsbereich im Viewport ist
  * - Bleibt auch über dem Seitenfuß weg, sonst liegt er dort auf Links
  * - Scrollt smooth zurück zum Buchungsbereich
@@ -26,14 +27,16 @@ export default function StickyBookingButton({ targetId = 'buchung', lang = 'de' 
     if (!target) return
 
     const imBild = new Set<Element>()
+    let vorbei = false
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) imBild.add(entry.target)
           else imBild.delete(entry.target)
+          if (entry.target === target) vorbei = entry.boundingClientRect.bottom < window.innerHeight / 2
         }
-        // Sichtbar machen, wenn weder Buchungsbereich noch Seitenfuß im Viewport ist
-        setVisible(imBild.size === 0)
+        // Sichtbar machen, wenn der Buchungsbereich hinter uns liegt und weder er noch der Seitenfuß im Viewport ist
+        setVisible(vorbei && imBild.size === 0)
       },
       {
         // Beginnt nicht sofort beim ersten Pixel — erst wenn deutlich vorbei gescrollt
@@ -80,7 +83,6 @@ export default function StickyBookingButton({ targetId = 'buchung', lang = 'de' 
         bottom: 'max(1.5rem, env(safe-area-inset-bottom))',
       }}
     >
-      <span aria-hidden="true">🎟</span>
       <span>{lang === 'en' ? 'Book now' : 'Jetzt buchen'}</span>
     </a>
   )

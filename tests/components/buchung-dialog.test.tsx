@@ -52,6 +52,7 @@ function antwort(termin: Partial<TerminAntwort['termin']> = {}, rest: Partial<Te
       beschreibung: 'Beschreibung',
       fuerWen: 'alle',
       kostenlosBis: inTagen(4),
+      kaufbar: [],
       tarife: [{ art: 'VOR_ORT', id: 'p1', name: 'Einzelstunde', priceCent: 1000 }],
       gebucht: false,
       warteliste: null,
@@ -222,14 +223,23 @@ describe('BuchungsDialog', () => {
     expect(screen.getByRole('button', { name: 'Platz buchen' })).toBeInTheDocument()
   })
 
-  it('schickt ohne Einzelpreis zu Eversports, ohne erst eine Anmeldung zu verlangen', async () => {
+  it('zeigt ohne Einzelpreis die passenden Abos und Karten, ohne erst eine Anmeldung zu verlangen', async () => {
+    const kaufbar = [{ name: 'Monatsabo Kinderzirkus', priceCent: 7000, imMonat: true }]
+    server([antwort({ tarife: [], kaufbar }, { angemeldet: false, name: null })], async () => json(500, {}))
+    oeffne()
+    expect(await screen.findByRole('link', { name: 'Im Konto kaufen' })).toHaveAttribute('href', '/de/konto')
+    expect(screen.getByText('Monatsabo Kinderzirkus')).toBeInTheDocument()
+    expect(screen.getByText(/70,00.*im Monat/)).toBeInTheDocument()
+    expect(screen.queryByText('Zum Buchen anmelden')).not.toBeInTheDocument()
+  })
+
+  it('bietet ganz ohne Preis eine Anfrage per Mail an', async () => {
     server([antwort({ tarife: [] }, { angemeldet: false, name: null })], async () => json(500, {}))
     oeffne()
-    expect(await screen.findByRole('link', { name: /Bei Eversports buchen/ })).toHaveAttribute(
+    expect(await screen.findByRole('link', { name: 'Platz anfragen' })).toHaveAttribute(
       'href',
-      expect.stringContaining('eversports.de')
+      expect.stringContaining('mailto:info@pepe-dome.de')
     )
-    expect(screen.queryByText('Zum Buchen anmelden')).not.toBeInTheDocument()
   })
 
   it('lässt mit einem Angebot von der Warteliste buchen, obwohl der Kurs voll ist', async () => {

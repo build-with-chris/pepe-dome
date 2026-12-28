@@ -20,7 +20,14 @@ function localeFromPathname(pathname: string | null): Locale {
 }
 
 /** `mitBuchung` kommt vom Server-Geruest, siehe Navbar.tsx. */
-export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean }) {
+export default function Footer({
+  mitBuchung = false,
+  mitGutschein = false,
+}: {
+  mitBuchung?: boolean
+  /** Neue Abonnent:innen bekommen 5 € für eine Show. */
+  mitGutschein?: boolean
+}) {
   const { i18n } = useTranslation()
   const pathname = usePathname()
   const lang = localeFromPathname(pathname)
@@ -71,10 +78,16 @@ export default function Footer({ mitBuchung = false }: { mitBuchung?: boolean })
                 variant="simple"
                 source="footer"
                 lang={lang}
-                contextMessage={t(
-                  'footer.newsletterContext',
-                  'Bleib auf dem Laufenden mit News zu Events, Shows und Workshops.'
-                )}
+                contextMessage={
+                  mitGutschein
+                    ? lang === 'en'
+                      ? 'New here? You will get €5 off your first show: for a ticket from €15 at the box office, valid for 6 months.'
+                      : 'Neu dabei? Dann bekommst du 5 € für deine erste Show: für ein Ticket ab 15 € an der Abendkasse, 6 Monate gültig.'
+                    : t(
+                        'footer.newsletterContext',
+                        'Bleib auf dem Laufenden mit News zu Events, Shows und Workshops.'
+                      )
+                }
               />
             </div>
           </div>

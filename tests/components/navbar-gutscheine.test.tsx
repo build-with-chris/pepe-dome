@@ -25,7 +25,6 @@ vi.mock('next/navigation', () => ({
   usePathname: () => pfad,
 }))
 
-vi.mock('@/components/newsletter/NewsletterInline', () => ({ default: () => null }))
 vi.mock('@/components/layout/LanguageSwitcher', () => ({ default: () => null }))
 
 function ziele(): string[] {

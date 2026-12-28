@@ -16,7 +16,6 @@ vi.mock('next/link', () => ({
   ),
 }))
 vi.mock('next/navigation', () => ({ usePathname: () => pfad }))
-vi.mock('@/components/newsletter/NewsletterInline', () => ({ default: () => null }))
 vi.mock('@/components/newsletter/SignupForm', () => ({ default: () => null }))
 vi.mock('@/components/layout/LanguageSwitcher', () => ({ default: () => null }))
 vi.mock('@/components/custom/SupporterLogos', () => ({ default: () => null }))

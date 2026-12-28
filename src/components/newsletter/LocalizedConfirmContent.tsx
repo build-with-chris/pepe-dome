@@ -23,6 +23,7 @@ export default function LocalizedConfirmContent({
   const token = searchParams.get('token')
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading')
   const [errorMessage, setErrorMessage] = useState('')
+  const [gutschein, setGutschein] = useState<{ code: string; gueltigBis: string } | null>(null)
 
   useEffect(() => {
     if (!token) {
@@ -33,7 +34,7 @@ export default function LocalizedConfirmContent({
 
     const confirmSubscription = async () => {
       try {
-        const response = await fetch(`/api/subscribers/confirm?token=${token}`)
+        const response = await fetch(`/api/subscribers/confirm?token=${token}&lang=${lang}`)
         const result = await response.json()
 
         if (!response.ok) {
@@ -53,6 +54,7 @@ export default function LocalizedConfirmContent({
          * Einwilligung aus der Anmeldung und meldet einmalig, siehe
          * reportConfirmedSignup in src/lib/tracking-server.ts.
          */
+        setGutschein(result.gutschein ?? null)
         setStatus('success')
       } catch (error: unknown) {
         setStatus('error')
@@ -65,7 +67,7 @@ export default function LocalizedConfirmContent({
     }
 
     confirmSubscription()
-  }, [token, t.errorMissingToken, t.errorGeneric, t.errorUnknown])
+  }, [token, lang, t.errorMissingToken, t.errorGeneric, t.errorUnknown])
 
   const newsletterHref = localizedHref(lang, '/newsletter')
   const eventsHref = localizedHref(lang, '/events')
@@ -130,6 +132,23 @@ export default function LocalizedConfirmContent({
           <p className="text-lg text-[var(--pepe-t80)] mb-10 max-w-xl mx-auto">
             {t.successText}
           </p>
+
+          {gutschein && (
+            <div className="mx-auto mb-10 max-w-[32rem] rounded-2xl bg-[#f7cf78] p-6 text-[#0b1b2b] sm:p-8">
+              <h2 className="m-0 text-2xl font-extrabold text-[#0b1b2b]">{t.voucher.title}</h2>
+              <p className="my-4 font-mono text-[clamp(1.5rem,7vw,2.25rem)] font-bold whitespace-nowrap">{gutschein.code}</p>
+              <p className="m-0">
+                {t.voucher.text}{' '}
+                {new Date(gutschein.gueltigBis).toLocaleDateString(lang === 'en' ? 'en-GB' : 'de-DE', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  timeZone: 'UTC',
+                })}
+                .
+              </p>
+            </div>
+          )}
 
           <div className="bg-[var(--pepe-ink)] border border-[var(--pepe-line)] rounded-xl p-8 mb-10 text-left max-w-lg mx-auto">
             <h2 className="text-xl font-bold text-[var(--pepe-white)] mb-6">

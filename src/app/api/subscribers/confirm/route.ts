@@ -9,6 +9,7 @@ import { subscriberConfirmSchema } from '@/lib/validation'
 import { validationErrorResponse } from '@/lib/api-response'
 import { getClientIdentifier } from '@/lib/rate-limit'
 import { reportConfirmedSignup } from '@/lib/tracking-server'
+import { vergibWillkommensgutschein } from '@/lib/willkommensgutschein'
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,9 +44,14 @@ export async function GET(request: NextRequest) {
       clientIp: clientIp !== 'unknown-client' ? clientIp : null,
     })
 
+    const gutschein = subscriber.erstmals
+      ? await vergibWillkommensgutschein(subscriber, searchParams.get('lang') === 'en' ? 'en' : 'de')
+      : null
+
     return NextResponse.json({
       success: true,
       email: subscriber.email,
+      gutschein,
     })
   } catch (error: unknown) {
     console.error('Confirmation error:', error)
