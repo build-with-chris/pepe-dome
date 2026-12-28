@@ -4,16 +4,18 @@
  * Tests for webhook event handling
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { prisma } from '@/lib/prisma'
 import { POST } from '@/app/api/webhooks/resend/route'
-import { NextRequest } from 'next/server'
+import { signierterWebhook, TEST_WEBHOOK_SECRET } from '../webhook-helfer'
 
 describe('Resend Webhooks - Email Events', () => {
   let subscriber: any
   let newsletter: any
 
   beforeEach(async () => {
+    vi.stubEnv('RESEND_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
+
     // Use unique identifiers per test run to avoid conflicts
     const testId = Date.now().toString()
 
@@ -42,6 +44,10 @@ describe('Resend Webhooks - Email Events', () => {
     })
   })
 
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('should handle email opened event', async () => {
     const payload = {
       type: 'email.opened',
@@ -59,14 +65,7 @@ describe('Resend Webhooks - Email Events', () => {
       },
     }
 
-    const request = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: new Headers({
-        'Content-Type': 'application/json',
-        'resend-signature': process.env.RESEND_WEBHOOK_SECRET || 'test-signature',
-      }),
-    })
+    const request = signierterWebhook(payload)
 
     const response = await POST(request)
     expect(response.status).toBe(200)
@@ -116,14 +115,7 @@ describe('Resend Webhooks - Email Events', () => {
       },
     }
 
-    const request = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: new Headers({
-        'Content-Type': 'application/json',
-        'resend-signature': process.env.RESEND_WEBHOOK_SECRET || 'test-signature',
-      }),
-    })
+    const request = signierterWebhook(payload)
 
     const response = await POST(request)
     expect(response.status).toBe(200)
@@ -159,14 +151,7 @@ describe('Resend Webhooks - Email Events', () => {
       },
     }
 
-    const request = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: new Headers({
-        'Content-Type': 'application/json',
-        'resend-signature': process.env.RESEND_WEBHOOK_SECRET || 'test-signature',
-      }),
-    })
+    const request = signierterWebhook(payload)
 
     const response = await POST(request)
     expect(response.status).toBe(200)
@@ -193,14 +178,7 @@ describe('Resend Webhooks - Email Events', () => {
       },
     }
 
-    const request = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: new Headers({
-        'Content-Type': 'application/json',
-        'resend-signature': process.env.RESEND_WEBHOOK_SECRET || 'test-signature',
-      }),
-    })
+    const request = signierterWebhook(payload)
 
     const response = await POST(request)
     expect(response.status).toBe(200)
@@ -225,20 +203,9 @@ describe('Resend Webhooks - Email Events', () => {
   describe('verwaiste IDs in den Tags', () => {
     const NICHT_EXISTENT = '00000000-0000-4000-8000-000000000000'
 
-    function requestWith(payload: unknown) {
-      return new NextRequest('http://localhost:3000/api/webhooks/resend', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-        headers: new Headers({
-          'Content-Type': 'application/json',
-          'resend-signature': process.env.RESEND_WEBHOOK_SECRET || 'test-signature',
-        }),
-      })
-    }
-
     it('quittiert ein Event mit gelöschtem Newsletter, statt 500 zu werfen', async () => {
       const response = await POST(
-        requestWith({
+        signierterWebhook({
           type: 'email.opened',
           created_at: new Date().toISOString(),
           data: {
@@ -267,7 +234,7 @@ describe('Resend Webhooks - Email Events', () => {
 
     it('quittiert ein Event mit gelöschter Abonnentin', async () => {
       const response = await POST(
-        requestWith({
+        signierterWebhook({
           type: 'email.clicked',
           created_at: new Date().toISOString(),
           data: {
@@ -297,7 +264,7 @@ describe('Resend Webhooks - Email Events', () => {
       // Ereignis an. Bräche er beim zweiten Schritt ab, wäre jemand ausgetragen
       // ohne dokumentierten Grund. Deshalb wird vorher geprüft.
       const response = await POST(
-        requestWith({
+        signierterWebhook({
           type: 'email.bounced',
           created_at: new Date().toISOString(),
           data: {

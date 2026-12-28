@@ -9,6 +9,19 @@ import { prisma } from '@/lib/prisma'
 import { SubscriberStatus } from '@prisma/client'
 import { GET, POST } from '@/app/api/admin/subscribers/route'
 
+// Ein Login allein reicht nicht: requireApiRole liest die Rolle ueber
+// currentUser() aus den publicMetadata.
+vi.mock('@clerk/nextjs/server', () => ({
+  auth: vi.fn().mockResolvedValue({ userId: 'test-admin-user' }),
+  currentUser: vi.fn().mockResolvedValue({
+    id: 'test-admin-user',
+    emailAddresses: [],
+    publicMetadata: { role: 'super_admin' },
+  }),
+}))
+
+vi.mock('resend', () => import('../mail-attrappe'))
+
 // Mock email sending
 vi.mock('@/lib/email-send', () => ({
   sendConfirmationEmail: vi.fn().mockResolvedValue({ id: 'mock-id' }),

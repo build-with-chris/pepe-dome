@@ -14,6 +14,13 @@ vi.mock('@/lib/resend', () => ({
     emails: {
       send: vi.fn().mockResolvedValue({ id: 'mock-email-id' }),
     },
+    // Newsletter gehen blockweise über die Batch-API raus
+    batch: {
+      send: vi.fn(async (mails: unknown[]) => ({
+        data: { data: mails.map((_, i) => ({ id: `mock-batch-${i}` })) },
+        error: null,
+      })),
+    },
   },
   DEFAULT_FROM_EMAIL: 'PEPE Dome <newsletter@pepe-dome.de>',
   generateEmailUrls: (subscriberId: string, token?: string) => ({

@@ -4,10 +4,11 @@
  * Tests the complete webhook flow and stats tracking
  */
 
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { prisma } from '@/lib/prisma'
 import { POST } from '@/app/api/webhooks/resend/route'
 import { NextRequest } from 'next/server'
+import { signierterWebhook, TEST_WEBHOOK_SECRET } from '../webhook-helfer'
 
 describe('Integration: Webhook Processing and Stats', () => {
   let subscriber: any
@@ -15,6 +16,8 @@ describe('Integration: Webhook Processing and Stats', () => {
   let stats: any
 
   beforeEach(async () => {
+    vi.stubEnv('RESEND_WEBHOOK_SECRET', TEST_WEBHOOK_SECRET)
+
     // Create test subscriber
     subscriber = await prisma.subscriber.create({
       data: {
@@ -44,6 +47,10 @@ describe('Integration: Webhook Processing and Stats', () => {
     })
   })
 
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
   it('should process webhook events and aggregate stats correctly', async () => {
     // STEP 1: Process delivered event
     const deliveredPayload = {
@@ -62,10 +69,7 @@ describe('Integration: Webhook Processing and Stats', () => {
       },
     }
 
-    const deliveredRequest = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(deliveredPayload),
-    })
+    const deliveredRequest = signierterWebhook(deliveredPayload)
 
     const deliveredResponse = await POST(deliveredRequest)
     expect(deliveredResponse.status).toBe(200)
@@ -94,10 +98,7 @@ describe('Integration: Webhook Processing and Stats', () => {
       },
     }
 
-    const openedRequest = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(openedPayload),
-    })
+    const openedRequest = signierterWebhook(openedPayload)
 
     const openedResponse = await POST(openedRequest)
     expect(openedResponse.status).toBe(200)
@@ -129,10 +130,7 @@ describe('Integration: Webhook Processing and Stats', () => {
     expect(events).toHaveLength(1)
 
     // STEP 3: Process opened event again (second open)
-    const secondOpenedRequest = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(openedPayload),
-    })
+    const secondOpenedRequest = signierterWebhook(openedPayload)
 
     await POST(secondOpenedRequest)
 
@@ -165,10 +163,7 @@ describe('Integration: Webhook Processing and Stats', () => {
       },
     }
 
-    const clickedRequest = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(clickedPayload),
-    })
+    const clickedRequest = signierterWebhook(clickedPayload)
 
     const clickedResponse = await POST(clickedRequest)
     expect(clickedResponse.status).toBe(200)
@@ -202,10 +197,7 @@ describe('Integration: Webhook Processing and Stats', () => {
     expect((events[0].eventData as any).link).toBe('https://pepe-dome.de/events')
 
     // STEP 5: Process clicked event again (second click)
-    const secondClickedRequest = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(clickedPayload),
-    })
+    const secondClickedRequest = signierterWebhook(clickedPayload)
 
     await POST(secondClickedRequest)
 
@@ -246,15 +238,35 @@ describe('Integration: Webhook Processing and Stats', () => {
       },
     }
 
-    const request = new NextRequest('http://localhost:3000/api/webhooks/resend', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    })
+    const request = signierterWebhook(payload)
 
     const response = await POST(request)
 
     // Should still return 200 (acknowledged) even if no processing done
     expect(response.status).toBe(200)
+  })
+
+  it('should reject webhooks without a valid signature', async () => {
+    const response = await POST(
+      new NextRequest('http://localhost:3000/api/webhooks/resend', {
+        method: 'POST',
+        body: JSON.stringify({
+          type: 'email.complained',
+          created_at: new Date().toISOString(),
+          data: {
+            email_id: 'test-unsigned',
+            to: [subscriber.email],
+            tags: [{ name: 'subscriber_id', value: subscriber.id }],
+          },
+        }),
+      })
+    )
+
+    expect(response.status).toBe(401)
+
+    // Niemand darf über eine gefälschte Meldung ausgetragen werden
+    const unchanged = await prisma.subscriber.findUnique({ where: { id: subscriber.id } })
+    expect(unchanged!.status).toBe('ACTIVE')
   })
 
   it('should calculate open and click rates correctly', async () => {

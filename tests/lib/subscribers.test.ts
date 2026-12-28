@@ -99,11 +99,25 @@ describe('Subscriber Management', () => {
   describe('confirmSubscriber', () => {
     it('should activate subscriber with valid token', async () => {
       const subscriber = await createSubscriber({ email: 'confirm-test@example.com' })
+      // Den Zeitstempel setzt erst der erfolgreiche Versand der Mail
+      await prisma.subscriber.update({
+        where: { id: subscriber.id },
+        data: { doubleOptInSentAt: new Date() },
+      })
       const confirmed = await confirmSubscriber(subscriber.doubleOptInToken!)
 
       expect(confirmed.status).toBe(SubscriberStatus.ACTIVE)
       expect(confirmed.confirmedAt).toBeDefined()
       expect(confirmed.doubleOptInToken).toBeNull()
+    })
+
+    it('should not confirm when no confirmation email was ever sent', async () => {
+      const subscriber = await createSubscriber({ email: 'never-sent@example.com' })
+      expect(subscriber.doubleOptInSentAt).toBeNull()
+
+      await expect(confirmSubscriber(subscriber.doubleOptInToken!)).rejects.toThrow(
+        'Confirmation token has expired'
+      )
     })
 
     it('should return already active subscriber without changes', async () => {
