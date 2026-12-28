@@ -102,7 +102,14 @@ next-env.d.ts
 
 # Tabellen im Projektordner: Kalkulationen und Finanzplaene mit internen
 # Zahlen. Gehoeren nicht ins oeffentliche Repo.
-/*.xlsx
-/*.xls
-/*.ods
-/*.numbers
+*.xlsx
+*.xls
+*.xlsm
+*.ods
+*.numbers
+
+# Dieselben Zahlen als PDF, CSV oder Pages, direkt im Projektordner.
+/*.pdf
+/*.csv
+/*.tsv
+/*.pages
