@@ -2,7 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import type { Locale } from '@/i18n/config'
-import type { Tarif } from '@/lib/buchung/tarife'
+import type { Tarif, TarifArt } from '@/lib/buchung/tarife'
 import { terminText } from '@/lib/buchung/zeit'
 import { euro } from '@/lib/gutscheine/pakete'
 import { kursText } from '@/lib/kurse-en'
@@ -12,12 +12,13 @@ import type { TerminAntwort } from './typen'
 
 const texte = {
   de: {
+    buchenWie: 'Wie möchtest du buchen?',
     wie: 'Wie möchtest du bezahlen?',
     ABO: 'Mit deinem Abo',
     KARTE: 'Mit deiner Mehrfachkarte',
     ONLINE: 'Jetzt online bezahlen',
     VOR_ORT: 'Vor Ort bezahlen',
-    onlineArten: 'PayPal, Karte oder Apple Pay',
+    onlineArten: 'PayPal, Karte, Apple Pay oder Google Pay',
     kostenlos: 'Kostenlos',
     unbegrenzt: 'ohne Begrenzung',
     aboFrei: (n: number) => (n === 1 ? 'noch 1 Buchung in diesem Monat' : `noch ${n} Buchungen in diesem Monat`),
@@ -34,12 +35,13 @@ const texte = {
     moment: 'Einen Moment…',
   },
   en: {
+    buchenWie: 'How would you like to book?',
     wie: 'How would you like to pay?',
     ABO: 'With your membership',
     KARTE: 'With your class pass',
     ONLINE: 'Pay online now',
     VOR_ORT: 'Pay on site',
-    onlineArten: 'PayPal, card or Apple Pay',
+    onlineArten: 'PayPal, card, Apple Pay or Google Pay',
     kostenlos: 'Free',
     unbegrenzt: 'unlimited',
     aboFrei: (n: number) => (n === 1 ? '1 booking left this month' : `${n} bookings left this month`),
@@ -57,7 +59,8 @@ const texte = {
   },
 }
 
-const schluessel = (t: Tarif) => `${t.art}:${t.id}`
+/** Abo und Karte sind schon bezahlt. Alles andere ist ein Produkt mit Preis. */
+const istGuthaben = (t: Tarif) => t.art === 'ABO' || t.art === 'KARTE'
 
 /** Ohne Einzelpreis lässt sich ein Kurs hier noch nicht buchen, etwa der Kinderkurs. */
 export function NochBeiEversports({ lang }: { lang: Locale }) {
@@ -79,7 +82,11 @@ export function NochBeiEversports({ lang }: { lang: Locale }) {
   )
 }
 
-/** Bezahlart, Zustimmung und Knopf. Gesendet wird im Dialog darüber. */
+/**
+ * Erst das Angebot, dann die Bezahlart, dann Zustimmung und Knopf. Der Server
+ * schickt jedes Produkt je Bezahlart einmal, hier steht es nur einmal da.
+ * Gesendet wird im Dialog darüber.
+ */
 export default function BuchenFormular({
   lang,
   termin,
@@ -93,18 +100,35 @@ export default function BuchenFormular({
 }) {
   const t = texte[lang]
   const name = useId()
-  const [wahl, setWahl] = useState('')
+  const [angebotId, setAngebotId] = useState('')
+  const [art, setArt] = useState<TarifArt | null>(null)
   const [agb, setAgb] = useState(false)
-  // Verschwindet die gewählte Bezahlart beim Nachladen, gilt wieder die erste.
-  const tarif = termin.tarife.find((x) => schluessel(x) === wahl) ?? termin.tarife[0]
+  const angebote = termin.tarife.filter((x, i, alle) => alle.findIndex((y) => y.id === x.id) === i)
+  // Verschwindet die Auswahl beim Nachladen, gilt wieder die erste.
+  const angebot = angebote.find((x) => x.id === angebotId) ?? angebote[0]
+  const arten = termin.tarife.filter((x) => x.id === angebot?.id)
+  const tarif = arten.find((x) => x.art === art) ?? arten[0]
 
   if (!tarif) return <NochBeiEversports lang={lang} />
 
-  const zusatz = (x: Tarif) => {
-    if (x.art === 'ABO') return x.frei == null ? t.unbegrenzt : t.aboFrei(x.frei)
+  const frei = (x: Tarif) => {
     if (x.art === 'KARTE') return t.karteFrei(x.frei ?? 0)
-    return euro(x.priceCent, lang)
+    return x.frei == null ? t.unbegrenzt : t.aboFrei(x.frei)
   }
+  const beschreibe = (x: Tarif) =>
+    istGuthaben(x) ? (
+      <span className="min-w-0 flex-1 break-words">
+        <span className="block font-semibold">{t[x.art]}</span>
+        <span className="block text-sm text-[var(--pepe-t80)]">
+          {kursText(x.name, lang)}, {frei(x)}
+        </span>
+      </span>
+    ) : (
+      <span className="flex min-w-0 flex-1 items-baseline justify-between gap-4 font-semibold">
+        <span className="min-w-0 break-words">{kursText(x.name, lang)}</span>
+        <span className="shrink-0">{x.priceCent === 0 ? t.kostenlos : euro(x.priceCent, lang)}</span>
+      </span>
+    )
   const bis = new Date(termin.kostenlosBis)
   const nochKostenlos = bis > new Date()
 
@@ -115,31 +139,48 @@ export default function BuchenFormular({
 
   return (
     <form onSubmit={absenden} className="grid gap-5">
-      <fieldset className="grid gap-2" disabled={sendet}>
-        <legend className="mb-2 font-bold text-[var(--pepe-white)]">{t.wie}</legend>
-        {termin.tarife.map((x) => (
-          <label key={schluessel(x)} className={WAHL}>
-            <input
-              type="radio"
-              name={name}
-              checked={x === tarif}
-              onChange={() => setWahl(schluessel(x))}
-              className={HAKEN}
-            />
-            <span className="min-w-0 flex-1 break-words">
-              <span className="block font-semibold">
-                {x.art === 'VOR_ORT' && x.priceCent === 0 ? t.kostenlos : t[x.art]}
+      {angebote.length > 1 ? (
+        <fieldset className="grid gap-2" disabled={sendet}>
+          <legend className="mb-2 font-bold text-[var(--pepe-white)]">{t.buchenWie}</legend>
+          {angebote.map((x) => (
+            <label key={x.id} className={WAHL}>
+              <input
+                type="radio"
+                name={`${name}-angebot`}
+                checked={x === angebot}
+                onChange={() => setAngebotId(x.id)}
+                className={HAKEN}
+              />
+              {beschreibe(x)}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <div className="flex text-[var(--pepe-white)]">{beschreibe(angebot)}</div>
+      )}
+
+      {!istGuthaben(tarif) && tarif.priceCent > 0 && (
+        <fieldset className="grid gap-2" disabled={sendet}>
+          <legend className="mb-2 font-bold text-[var(--pepe-white)]">{t.wie}</legend>
+          {arten.map((x) => (
+            <label key={x.art} className={WAHL}>
+              <input
+                type="radio"
+                name={`${name}-art`}
+                checked={x === tarif}
+                onChange={() => setArt(x.art)}
+                className={HAKEN}
+              />
+              <span className="min-w-0 flex-1 break-words">
+                <span className="block font-semibold">{t[x.art]}</span>
+                {x.art === 'ONLINE' && (
+                  <span className="block text-sm text-[var(--pepe-t80)]">{t.onlineArten}</span>
+                )}
               </span>
-              <span className="block text-sm text-[var(--pepe-t80)]">
-                {kursText(x.name, lang)}, {zusatz(x)}
-              </span>
-              {x.art === 'ONLINE' && (
-                <span className="block text-sm text-[var(--pepe-t80)]">{t.onlineArten}</span>
-              )}
-            </span>
-          </label>
-        ))}
-      </fieldset>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       <p className="text-sm">
         {nochKostenlos ? t.absageBis(terminText(bis, lang)) : t.fristVorbei}
