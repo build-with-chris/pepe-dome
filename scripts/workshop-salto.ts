@@ -31,14 +31,14 @@ const TAGE = [
     tag: '2026-12-29',
     von: '14:00',
     bis: '17:00',
-    note: 'Tag 1. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.',
+    note: 'Tag 1.',
   },
   {
     event: 'salto-flick-flack-tag-2',
     tag: '2026-12-30',
     von: '11:00',
     bis: '17:00',
-    note: 'Tag 2. Für den Intensivteil mit Jakob ab 15 Uhr brauchst du sichere Grundtechnik. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.',
+    note: 'Tag 2. Für den Intensivteil mit Jakob ab 15 Uhr brauchst du sichere Grundtechnik.',
   },
 ]
 
@@ -48,10 +48,10 @@ const FREIGEBEN = ['Probestunde Capoeira', 'Schnupperstunde', 'Einzelstunde', 'E
 const ZEILEN: Record<string, string> = {
   '**Bezahlung:**': 'online beim Buchen oder vor Ort',
   '**Anmeldung:**':
-    'erforderlich, online über den Knopf auf dieser Seite. Jeden Tag buchst du einzeln. Bei Minderjährigen brauchen wir eine Einverständniserklärung der Eltern.',
+    'erforderlich, online über den Knopf auf dieser Seite. Jeden Tag buchst du einzeln.',
   '**Payment:**': 'online when you book, or on site',
   '**Registration:**':
-    'required, online via the button on this page. You book each day separately. For minors we need a declaration of consent from their parents.',
+    'required, online via the button on this page. You book each day separately.',
 }
 
 function neuerText(text: string): string {
