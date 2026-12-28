@@ -17,6 +17,7 @@ const texte = {
     KARTE: 'Mit deiner Mehrfachkarte',
     ONLINE: 'Jetzt online bezahlen',
     VOR_ORT: 'Vor Ort bezahlen',
+    onlineArten: 'PayPal, Karte oder Apple Pay',
     kostenlos: 'Kostenlos',
     unbegrenzt: 'ohne Begrenzung',
     aboFrei: (n: number) => (n === 1 ? 'noch 1 Buchung in diesem Monat' : `noch ${n} Buchungen in diesem Monat`),
@@ -38,6 +39,7 @@ const texte = {
     KARTE: 'With your class pass',
     ONLINE: 'Pay online now',
     VOR_ORT: 'Pay on site',
+    onlineArten: 'PayPal, card or Apple Pay',
     kostenlos: 'Free',
     unbegrenzt: 'unlimited',
     aboFrei: (n: number) => (n === 1 ? '1 booking left this month' : `${n} bookings left this month`),
@@ -131,6 +133,9 @@ export default function BuchenFormular({
               <span className="block text-sm text-[var(--pepe-t80)]">
                 {kursText(x.name, lang)}, {zusatz(x)}
               </span>
+              {x.art === 'ONLINE' && (
+                <span className="block text-sm text-[var(--pepe-t80)]">{t.onlineArten}</span>
+              )}
             </span>
           </label>
         ))}

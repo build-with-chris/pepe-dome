@@ -33,6 +33,7 @@ export async function ladeKonto(kunde: Customer, jetzt = new Date()) {
     }),
     db.purchase.findMany({
       where: { ...eigene, status: { in: ['BEZAHLT', 'TEILERSTATTET', 'ERSTATTET'] } },
+      include: { booking: { select: { id: true } } },
       orderBy: { paidAt: 'desc' },
       take: 100,
     }),
@@ -117,6 +118,8 @@ export async function ladeKonto(kunde: Customer, jetzt = new Date()) {
       status: p.status,
       method: p.method,
       paidAt: p.paidAt,
+      /** Bei Einzelbuchungen: der Platz, der damit bezahlt wurde. */
+      buchungId: p.booking?.id ?? null,
     })),
     warteliste: warteliste.map((w, i) => ({
       id: w.id,

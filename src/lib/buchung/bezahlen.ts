@@ -20,6 +20,18 @@ import { stripeClient } from './stripe-client'
 /** Etwas kürzer als HALTEN_MINUTEN, damit die Seite vor dem Platz abläuft. */
 const SITZUNG_MINUTEN = 31
 
+/**
+ * Name, Zeichen und Farbe auf der Bezahlseite. Ohne diese Angaben stünde dort
+ * nur der Vereinsname, den viele nicht mit dem Pepe Dome verbinden. Das Bild
+ * holt Stripe selbst, deshalb die feste Adresse der Website.
+ */
+const AUSSEHEN: Stripe.Checkout.SessionCreateParams.BrandingSettings = {
+  display_name: 'Pepe Dome',
+  icon: { type: 'url', url: 'https://www.pepe-dome.de/icon-512.png' },
+  button_color: '#016dca',
+  border_style: 'rounded',
+}
+
 type Sprache = 'de' | 'en'
 const sprache = (locale: string): Sprache => (locale === 'en' ? 'en' : 'de')
 
@@ -56,6 +68,7 @@ export async function oeffneKaufSeite(purchase: Purchase, locale: string, zuruec
       payment_intent_data: { metadata: { purchaseId: purchase.id } },
       line_items: [posten(purchase.productName, purchase.amountCent, false)],
       allowed_payment_method_types: ['card', 'paypal'],
+      branding_settings: AUSSEHEN,
       locale: sprache(locale),
       expires_at: Math.floor(Date.now() / 1000) + SITZUNG_MINUTEN * 60,
       success_url: `${kontoUrl(locale)}?kauf=${purchase.id}`,
@@ -173,6 +186,7 @@ export async function schliesseAboAb(o: {
       subscription_data: { metadata: { membershipId: abo.id } },
       line_items: [posten(abo.name, abo.priceCent, true)],
       allowed_payment_method_types: ['card'],
+      branding_settings: AUSSEHEN,
       locale: sprache(o.locale),
       expires_at: Math.floor(Date.now() / 1000) + SITZUNG_MINUTEN * 60,
       success_url: `${kontoUrl(o.locale)}?abo=${abo.id}`,

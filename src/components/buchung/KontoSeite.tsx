@@ -5,6 +5,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Locale } from '@/i18n/config'
 import { anfrage } from '@/lib/buchung/anfrage'
+import { terminText } from '@/lib/buchung/zeit'
+import { kursText } from '@/lib/kurse-en'
 import Anmeldung from './Anmeldung'
 import { Erfolg, Fehler, KASTEN, KNOPF_ZWEIT } from './bausteine'
 import KontoInhalt from './KontoInhalt'
@@ -22,6 +24,9 @@ const texte = {
     pruefung: 'Danke. Wir prüfen gerade deine Zahlung. Das dauert meist nur ein paar Sekunden.',
     offen:
       'Deine Zahlung ist bei uns noch nicht bestätigt. Das kann ein paar Minuten dauern. Bitte bezahl nicht noch einmal, sondern schau gleich wieder hier nach.',
+    gebucht: 'Bezahlt. Dein Platz ist gebucht',
+    gebuchtText: 'Die Bestätigung kommt auch per Mail.',
+    kalender: 'Kalenderdatei laden',
     kauf: 'Deine Zahlung ist da',
     kaufText: 'Was du gekauft hast, findest du hier in deinem Konto.',
     erstattet: 'Deine Zahlung wurde erstattet',
@@ -36,6 +41,9 @@ const texte = {
     pruefung: 'Thank you. We are checking your payment. This usually takes only a few seconds.',
     offen:
       'Your payment has not been confirmed yet. This can take a few minutes. Please do not pay again, just check back here shortly.',
+    gebucht: 'Paid. Your place is booked',
+    gebuchtText: 'We will also send you a confirmation by email.',
+    kalender: 'Download calendar file',
     kauf: 'We have received your payment',
     kaufText: 'You can find your purchase here in your account.',
     erstattet: 'Your payment has been refunded',
@@ -76,6 +84,7 @@ export default function KontoSeite({
 
   const konto = antwort?.konto ?? null
   const zahlung = konto?.zahlungen.find((z) => z.id === kauf)
+  const platz = zahlung?.buchungId ? konto?.kommend.find((b) => b.id === zahlung.buchungId) : undefined
   const aboLaeuft = Boolean(konto?.abos.some((a) => a.id === abo && a.status === 'AKTIV'))
   const da = Boolean(zahlung) || aboLaeuft
   const wartet = Boolean(konto && (kauf || abo) && !da)
@@ -120,7 +129,20 @@ export default function KontoSeite({
 
   return (
     <div className="grid gap-10 text-[var(--pepe-t80)]">
-      {zahlung && (
+      {zahlung && platz && (
+        <Erfolg titel={t.gebucht}>
+          <p className="font-semibold text-[var(--pepe-white)]">
+            {kursText(platz.kurs, lang)}, {terminText(new Date(platz.beginn), lang)}
+          </p>
+          <p>{t.gebuchtText}</p>
+          <div className="mt-2">
+            <a href={`/api/buchung/buchungen/${platz.id}/kalender`} className={KNOPF_ZWEIT}>
+              {t.kalender}
+            </a>
+          </div>
+        </Erfolg>
+      )}
+      {zahlung && !platz && (
         <Erfolg titel={zahlung.status === 'ERSTATTET' ? t.erstattet : t.kauf}>
           <p>{zahlung.status === 'ERSTATTET' ? t.erstattetText : t.kaufText}</p>
         </Erfolg>
