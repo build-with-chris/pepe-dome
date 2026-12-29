@@ -71,20 +71,25 @@ export async function ladeWoche(montag: Tag, jetzt = new Date()) {
 }
 
 /** Gibt nur weiter, was sich wirklich ändert. Sonst scheitert ein laufender Kurs an seiner Uhrzeit. */
-export async function aendereTerminFuerTeam(sessionId: string, e: TerminEingabe, actor: string): Promise<void> {
+export async function aendereTerminFuerTeam(
+  sessionId: string,
+  { capacity, ...e }: Omit<TerminEingabe, 'capacity'> & { capacity?: number },
+  actor: string,
+  vonTrainer?: string
+): Promise<void> {
   const alt = await db.courseSession.findUnique({ where: { id: sessionId } })
   if (!alt) throw new BuchungsFehler('NICHT_GEFUNDEN')
   const { startsAt, endsAt } = zeitraum(e)
   const aenderung: TerminAenderung = {}
   if (startsAt.getTime() !== alt.startsAt.getTime()) aenderung.startsAt = startsAt
   if (endsAt.getTime() !== alt.endsAt.getTime()) aenderung.endsAt = endsAt
-  if (e.capacity !== alt.capacity) aenderung.capacity = e.capacity
+  if (capacity !== undefined && capacity !== alt.capacity) aenderung.capacity = capacity
   if ((e.note || null) !== alt.note) aenderung.note = e.note || null
   if (e.trainerId !== alt.trainerId) {
     await pruefeTrainer(e.trainerId)
     aenderung.trainerId = e.trainerId
   }
-  if (Object.keys(aenderung).length > 0) await aendereTermin({ sessionId, aenderung, actor })
+  if (Object.keys(aenderung).length > 0) await aendereTermin({ sessionId, aenderung, actor, vonTrainer })
 }
 
 export async function legeSonderterminAn(e: z.infer<typeof sonderterminSchema>, actor: string) {

@@ -16,7 +16,7 @@ type AssignableRole = Exclude<UserRole, 'none'>
 const ROLE_OPTIONS: Array<{ role: AssignableRole; description: string }> = [
   {
     role: ROLES.TRAINER,
-    description: 'Sieht nur die eigenen Kurslisten und trägt die Anwesenheit ein. Kommt nicht in dieses Panel.',
+    description: 'Sieht nur die eigenen Kurse: Anwesenheit eintragen, Termine ändern oder absagen, Teilnehmende anschreiben. Kommt nicht in dieses Panel.',
   },
   {
     role: ROLES.VIEWER,

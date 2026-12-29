@@ -44,12 +44,15 @@ In dieser Reihenfolge. Bis zum letzten Schritt sieht niemand etwas davon.
 
 ## Für Trainer:innen
 
-1. Unter `/trainer` mit der eigenen Mailadresse anmelden. Beim ersten Mal gibt ein Super Admin unter Freigaben die Rolle "Trainer:in", und dieselbe Adresse muss im Admin unter Termine bei den Trainer:innen stehen.
+1. Unter `/trainer` mit der eigenen Mailadresse anmelden. Dieselbe Adresse muss im Admin unter Termine bei den Trainer:innen stehen und aktiv sein. Dann gibt es die Rolle "Trainer:in" beim ersten Anmelden von selbst, ohne Freigabe.
 2. Kurs antippen, bei jeder Person "Da" oder "Nicht da" wählen. Erst wenn "Gespeichert." darunter steht, ist es gespeichert. Zweimal tippen bucht nichts doppelt ab.
 3. **Karte:** "Da" entwertet eine Einheit. "Nicht da" kostet nichts. Falsch getippt? Einfach umstellen, die Einheit kommt zurück.
 4. **Vor Ort bezahlen:** Geld annehmen und "Bezahlt" tippen. Vertippt? "Zahlung zurücknehmen". Den Kassenbeleg ersetzt das nicht.
 5. **Urban Sports und Wellpass:** Gast nachtragen, falls er nicht in der Liste steht. Ist der Kurs voll, kann das nur das Team. Der Gast muss selbst in seiner App einchecken, sonst zahlt der Anbieter nicht. Bestätigung zeigen lassen und "Check-in-Bildschirm gesehen" tippen.
-6. **Kein Netz:** Es erscheint ein gelber Balken. Dann auf Papier abhaken, später die Seite neu laden und nachtragen.
+6. **Nachricht schreiben:** Geht als Mail an alle oder an ausgewählte Teilnehmende, bei Kindern an das Elternteil. Mailadressen siehst du nicht, Antworten gehen an das Team. Möglich bis 14 Tage nach dem Kurs.
+7. **Ändern:** Tag, Uhrzeit, Hinweis und Vertretung für diesen einen Termin. Bei neuer Anfangszeit oder Vertretung bekommen alle eine Mail. Wer den Kurs abgibt, sieht ihn danach nicht mehr. Mehr Plätze gibt nur das Team frei.
+8. **Absagen:** Löst alle Buchungen und schickt allen eine Mail, auf Wunsch mit Grund. Lässt sich nicht zurücknehmen. Das Team erfährt von jeder Absage und Änderung per Mail.
+9. **Kein Netz:** Es erscheint ein gelber Balken. Dann auf Papier abhaken, später die Seite neu laden und nachtragen.
 
 ## Für das Team
 

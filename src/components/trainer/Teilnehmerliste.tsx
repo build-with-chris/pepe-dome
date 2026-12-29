@@ -12,6 +12,7 @@ import type { Teilnehmer, TerminDetail } from '@/lib/buchung/trainerbereich'
 import { berlinUhrzeit, datumText } from '@/lib/buchung/zeit'
 import GastFormular from './GastFormular'
 import TeilnehmerZeile from './TeilnehmerZeile'
+import TerminAktionen from './TerminAktionen'
 
 const NEU_LADEN_MS = 30_000
 
@@ -126,6 +127,8 @@ export default function Teilnehmerliste({ start }: { start: TerminDetail }) {
       )}
       {termin.warteliste > 0 && <p className="text-sm text-white/70">{termin.warteliste} auf der Warteliste</p>}
       <p className="text-sm text-white/60">Stand {berlinUhrzeit(new Date(termin.geladen))} Uhr</p>
+
+      <TerminAktionen termin={termin} />
 
       {ladeFehler && (
         <p role="alert" className="mt-4 rounded-lg border border-red-400/50 bg-red-500/10 p-3 text-base text-red-100">

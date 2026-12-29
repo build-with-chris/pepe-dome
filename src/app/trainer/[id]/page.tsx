@@ -14,5 +14,6 @@ export default async function TerminSeite({ params }: { params: Promise<{ id: st
     if (e instanceof BuchungsFehler && e.code === 'NICHT_GEFUNDEN') notFound()
     throw e
   })
-  return <Teilnehmerliste key={termin.id} start={termin} />
+  // Nach einer Absage oder Änderung lädt die Seite neu, dann zählt der neue Stand.
+  return <Teilnehmerliste key={`${termin.id}:${termin.geladen}`} start={termin} />
 }

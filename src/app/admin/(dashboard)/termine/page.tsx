@@ -195,7 +195,7 @@ export default async function TerminePage({ searchParams }: { searchParams: Prom
 
       <Abschnitt
         titel="Trainer:innen"
-        text="So kommt die Person an ihre Kurslisten: Sie meldet sich unter /admin/sign-in mit genau der Mailadresse an, die hier steht. Danach gibst du ihr unter Freigaben die Rolle „Trainer:in“."
+        text="Wer hier aktiv eingetragen ist, meldet sich unter pepe-dome.de/trainer mit genau dieser Mailadresse an und kommt direkt zu den eigenen Kursen. Eine Freigabe ist nicht nötig."
         aktion={istSuper && <TrainerBearbeiten />}
       >
         {istSuper && (

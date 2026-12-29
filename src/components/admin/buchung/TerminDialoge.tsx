@@ -11,10 +11,20 @@ export interface TrainerWahl {
   active: boolean
 }
 
-function TrainerFeld({ trainer, wert, label }: { trainer: TrainerWahl[]; wert: string | null; label: string }) {
+function TrainerFeld({
+  trainer,
+  wert,
+  label,
+  pflicht,
+}: {
+  trainer: TrainerWahl[]
+  wert: string | null
+  label: string
+  pflicht?: boolean
+}) {
   return (
     <Auswahl name="trainerId" label={label} defaultValue={wert ?? ''}>
-      <option value="">Niemand eingetragen</option>
+      {!(pflicht && wert) && <option value="">Niemand eingetragen</option>}
       {trainer
         .filter((t) => t.active || t.id === wert)
         .map((t) => (
@@ -44,7 +54,15 @@ const baueTermin = (f: FormData) => ({
   note: text(f, 'note'),
 })
 
-function TerminFelder({ werte, trainer }: { werte: Partial<TerminWerte>; trainer: TrainerWahl[] }) {
+function TerminFelder({
+  werte,
+  trainer,
+  vomTrainer,
+}: {
+  werte: Partial<TerminWerte>
+  trainer: TrainerWahl[]
+  vomTrainer?: boolean
+}) {
   return (
     <>
       <Feld name="tag" type="date" label="Tag" required defaultValue={werte.tag} />
@@ -52,8 +70,15 @@ function TerminFelder({ werte, trainer }: { werte: Partial<TerminWerte>; trainer
         <Feld name="von" type="time" label="Beginn" required defaultValue={werte.von} />
         <Feld name="bis" type="time" label="Ende" required defaultValue={werte.bis} />
       </div>
-      <Feld name="capacity" type="number" min={1} max={500} label="Plätze" required defaultValue={werte.capacity} />
-      <TrainerFeld trainer={trainer} wert={werte.trainerId ?? null} label="Trainer:in" />
+      {!vomTrainer && (
+        <Feld name="capacity" type="number" min={1} max={500} label="Plätze" required defaultValue={werte.capacity} />
+      )}
+      <TrainerFeld
+        trainer={trainer}
+        wert={werte.trainerId ?? null}
+        label={vomTrainer ? 'Wer leitet den Kurs?' : 'Trainer:in'}
+        pflicht={vomTrainer}
+      />
       <Textfeld
         name="note"
         label="Hinweis im Kursplan"
@@ -65,33 +90,58 @@ function TerminFelder({ werte, trainer }: { werte: Partial<TerminWerte>; trainer
   )
 }
 
-export function TerminAendern({ id, werte, trainer }: { id: string; werte: TerminWerte; trainer: TrainerWahl[] }) {
+/** `vomTrainer`: aus dem Trainerbereich, ohne Plätze und mit eigener Route. */
+export function TerminAendern({
+  id,
+  werte,
+  trainer,
+  vomTrainer,
+}: {
+  id: string
+  werte: TerminWerte
+  trainer: TrainerWahl[]
+  vomTrainer?: boolean
+}) {
   return (
-    <AktionsDialog
+    <AktionsDialog<{ abgegeben: boolean } | null>
       knopf="Ändern"
       titel="Termin ändern"
       text="Es ändert sich nur dieser eine Termin. Bei neuer Zeit oder Vertretung bekommen alle, die gebucht haben, eine Mail."
       absenden="Speichern"
-      url={`/api/admin/buchung/termine/${id}`}
+      url={vomTrainer ? `/api/trainer/termine/${id}` : `/api/admin/buchung/termine/${id}`}
       method="PATCH"
       baue={baueTermin}
-      erfolg="Der Termin ist gespeichert."
+      erfolg={(a) =>
+        a?.abgegeben
+          ? 'Gespeichert. Den Kurs leitet jetzt jemand anderes, deshalb steht er nicht mehr in deiner Liste.'
+          : 'Der Termin ist gespeichert.'
+      }
     >
-      <TerminFelder werte={werte} trainer={trainer} />
+      <TerminFelder werte={werte} trainer={trainer} vomTrainer={vomTrainer} />
     </AktionsDialog>
   )
 }
 
-export function TerminAbsagen({ id, name, belegt }: { id: string; name: string; belegt: number }) {
+export function TerminAbsagen({
+  id,
+  name,
+  belegt,
+  vomTrainer,
+}: {
+  id: string
+  name: string
+  belegt: number
+  vomTrainer?: boolean
+}) {
   return (
     <AktionsDialog<{ geloest: number }>
       knopf="Absagen"
       variante="ghost"
       titel="Termin wirklich absagen?"
-      text={`${name}. Belegte Plätze: ${belegt}. Alle Buchungen werden gelöst, und alle Betroffenen bekommen eine Mail. Karteneinheiten werden wieder frei, Onlinezahlungen gehen zurück. Das lässt sich nicht rückgängig machen.`}
+      text={`${name}. Belegte Plätze: ${belegt}. Alle Buchungen werden gelöst, und alle Betroffenen bekommen eine Mail. Karteneinheiten werden wieder frei. Wer online bezahlt hat, bekommt eine Gutschrift und auf Wunsch das Geld zurück. Das lässt sich nicht rückgängig machen.`}
       absenden="Termin absagen"
       gefaehrlich
-      url={`/api/admin/buchung/termine/${id}/absage`}
+      url={vomTrainer ? `/api/trainer/termine/${id}/absage` : `/api/admin/buchung/termine/${id}/absage`}
       baue={(f) => ({ hinweis: text(f, 'hinweis') })}
       erfolg={({ geloest }) => `Der Termin ist abgesagt. Gelöste Buchungen: ${geloest}.`}
     >

@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { SignOutButton } from '@clerk/nextjs'
 import { getCurrentAdmin } from '@/lib/roles.server'
 import { hasAdminAccess, ROLES } from '@/lib/roles'
+import { gibTrainerRolle } from '@/lib/buchung/trainer-zugang'
 import {
   upsertAccessRequest,
   notifyApprover,
@@ -39,6 +40,16 @@ export default async function ZugangPage() {
 
   if (hasAdminAccess(admin.role)) {
     redirect('/admin')
+  }
+
+  // Eingetragene Trainer:innen brauchen keine Anfrage. Klappt es gerade nicht,
+  // geht es wie bei allen anderen über die Freigabe weiter.
+  const freigeschaltet = await gibTrainerRolle().catch((error: unknown) => {
+    console.error('[ADMIN-ACCESS] Trainerrolle nicht vergeben:', error instanceof Error ? error.message : error)
+    return false
+  })
+  if (freigeschaltet) {
+    redirect('/trainer')
   }
 
   let mailFailed = false

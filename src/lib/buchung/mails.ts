@@ -516,6 +516,40 @@ export function trainerMeldung(name: string, t: MailTermin, satz: string): Mail 
   ])
 }
 
+/** Was Trainer:innen selbst ändern oder absagen, erfährt das Team. */
+export function teamMeldung(t: MailTermin, satz: string, zeilen: [string, string][] = []): Mail {
+  return baueMail(`${t.kurs}, ${terminText(t.startsAt)}: ${satz}`, t.kurs, [
+    satz,
+    [['Wann', terminText(t.startsAt)], ...zeilen],
+    { link: `${basisUrl()}/trainer/${t.id}`, label: 'Termin öffnen' },
+  ])
+}
+
+/** Freie Nachricht zu einem Termin. Der Text bleibt, wie er ist, nur der Rahmen folgt der Sprache. */
+export function nachrichtMail(p: MailPerson, t: MailTermin, o: { von: string; text: string }): Mail {
+  const en = p.locale === 'en'
+  return baueMail(
+    en ? `Message about ${t.kurs}, ${terminText(t.startsAt, 'en')}` : `Nachricht zu ${t.kurs}, ${terminText(t.startsAt)}`,
+    en ? 'A message about your class' : 'Nachricht zu deinem Kurs',
+    [
+      anrede(p),
+      en ? `${o.von} has a message for you:` : `${o.von} schreibt dir:`,
+      ...o.text
+        .split('\n')
+        .map((zeile) => zeile.trim())
+        .filter(Boolean),
+      eckdaten(p, t),
+      zumKonto(p),
+      {
+        klein: en
+          ? 'If you reply, your answer goes to the Pepe Dome team.'
+          : 'Wenn du antwortest, geht deine Mail an das Team vom Pepe Dome.',
+      },
+    ],
+    { locale: p.locale, vorschau: o.text.slice(0, 120) }
+  )
+}
+
 export function vertragsMail(
   o: {
     art: string

@@ -36,7 +36,9 @@ export default async function TrainerSeite() {
         </p>
       )}
       {abschnitt('Heute', heute, 'Heute steht kein Kurs an.', false)}
-      {abschnitt('Nächste 14 Tage', kommende, 'In den nächsten 14 Tagen steht kein Kurs an.')}
+      {zugang.alle
+        ? abschnitt('Nächste 14 Tage', kommende, 'In den nächsten 14 Tagen steht kein Kurs an.')
+        : abschnitt('Nächste 8 Wochen', kommende, 'In den nächsten 8 Wochen steht kein Kurs an.')}
       {abschnitt('Letzte 14 Tage', vergangene, 'In den letzten 14 Tagen gab es keinen Kurs.')}
     </>
   )

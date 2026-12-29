@@ -7,15 +7,20 @@
 
 import type { Attendance, PartnerStatus, Prisma } from '@prisma/client'
 import { redirect } from 'next/navigation'
+import type { z as Zod } from 'zod'
 import { canRoleEdit, hasAdminAccess, ROLES, type UserRole } from '@/lib/roles'
 import { getCurrentAdmin } from '@/lib/roles.server'
 import { db } from './db'
 import { BuchungsFehler } from './fehler'
 import { kartenStaende, type Stand } from './karten'
 import { belegung } from './plaetze'
+import { sageAb } from './stornieren'
+import { aendereTerminFuerTeam, terminSchema } from './verwaltung'
 import { berlinTag, berlinZuUtc, plusTage } from './zeit'
 
 const TAGE = 14
+/** Eigene Termine reichen weiter nach vorn, damit man Urlaub rechtzeitig absagen kann. */
+const EIGENE_TAGE = 56
 
 export interface Zugang {
   rolle: UserRole
@@ -34,12 +39,15 @@ type Person = NonNullable<Awaited<ReturnType<typeof getCurrentAdmin>>>
 async function zugangFuer(person: Person): Promise<Zugang> {
   const alle = hasAdminAccess(person.role)
   const email = person.email?.trim().toLowerCase()
-  const trainer =
-    !alle && email ? await db.trainer.findFirst({ where: { email, active: true }, select: { id: true } }) : null
+  const eintrag = email
+    ? await db.trainer.findFirst({ where: { email, active: true }, select: { id: true, name: true } })
+    : null
+  const trainer = alle ? null : eintrag
   const bearbeiten = canRoleEdit(person.role)
   return {
     rolle: person.role,
-    name: person.fullName || person.email?.split('@')[0] || 'Unbekannt',
+    // Steht als Absender in Mails, deshalb nie ein Teil der privaten Mailadresse.
+    name: eintrag?.name || person.fullName || 'Team Pepe Dome',
     actor: `team:${person.userId}`,
     alle,
     trainerId: trainer?.id ?? null,
@@ -92,6 +100,42 @@ export async function pruefeBuchung(z: Zugang, bookingId: string): Promise<strin
   return buchung.sessionId
 }
 
+/** Wie pruefeTermin, aber der Kurs darf noch nicht vorbei sein. */
+async function pruefeOffenenTermin(z: Zugang, sessionId: string, jetzt: Date): Promise<void> {
+  await pruefeTermin(z, sessionId)
+  if (!(await db.courseSession.count({ where: { id: sessionId, endsAt: { gt: jetzt } } }))) {
+    throw new BuchungsFehler('NICHT_MOEGLICH', 'Der Kurs ist schon vorbei.')
+  }
+}
+
+/** Ändert das Team selbst, braucht es keine Meldung an das Team. */
+const trainerName = (z: Zugang) => (z.alle ? undefined : z.name)
+
+export async function sageTerminAb(z: Zugang, sessionId: string, hinweis: string | null, jetzt = new Date()) {
+  await pruefeOffenenTermin(z, sessionId, jetzt)
+  return sageAb({ sessionId, hinweis, actor: z.actor, vonTrainer: trainerName(z), jetzt })
+}
+
+/** Ohne Plätze: Mehr Leute als vorgesehen lässt nur das Team zu. */
+export const eigenerTerminSchema = terminSchema.omit({ capacity: true })
+
+/** `abgegeben`: Den Termin leitet jetzt jemand anderes, er verschwindet aus der eigenen Liste. */
+export async function aendereEigenenTermin(
+  z: Zugang,
+  sessionId: string,
+  e: Zod.infer<typeof eigenerTerminSchema>
+): Promise<{ abgegeben: boolean }> {
+  await pruefeOffenenTermin(z, sessionId, new Date())
+  if (!z.alle && !e.trainerId) {
+    throw new BuchungsFehler('EINGABE', 'Bitte wähle aus, wer den Kurs leitet, oder sag ihn ab.')
+  }
+  await aendereTerminFuerTeam(sessionId, e, z.actor, trainerName(z))
+  return { abgegeben: !z.alle && e.trainerId !== z.trainerId }
+}
+
+/** Kurse, die nach diesem Zeitpunkt endeten, lassen sich noch anschreiben, etwa wegen Fundsachen. */
+export const schreibbarSeit = (jetzt: Date) => new Date(jetzt.getTime() - TAGE * 86_400_000)
+
 const wartend = (jetzt: Date): Prisma.WaitlistEntryWhereInput => ({
   OR: [{ status: 'WARTET' }, { status: 'ANGEBOTEN', offerUntil: { gt: jetzt } }],
 })
@@ -126,7 +170,7 @@ export async function ladeTerminliste(z: Zugang, jetzt = new Date()): Promise<Te
       ...sichtbar(z),
       startsAt: {
         gte: berlinZuUtc(plusTage(heute, -TAGE), '00:00'),
-        lt: berlinZuUtc(plusTage(heute, TAGE + 1), '00:00'),
+        lt: berlinZuUtc(plusTage(heute, (z.alle ? TAGE : EIGENE_TAGE) + 1), '00:00'),
       },
     },
     include: { trainer: { select: { name: true } }, course: { select: { title: true } } },
@@ -179,7 +223,7 @@ const teilnehmerFelder = {
   attendance: true,
   partnerStatus: true,
   passId: true,
-  customer: { select: { name: true, emergencyPhone: true } },
+  customer: { select: { name: true, emergencyPhone: true, anonymizedAt: true } },
   participant: { select: { firstName: true, birthYear: true } },
 } satisfies Prisma.BookingSelect
 type Zeile = Prisma.BookingGetPayload<{ select: typeof teilnehmerFelder }>
@@ -193,6 +237,8 @@ export interface Teilnehmer {
   /** Freie Einheiten, wenn mit einer Karte gebucht wurde. */
   karteFrei: number | null
   anwesenheit: Attendance
+  /** Hat ein Konto und lässt sich anschreiben. Die Adresse selbst bleibt auf dem Server. */
+  perMail: boolean
   vorOrt: { betragCent: number; bezahlt: boolean } | null
   partner: { name: 'Urban Sports' | 'Wellpass'; status: PartnerStatus } | null
 }
@@ -205,6 +251,12 @@ export interface TerminDetail extends Omit<ListenTermin, 'vorbei' | 'offen'> {
   darfAendern: boolean
   darfUeberbuchen: boolean
   gastMoeglich: boolean
+  trainerId: string | null
+  /** Ändern, vertreten lassen und absagen geht nur bis zum Ende des Kurses. */
+  aenderbar: boolean
+  schreibbar: boolean
+  /** Wer als Vertretung infrage kommt. */
+  trainerWahl: { id: string; name: string; active: boolean }[]
   geladen: string
   teilnehmer: Teilnehmer[]
 }
@@ -243,6 +295,7 @@ function alsTeilnehmer(
     marken: marken(b),
     karteFrei: b.passId ? (staende.get(b.passId)?.frei ?? 0) : null,
     anwesenheit: b.attendance,
+    perMail: b.customer !== null && b.customer.anonymizedAt === null,
     vorOrt:
       b.tariff === 'VOR_ORT' ? { betragCent: b.priceCent ?? 0, bezahlt: b.paymentStatus === 'BEZAHLT' } : null,
     partner:
@@ -271,6 +324,10 @@ export async function ladeTerminDetail(z: Zugang, id: string, jetzt = new Date()
   const warteliste = await db.waitlistEntry.count({ where: { sessionId: id, ...wartend(jetzt) } })
   const tag = berlinTag(t.startsAt)
   const abgesagt = t.status === 'ABGESAGT'
+  const aenderbar = z.darfAendern && !abgesagt && t.endsAt > jetzt
+  const trainerWahl = aenderbar
+    ? await db.trainer.findMany({ select: { id: true, name: true, active: true }, orderBy: { name: 'asc' } })
+    : []
 
   return {
     id: t.id,
@@ -288,6 +345,10 @@ export async function ladeTerminDetail(z: Zugang, id: string, jetzt = new Date()
     darfAendern: z.darfAendern,
     darfUeberbuchen: z.darfUeberbuchen,
     gastMoeglich: z.darfAendern && !abgesagt && t.course.offer !== null && tag >= berlinTag(jetzt),
+    trainerId: t.trainerId,
+    aenderbar,
+    schreibbar: z.darfAendern && !abgesagt && t.endsAt > schreibbarSeit(jetzt),
+    trainerWahl,
     geladen: jetzt.toISOString(),
     teilnehmer: zeilen
       .map((b) => alsTeilnehmer(b, Number(tag.slice(0, 4)), staende))

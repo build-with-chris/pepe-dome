@@ -5,7 +5,7 @@ export default function NichtGefunden() {
     <>
       <h1 className="text-2xl font-semibold text-white">Kurs nicht gefunden</h1>
       <p className="mt-3 text-base text-white/70">
-        Diesen Termin gibt es nicht, oder er ist jemand anderem zugeteilt.
+        Diesen Termin gibt es nicht, oder jemand anderes leitet ihn.
       </p>
       <Link
         href="/trainer"

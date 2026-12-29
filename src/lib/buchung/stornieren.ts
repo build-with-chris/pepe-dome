@@ -16,10 +16,11 @@ import { db, transaktion, type Tx } from './db'
 import { BuchungsFehler } from './fehler'
 import { stelleKarteAus } from './kaeufe'
 import { gibFrei, gueltigBis } from './karten'
-import { aenderungsMail, baueMail, stornoMail, trainerMeldung, type StornoGrund } from './mails'
+import { aenderungsMail, baueMail, stornoMail, teamMeldung, trainerMeldung, type StornoGrund } from './mails'
 import { sperreTermin, type TerminMitKurs } from './plaetze'
 import { protokolliere } from './protokoll'
 import { ladeRegeln, type Regeln } from './regeln'
+import { teamAdresse } from './schalter'
 import { mailTermin, raeumeFristen, vergibPlaetze } from './warteliste'
 import { stelleEin } from './warteschlange'
 import { datumText, terminText } from './zeit'
@@ -176,6 +177,8 @@ export function sageAb(o: {
   sessionId: string
   actor: string
   hinweis?: string | null
+  /** Name, wenn eine Trainerin oder ein Trainer absagt. Dann erfährt es auch das Team. */
+  vonTrainer?: string
   jetzt?: Date
 }): Promise<{ geloest: number }> {
   const jetzt = o.jetzt ?? new Date()
@@ -231,6 +234,17 @@ export function sageAb(o: {
         mail: trainerMeldung(termin.trainer.name, mailTermin(termin), 'Dieser Termin ist abgesagt.'),
       })
     }
+    if (o.vonTrainer) {
+      await stelleEin(tx, {
+        key: `team-absage:${termin.id}`,
+        kind: 'team-meldung',
+        an: teamAdresse(),
+        mail: teamMeldung(mailTermin(termin), `${o.vonTrainer} hat diesen Termin abgesagt.`, [
+          ['Gelöste Buchungen', String(aktive.length)],
+          ...(o.hinweis ? ([['Hinweis', o.hinweis]] as [string, string][]) : []),
+        ]),
+      })
+    }
     await protokolliere(tx, {
       actor: o.actor,
       action: 'termin.abgesagt',
@@ -255,6 +269,8 @@ export function aendereTermin(o: {
   sessionId: string
   aenderung: TerminAenderung
   actor: string
+  /** Name, wenn eine Trainerin oder ein Trainer ändert. Dann erfährt es auch das Team. */
+  vonTrainer?: string
   jetzt?: Date
 }): Promise<void> {
   const jetzt = o.jetzt ?? new Date()
@@ -311,6 +327,19 @@ export function aendereTermin(o: {
               ]),
         })
       }
+    }
+    if (o.vonTrainer) {
+      await stelleEin(tx, {
+        key: `team-aenderung:${neu.id}:${jetzt.getTime()}`,
+        kind: 'team-meldung',
+        an: teamAdresse(),
+        mail: teamMeldung(mailTermin(neu), `${o.vonTrainer} hat diesen Termin geändert.`, [
+          ...(verlegt ? ([['Vorher', terminText(alt.startsAt)]] as [string, string][]) : []),
+          ['Ende', terminText(neu.endsAt)],
+          ['Trainer:in', neu.trainer?.name ?? 'Niemand eingetragen'],
+          ...(neu.note ? ([['Hinweis', neu.note]] as [string, string][]) : []),
+        ]),
+      })
     }
     await protokolliere(tx, {
       actor: o.actor,
